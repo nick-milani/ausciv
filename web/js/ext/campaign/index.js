@@ -224,32 +224,43 @@ export function install(app) {
       }
     },
   };
+  // Region names in the style of the map's state names: spaced capitals in the condensed face, nudged apart so no
+  // two overlap (the Snowy, Portland and Melbourne sit close together).
+  const LABEL_FONT = '"Avenir Next Condensed", "DIN Alternate", Bahnschrift, "Arial Narrow", sans-serif';
   const labelsOverlay = {
     id: "campaign-labels",
     z: 46,
     space: "screen",
     draw(ctx) {
       if (app.mode !== "campaign" || !regions) return;
+      ctx.save();
       ctx.textAlign = "center";
+      ctx.lineJoin = "round";
+      const placed = [];
       for (const r of regions) {
         if (!r.lonlat) continue;
-        const [x0, y0, x1, y1] = r.bbox;
-        const [sx, sy] = app.cam.toScreen((x0 + x1) / 2, (y0 + y1) / 2);
         const lit = unlocked(r);
-        const label = `${r.mission}. ${r.name.split(" (")[0].split(":")[0]}`.toUpperCase();
-        ctx.lineJoin = "round";
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = "rgba(0,4,12,.85)";
-        ctx.font = `700 ${lit ? 18 : 14}px "Avenir Next Condensed", "Arial Narrow", sans-serif`;
-        ctx.strokeText(label, sx, sy);
-        ctx.fillStyle = lit ? "#bff6ff" : "#ff9be4";
-        ctx.fillText(label, sx, sy);
-        ctx.font = `700 ${lit ? 13 : 11}px "Avenir Next Condensed", "Arial Narrow", sans-serif`;
-        const sub = lit ? "▶ CLICK TO BRIEF" : "LOCKED";
-        ctx.strokeText(sub, sx, sy + 17);
-        ctx.fillStyle = lit ? "#7dff9a" : "#c88ab8";
-        ctx.fillText(sub, sx, sy + 17);
+        const [x0, y0, x1, y1] = r.bbox;
+        let [sx, sy] = app.cam.toScreen((x0 + x1) / 2, (y0 + y1) / 2);
+        const name = `${r.mission} · ${r.name.split(" (")[0].split(":")[0]}`.toUpperCase();
+        const sub = lit ? "▶  BRIEFING" : "LOCKED";
+        ctx.font = `600 ${lit ? 16 : 13}px ${LABEL_FONT}`;
+        ctx.letterSpacing = lit ? "3px" : "2px";
+        const w = ctx.measureText(name).width + 12, h = 34;
+        for (let k = 0; k < 8 && placed.some((p) => Math.abs(p.x - sx) < (p.w + w) / 2 && Math.abs(p.y - sy) < h); k++) sy += h * 0.6;
+        placed.push({ x: sx, y: sy, w });
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(2,8,18,.85)";
+        ctx.strokeText(name, sx, sy);
+        ctx.fillStyle = lit ? "#d8fbff" : "#f2b8e4";
+        ctx.fillText(name, sx, sy);
+        ctx.font = `600 11px ${LABEL_FONT}`;
+        ctx.letterSpacing = "2px";
+        ctx.strokeText(sub, sx, sy + 15);
+        ctx.fillStyle = lit ? "#7dff9a" : "rgba(242,184,228,.75)";
+        ctx.fillText(sub, sx, sy + 15);
       }
+      ctx.restore();
     },
   };
   let campaignPanel = null, removers = [], down = null;
@@ -270,6 +281,7 @@ export function install(app) {
     enter() {
       removers = [app.registerOverlay(regionsOverlay), app.registerOverlay(labelsOverlay)];
       app.setInputHook(campaignInput);
+      app.setMapChrome({ labels: true, banners: false }); // city banners crowd the regions
       app.home();
       const s = save.get();
       campaignPanel = overlay("camp-panel panel", `<h2>Campaign</h2>
@@ -296,6 +308,7 @@ export function install(app) {
       for (const r of removers) r?.();
       removers = [];
       app.setInputHook(null);
+      app.setMapChrome({ labels: true, banners: true });
       campaignPanel?.remove();
       campaignPanel = null;
       closeCard();
@@ -331,7 +344,7 @@ export function install(app) {
     const st = save.get().stats || {};
     const m1 = st.mission1;
     showCard("camp-end", `<h2>Game over. For everyone.</h2>
-      <p class="ce-thesis">The question was never which side builds the Mega AI. It's whether Australia owns the stack.</p>
+      <p class="ce-thesis">The question was never which side builds the Mega AI. It's whether Australia owns the stack, this time.</p>
       ${m1 ? `<dl><dt>Mission 1 time</dt><dd>${fmtTime(m1.secs)}</dd><dt>Enemies destroyed</dt><dd>${m1.kills}</dd>
         <dt>Losses</dt><dd>${m1.losses}</dd><dt>Credits earned (refined, not shipped)</dt><dd>${m1.earned.toLocaleString("en-AU")}</dd></dl>` : ""}
       <p><a class="btn primary ce-essay" href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>

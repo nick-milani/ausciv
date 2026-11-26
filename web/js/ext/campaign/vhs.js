@@ -1,5 +1,6 @@
 // The 90s FMV look for cutscenes (spec "Cutscenes"), as pure functions over RGBA pixel arrays so they run (and are
-// tested) without a DOM: a 320×200 frame snapped to a 256-colour palette (3-3-2 bits) with an ordered dither, a
+// tested) without a DOM: a 320×200 frame snapped to 256 colours (each real still gets its own adaptive palette by
+// median cut, with video colour bleed; the code-drawn placeholders use a fixed 3-3-2 palette) with an ordered dither, a
 // little flicker, VHS tracking glitches for the cuts between shots, and TV static for the ending. The player
 // (cutscene.js) draws each still into a 320×200 canvas and runs these over its pixels; scan lines and the screen
 // curve are CSS on top.
@@ -110,11 +111,102 @@ export function staticNoise(data, w, h, seed = 0) {
   return data;
 }
 
-/** One finished frame: a glitch if cutting, then the flicker gain, the palette and the dither. */
-export function vhsFrame(data, w, h, { frame = 0, cut = 0 } = {}) {
+// --- the FMV path, for photo stills: an adaptive palette per image, like the 256-colour video of the day ----------
+
+/** Median cut: the n colours that best cover an RGBA image (sampled every `stride` pixels). → [[r, g, b], ...] */
+export function medianCut(data, n = 256, stride = 3) {
+  const px = [];
+  for (let i = 0; i < data.length; i += 4 * stride) px.push([data[i], data[i + 1], data[i + 2]]);
+  let boxes = [px];
+  while (boxes.length < n) {
+    // Split the box with the widest channel range (ties: the bigger box).
+    let bi = -1, best = -1, ch = 0;
+    boxes.forEach((b, k) => {
+      if (b.length < 2) return;
+      for (let c = 0; c < 3; c++) {
+        let lo = 255, hi = 0;
+        for (const p of b) { if (p[c] < lo) lo = p[c]; if (p[c] > hi) hi = p[c]; }
+        const r = (hi - lo) * Math.log2(b.length + 1);
+        if (r > best) { best = r; bi = k; ch = c; }
+      }
+    });
+    if (bi < 0) break;
+    const b = boxes[bi].sort((p, q) => p[ch] - q[ch]);
+    const mid = b.length >> 1;
+    boxes.splice(bi, 1, b.slice(0, mid), b.slice(mid));
+  }
+  return boxes.filter((b) => b.length).map((b) => {
+    const s = [0, 0, 0];
+    for (const p of b) { s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; }
+    return s.map((v) => Math.round(v / b.length));
+  });
+}
+
+/** A 32×32×32 lookup from 5-bit RGB to the nearest palette entry (index). */
+export function paletteLut(palette) {
+  const lut = new Uint8Array(32768);
+  for (let r = 0; r < 32; r++) for (let g = 0; g < 32; g++) for (let b = 0; b < 32; b++) {
+    const R = r * 8 + 4, G = g * 8 + 4, B = b * 8 + 4;
+    let bi = 0, bd = Infinity;
+    for (let k = 0; k < palette.length; k++) {
+      const p = palette[k], d = (p[0] - R) ** 2 * 0.3 + (p[1] - G) ** 2 * 0.59 + (p[2] - B) ** 2 * 0.11;
+      if (d < bd) { bd = d; bi = k; }
+    }
+    lut[(r << 10) | (g << 5) | b] = bi;
+  }
+  return lut;
+}
+
+/** Snap to an adaptive palette with a light ordered dither (the image keeps its tones; the banding reads as 1995). */
+export function ditherPalette(data, w, h, palette, lut, { gain = 1, spread = 10 } = {}) {
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const t = (BAYER4[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * spread;
+      const r = Math.min(255, Math.max(0, data[i] * gain + t)) >> 3;
+      const g = Math.min(255, Math.max(0, data[i + 1] * gain + t)) >> 3;
+      const b = Math.min(255, Math.max(0, data[i + 2] * gain + t)) >> 3;
+      const p = palette[lut[(r << 10) | (g << 5) | b]];
+      data[i] = p[0]; data[i + 1] = p[1]; data[i + 2] = p[2]; data[i + 3] = 255;
+    }
+  }
+  return data;
+}
+
+/** Video colour bleed: the chroma smears a few pixels sideways while the brightness stays sharp. */
+export function bleed(data, w, h, reach = 3) {
+  const row = new Float32Array(w * 3);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      row[x * 3] = data[i]; row[x * 3 + 1] = data[i + 1]; row[x * 3 + 2] = data[i + 2];
+    }
+    for (let x = 0; x < w; x++) {
+      let cb = 0, cr = 0, n = 0;
+      for (let k = Math.max(0, x - reach); k <= x; k++) {
+        const r = row[k * 3], g = row[k * 3 + 1], b = row[k * 3 + 2];
+        cb += -0.169 * r - 0.331 * g + 0.5 * b;
+        cr += 0.5 * r - 0.419 * g - 0.081 * b;
+        n++;
+      }
+      cb /= n; cr /= n;
+      const i = (y * w + x) * 4, r = row[x * 3], g = row[x * 3 + 1], b = row[x * 3 + 2];
+      const Y = 0.299 * r + 0.587 * g + 0.114 * b;
+      data[i] = Y + 1.402 * cr;
+      data[i + 1] = Y - 0.344 * cb - 0.714 * cr;
+      data[i + 2] = Y + 1.772 * cb;
+    }
+  }
+  return data;
+}
+
+/** One finished frame: a glitch if cutting, then the flicker gain and the palette (fixed 3-3-2 for the code-drawn
+ * placeholders, the still's own adaptive palette with colour bleed for real stills). Every pixel ends on the palette. */
+export function vhsFrame(data, w, h, { frame = 0, cut = 0, palette = null, lut = null } = {}) {
   const gain = 0.97 + 0.06 * hash01(frame, 3);
   if (cut > 0) glitch(data, w, h, cut, frame);
-  return dither332(data, w, h, { gain }); // last, so every pixel of the frame is a palette colour
+  if (palette && lut) { bleed(data, w, h); return ditherPalette(data, w, h, palette, lut, { gain }); }
+  return dither332(data, w, h, { gain });
 }
 
 /** How many distinct colours an RGBA array uses (for tests). */

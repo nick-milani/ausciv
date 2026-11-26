@@ -58,3 +58,24 @@ test("static is grey noise", () => {
   for (let i = 0; i < 400; i += 4) assert.ok(d[i] === d[i + 1] && d[i + 1] === d[i + 2] && d[i + 3] === 255);
   assert.ok(countColours(d) > 100);
 });
+
+test("real stills get their own 256-colour palette (median cut), with colour bleed, and stay on it", async () => {
+  const { medianCut, paletteLut, ditherPalette, bleed } = await import("../js/ext/campaign/vhs.js");
+  const f = downsample(sample(), 640, 400);
+  const pal = medianCut(f, 256, 1);
+  assert.ok(pal.length <= 256 && pal.length > 100, `${pal.length} colours`);
+  const lut = paletteLut(pal);
+  const g = f.slice();
+  vhsFrame(g, FRAME_W, FRAME_H, { frame: 2, palette: pal, lut });
+  const set = new Set(pal.map(([r, gg, b]) => (r << 16) | (gg << 8) | b));
+  for (let i = 0; i < g.length; i += 4) assert.ok(set.has((g[i] << 16) | (g[i + 1] << 8) | g[i + 2]));
+  // The adaptive palette keeps the picture closer than the fixed 3-3-2 one.
+  const err = (a) => { let e = 0; for (let i = 0; i < a.length; i += 4) e += Math.abs(a[i] - f[i]) + Math.abs(a[i + 1] - f[i + 1]) + Math.abs(a[i + 2] - f[i + 2]); return e; };
+  const fixed = dither332(f.slice(), FRAME_W, FRAME_H);
+  const adaptive = ditherPalette(f.slice(), FRAME_W, FRAME_H, pal, lut);
+  assert.ok(err(adaptive) < err(fixed), "adaptive beats 3-3-2");
+  // Bleed keeps brightness: a grey ramp stays grey.
+  const grey = new Uint8ClampedArray(8 * 1 * 4).map((_, i) => (i % 4 === 3 ? 255 : (i >> 2) * 30));
+  bleed(grey, 8, 1);
+  for (let i = 0; i < grey.length; i += 4) assert.ok(Math.abs(grey[i] - grey[i + 1]) < 3 && Math.abs(grey[i + 1] - grey[i + 2]) < 3);
+});

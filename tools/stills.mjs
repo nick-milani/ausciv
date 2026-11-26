@@ -1,0 +1,139 @@
+// Cutscene stills with Gemini (Google's image model): reads the shot lists in web/data/scenarios/*.json, makes one
+// reference portrait per recurring character, then every shot, passing that character's portrait in with the prompt so
+// faces and costumes stay the same from shot to shot. Every prompt ends with the look in web/data/cutscene-style.json. Images land in web/assets/cutscenes/ and each shot's "image"
+// field is filled in, so the cutscene player picks them up (it falls back to the code-drawn placeholders).
+//
+//   node tools/stills.mjs                     # whatever is missing
+//   node tools/stills.mjs --only twist        # one cutscene (twist | briefing | ending), or a cast name (QUILL)
+//   node tools/stills.mjs --force             # redo even the ones that exist (with --only, just those)
+//   node tools/stills.mjs --recast            # redo the character portraits too
+//   node tools/stills.mjs --dry               # list what it would make, no calls
+//
+// The key: GEMINI_API_KEY in the environment or in ausciv/.env (gitignored). It is never printed. The model: the
+// newest Gemini image model the key can use (GEMINI_IMAGE_MODEL to pin one).
+
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const WEB = join(ROOT, "web");
+const SCEN = join(WEB, "data", "scenarios");
+const OUT = "assets/cutscenes"; // under web/
+const API = "https://generativelanguage.googleapis.com/v1beta";
+const FILES = ["prologue.json", "mission1.json", "ending.json"];
+const LOOK = JSON.parse(readFileSync(join(WEB, "data", "cutscene-style.json"), "utf8")); // the look of every still
+
+const args = process.argv.slice(2);
+const flag = (f) => args.includes(f);
+const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
+
+function apiKey() {
+  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY.trim();
+  try {
+    const env = readFileSync(join(ROOT, ".env"), "utf8");
+    const m = env.match(/^\s*GEMINI_API_KEY\s*=\s*["']?([^"'\s]+)/m);
+    if (m) return m[1];
+  } catch { /* no .env */ }
+  return null;
+}
+
+async function call(path, body, key) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const r = await fetch(`${API}/${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { "x-goog-api-key": key, "content-type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (r.status === 429 || r.status >= 500) { await new Promise((s) => setTimeout(s, 4000 * (attempt + 1))); continue; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`${r.status} ${j.error?.message || r.statusText}`);
+    return j;
+  }
+  throw new Error("gave up after retries (rate limit or server errors)");
+}
+
+async function pickModel(key) {
+  if (process.env.GEMINI_IMAGE_MODEL) return process.env.GEMINI_IMAGE_MODEL;
+  const { models = [] } = await call("models?pageSize=200", null, key);
+  const names = models.filter((m) => /image/i.test(m.name) && /gemini/i.test(m.name) && (m.supportedGenerationMethods || []).includes("generateContent"))
+    .map((m) => m.name.replace(/^models\//, ""));
+  const pref = ["gemini-3-pro-image", "gemini-2.5-flash-image"];
+  for (const p of pref) { const hit = names.find((n) => n.startsWith(p)); if (hit) return hit; }
+  if (names.length) return names.sort().reverse()[0];
+  throw new Error("this key has no Gemini image model (set GEMINI_IMAGE_MODEL)");
+}
+
+async function generate(model, key, prompt, refs = []) {
+  const parts = [];
+  for (const ref of refs) {
+    parts.push({ inline_data: { mime_type: "image/png", data: readFileSync(join(WEB, ref.path)).toString("base64") } });
+    parts.push({ text: `Reference image above: ${ref.name}. Keep this exact character in the new image: the same face, skin tone, hair, build and costume.` });
+  }
+  parts.push({ text: `${prompt}\n\n${LOOK.style}\n\n${LOOK.setting_rule} ${LOOK.rules}` });
+  const res = await call(`models/${model}:generateContent`, {
+    contents: [{ role: "user", parts }],
+    generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "16:9" } },
+  }, key);
+  const img = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData || p.inline_data);
+  const data = img?.inlineData?.data || img?.inline_data?.data;
+  if (!data) throw new Error(`no image returned (${res.candidates?.[0]?.finishReason || res.promptFeedback?.blockReason || "unknown"})`);
+  return Buffer.from(data, "base64");
+}
+
+async function main() {
+  const key = apiKey();
+  if (!key && !flag("--dry")) {
+    console.error("No Gemini key: add GEMINI_API_KEY=... to ausciv/.env (gitignored) or export it, then run this again.");
+    process.exit(2);
+  }
+  const model = flag("--dry") ? "(dry run)" : await pickModel(key);
+  console.log(`model: ${model}`);
+  mkdirSync(join(WEB, OUT, "cast"), { recursive: true });
+  const docs = FILES.map((f) => ({ f, d: JSON.parse(readFileSync(join(SCEN, f), "utf8")) }));
+
+  // 1. The cast: one reference portrait per character, shared by every scenario.
+  const cast = {};
+  for (const { d } of docs) for (const [name, c] of Object.entries(d.cast || {})) cast[name] ??= c;
+  for (const [name, c] of Object.entries(cast)) {
+    const path = `${OUT}/cast/${name.toLowerCase()}.png`;
+    const want = flag("--recast") || (only === name) || !existsSync(join(WEB, path));
+    if (want) {
+      console.log(`cast  ${name}`);
+      if (!flag("--dry")) writeFileSync(join(WEB, path), await generate(model, key, c.ref_prompt));
+    }
+    c.ref = path;
+  }
+  for (const { d } of docs) for (const name of Object.keys(d.cast || {})) d.cast[name].ref = cast[name].ref;
+
+  // 2. The shots.
+  let made = 0, failed = 0;
+  for (const { f, d } of docs) {
+    for (const [id, scene] of Object.entries(d.cutscenes || {})) {
+      if (only && only !== id && !cast[only]) continue;
+      for (const [k, s] of scene.shots.entries()) {
+        if (s.generate === false || !s.prompt) continue;
+        if (only && cast[only] && s.cast !== only) continue;
+        const path = `${OUT}/${id}-${k + 1}.png`;
+        s.image = path;
+        if (existsSync(join(WEB, path)) && !flag("--force")) continue;
+        console.log(`shot  ${id} ${k + 1}/${scene.shots.length}${s.cast ? ` (with ${s.cast})` : ""}`);
+        if (flag("--dry")) continue;
+        try {
+          const refs = s.cast && cast[s.cast] ? [{ name: cast[s.cast].description.split(":")[0], path: cast[s.cast].ref }] : [];
+          writeFileSync(join(WEB, path), await generate(model, key, s.prompt, refs));
+          made++;
+        } catch (e) {
+          failed++;
+          s.image = existsSync(join(WEB, path)) ? path : null;
+          console.log(`      failed: ${e.message}`);
+        }
+      }
+    }
+    if (!flag("--dry")) writeFileSync(join(SCEN, f), JSON.stringify(d, null, 2) + "\n");
+  }
+  console.log(`\nstills: ${made} made, ${failed} failed`);
+  process.exitCode = failed ? 1 : 0;
+}
+
+main().catch((e) => { console.error(`stills: ${e.message}`); process.exit(1); });

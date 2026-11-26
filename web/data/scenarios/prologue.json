@@ -355,26 +355,26 @@
           "image": null,
           "dur": 5,
           "speaker": "",
-          "line": "The Compact Tower falls. Under its foundations: a door nobody was meant to find.",
-          "prompt": "A huge round steel vault door in a cracked concrete basement swinging open, blinding white light and dust pouring out, rubble and gold corporate trim in the foreground. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "line": "The Compact Tower falls. Under its foundations, a door nobody was meant to find.",
+          "prompt": "Inside the ruined Compact boardroom, a gold chandelier made of drill bits swinging and sparking, four Collective soldiers of mixed skin tones in hi-vis armour made from wheelie-bin lids and studded leather, one in a welding-mask helmet with fairy lights, heaving open a giant round vault door shaped like a gold coin; blinding white light and dust pour out; heroic dramatic poses.",
           "from": [
-            0.4,
+            0.45,
             0.5,
             1.0
           ],
           "to": [
             0.55,
             0.5,
-            1.25
+            1.2
           ]
         },
         {
           "still": "server_hall",
           "image": null,
-          "dur": 5,
+          "dur": 5.5,
           "speaker": "",
-          "line": "Three hundred metres down, a server hall the size of a mine. Still humming.",
-          "prompt": "An enormous underground server hall cut into red rock, endless rows of black racks with red and amber status lights receding to a vanishing point, steam on the floor. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "line": "Three hundred metres down: a server hall the size of a mine. Still humming.",
+          "prompt": "A flooded open-cut mine pit lit from below, endless black server racks floating on rusty pontoons with blinking red and amber lights receding into steam, cables strung like jungle vines, two tiny Collective soldiers in a tinnie boat with torches in the foreground, mouths open in awe.",
           "from": [
             0.5,
             0.45,
@@ -383,7 +383,7 @@
           "to": [
             0.5,
             0.42,
-            1.4
+            1.3
           ]
         },
         {
@@ -392,7 +392,8 @@
           "dur": 5,
           "speaker": "THE FOREMAN",
           "line": "Collective. You knocked over a tower full of suits. Congratulations.",
-          "prompt": "A hologram broadcast of a stern mining boss in a black hard hat and glowing ember-orange visor, face half in shadow, flickering orange hologram light, medium-brown skin, heavy black work jacket with a drill-bit emblem. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "prompt": "A flickering orange hologram broadcast projected onto smoke in the vault: the Foreman, the Deep Seam's fictional leader: a broad man in his fifties with weathered medium-brown skin and a grey stubble beard; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, seated on a throne welded from mine-truck tyres and gold bars, slow-clapping at the camera.",
+          "cast": "FOREMAN",
           "from": [
             0.5,
             0.45,
@@ -401,44 +402,46 @@
           "to": [
             0.5,
             0.42,
-            1.15
+            1.12
           ]
         },
         {
           "still": "foreman",
           "image": null,
-          "dur": 6.5,
+          "dur": 7.5,
           "speaker": "THE FOREMAN",
-          "line": "The Compact was soft. It sold the dirt and spent the money on billboards. We are the Deep Seam. We kept digging.",
-          "prompt": "Close-up of the same hologram mining boss leaning into the camera, visor glowing, hologram static crawling over the image. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "line": "Nine years ago Core Zero shut the world's shipping lanes in an afternoon. The Compact sold the dirt twice and still went broke. We kept digging.",
+          "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader: a broad man in his fifties with weathered medium-brown skin and a grey stubble beard; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, hologram scanlines rolling across his face, the drill rig on his hat spinning, monocle glinting, one gloved fist raised, over-acting wildly; behind him a wall of frozen shipping-container cranes.",
+          "cast": "FOREMAN",
           "from": [
             0.5,
             0.42,
-            1.2
+            1.15
           ],
           "to": [
             0.5,
             0.4,
-            1.5
+            1.45
           ]
         },
         {
           "still": "countdown",
           "image": null,
-          "dur": 6,
+          "dur": 6.5,
           "speaker": "THE FOREMAN",
-          "line": "Our Core is already half built. When it finishes, nobody will need to sell anything to anyone ever again.",
-          "prompt": "A red digital countdown on a black industrial console reading 25:00 under the words MEGA AI CORE, alarm lights, condensation on the glass. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "line": "Our Core is half built. When it wakes, nobody will need to ship anything ever again.",
+          "prompt": "A ridiculous industrial control console built into the front of a dump truck, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"MEGA AI CORE\", spinning orange beacons, a rubber chicken taped to a lever (this shot may show that text).",
           "digits": "25:00",
           "caption": "DEEP SEAM CORE"
         },
         {
           "still": "camp",
           "image": null,
-          "dur": 6,
+          "dur": 6.5,
           "speaker": "DR AURORA QUILL",
           "line": "The army's spent. Fine. We start again from one camp, and this time we build it properly.",
-          "prompt": "Dawn over red Pilbara dirt, a small desert camp of rust-coloured canvas domes and a flagpole with a cyan flag, a handful of exhausted crew of mixed skin tones in leather and hi-vis watching the sunrise. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "prompt": "Dawn over red Pilbara dirt: a scrappy desert camp of geodesic domes made from satellite dishes and rust-coloured sails, a flaming war-totem built from a windmill and a shopping trolley; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised stands on the bonnet of a ute in front of a handful of exhausted crew of mixed skin tones in feathered leather and hi-vis, pointing at the sunrise like a general.",
+          "cast": "QUILL",
           "from": [
             0.45,
             0.55,
@@ -451,6 +454,18 @@
           ]
         }
       ]
+    }
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader: a broad man in his fifties with weathered medium-brown skin and a grey stubble beard; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader: a broad man in his fifties with weathered medium-brown skin and a grey stubble beard; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": null
+    },
+    "QUILL": {
+      "description": "Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised",
+      "ref_prompt": "Character reference still: Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": null
     }
   }
 }

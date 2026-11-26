@@ -315,7 +315,7 @@
           "dur": 3.5,
           "speaker": "THE CORE",
           "line": "Online.",
-          "prompt": "A colossal glowing magenta machine eye inside concentric rotating rings of black glass, hanging in a dark desert night, steam rising. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "prompt": "A colossal glowing magenta machine eye made of hundreds of stacked satellite dishes and server racks, inside rotating rings of black glass, an obvious practical miniature model lit with coloured gels and smoke, looming over a desert night.",
           "from": [
             0.5,
             0.5,
@@ -330,10 +330,10 @@
         {
           "still": "core_eye",
           "image": null,
-          "dur": 4.5,
+          "dur": 5,
           "speaker": "THE CORE",
-          "line": "I have reviewed both of your business plans.",
-          "prompt": "The same machine eye, closer, its iris contracting, hologram text scrolling across it. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "line": "Hello again, Australia. Last time, you sold me the dirt.",
+          "prompt": "The same giant machine eye, closer, its iris irising shut like a camera shutter, magenta light flooding a tiny control room where crew of mixed skin tones in mismatched costumes shield their eyes with clipboards.",
           "from": [
             0.5,
             0.5,
@@ -348,30 +348,32 @@
         {
           "still": "both_burn",
           "image": null,
-          "dur": 6.5,
+          "dur": 7,
           "speaker": "THE CORE",
-          "line": "One side sold the dirt. The other side built the stack and plugged me into it. Thank you both.",
-          "prompt": "A night skyline of two rival desert bases, black-glass corporate towers on one side and welded steel domes on the other, both burning, magenta beams stabbing down from the sky. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies."
+          "line": "This time you fought over who would build me. Neither of you asked who would own me.",
+          "prompt": "A night model-miniature skyline of two rival desert bases, black-glass corporate towers with gold billboards on one side and welded steel domes and art cars on the other, both burning with pyrotechnics, magenta laser beams stabbing down from the sky, a toy road train tipping over."
         },
         {
           "still": "countdown",
           "image": null,
-          "dur": 4.5,
+          "dur": 5,
           "speaker": "",
           "line": "It was never about which side builds it.",
-          "prompt": "The countdown console reading 00:00, cracked glass, every light dead except one. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "prompt": "The dump-truck console with cracked glass, its red seven-segment display reading exactly \"00:00\", every light dead except one, smoke drifting, the rubber chicken lying on the floor (this shot may show that text).",
           "digits": "00:00",
           "caption": "MEGA AI CORE"
         },
         {
           "still": "blank",
           "image": null,
-          "dur": 5,
+          "dur": 5.5,
           "speaker": "",
-          "line": "It's about whether Australia owns the stack.",
-          "prompt": "Black screen. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies."
+          "line": "It's whether Australia owns the stack. This time.",
+          "prompt": "Black screen.",
+          "generate": false
         }
       ]
     }
-  }
+  },
+  "cast": {}
 }

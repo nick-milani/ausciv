@@ -10,3 +10,6 @@ out/
 dist/
 ausciv.zip
 tools/node_modules/
+
+# Local secrets (API keys for the asset generators)
+.env

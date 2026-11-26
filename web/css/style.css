@@ -593,10 +593,9 @@ body:not(.holo-on) #holo-fx { display: none; }
 .cp-bar-val { text-align: right; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
 #minimap-wrap { border-color: rgba(54,224,255,.6); }
 
-/* ========== Early-90s chrome (ext/retro; body.retro): square bevelled panels, bitmap-style type ========== */
+/* ========== Early-90s chrome (ext/retro; body.retro): square bevelled panels, hard-shadowed type ========== */
 body.retro {
-  --serif: "Press Start 2P", "Lucida Console", Monaco, "Courier New", monospace;
-  --sans: "Lucida Console", Monaco, "Courier New", monospace;
+  /* The same faces as the rest of the game: the 90s feel comes from hard shadows and bevels, not a monospace. */
 }
 body.retro #map { image-rendering: pixelated; }
 body.retro .panel, body.retro .btn, body.retro .search, body.retro #topbar, body.retro .icon-btn, body.retro .chip,
@@ -810,3 +809,10 @@ body.intro-glitch #map { animation: intro-tear .12s steps(2, end) infinite; }
   background: rgba(20,8,0,.75); border: 1px solid rgba(255,194,74,.6); animation: holo-blink 1.4s steps(2, end) infinite; }
 .sound-pill[hidden] { display: none; }
 #btn-music.muted { opacity: .55; text-decoration: line-through; }
+
+/* Text in the 90s look: crisp, with a hard one-pixel shadow. Campaign panels use the condensed face for names. */
+body.retro .panel, body.retro .camp-card, body.retro .cm-inner { text-shadow: 1px 1px 0 #03060e; }
+.camp-panel li, .camp-panel li .btn { font-family: var(--serif); letter-spacing: .06em; font-size: 14px; }
+.camp-panel li .btn { text-transform: uppercase; font-weight: 700; }
+.cb-memo, .camp-card p, .battle-mission { font-family: var(--sans); }
+.cm-inner nav .btn { font-family: var(--serif); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }

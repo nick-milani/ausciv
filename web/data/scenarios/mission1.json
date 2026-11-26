@@ -323,10 +323,11 @@
         {
           "still": "war_room",
           "image": null,
-          "dur": 6,
+          "dur": 7,
           "speaker": "DR AURORA QUILL",
-          "line": "Commander. We've talked about our feelings. Now we light the furnace and take the Pilbara.",
-          "prompt": "A smoky war room tent lit by a cyan hologram table showing the Pilbara coastline, a ring of commanders of mixed skin tones in lab coats and welded leather leaning over it. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "line": "Commander. Nine years since the ships stopped. We've talked about our feelings. Now we light the furnace and take the Pilbara.",
+          "prompt": "A war room inside a converted road-train trailer with a mirror ball, beanbags and a cyan hologram table made from an upturned spa bath showing a glowing coastline; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised leans over it, addressing the camera, while a ring of commanders of mixed skin tones in lab coats, sequinned welding aprons and leather nod gravely.",
+          "cast": "QUILL",
           "from": [
             0.5,
             0.55,
@@ -335,16 +336,17 @@
           "to": [
             0.5,
             0.5,
-            1.2
+            1.15
           ]
         },
         {
           "still": "quill",
           "image": null,
-          "dur": 6.5,
+          "dur": 7,
           "speaker": "DR AURORA QUILL",
-          "line": "The Deep Seam ships our ore off that coast by the tonne. One dollar of dirt goes out. Ten dollars of batteries come back.",
-          "prompt": "Portrait of Dr Aurora Quill, a fictional chief scientist in her forties with dark brown skin and close-cropped curls, welding goggles pushed up on her forehead, a lab coat over riveted leather armour, cyan hologram glow. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "line": "When Core Zero froze the world, this country had a quarry and a shopping list. The Deep Seam still ships our ore out raw, by the tonne.",
+          "prompt": "Medium close-up portrait of Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised, cyan hologram glow on one side of her face, jabbing a soldering iron at the camera with intense conviction; a whiteboard behind her covered in arrows from 'DIRT' to 'BATTERIES'.",
+          "cast": "QUILL",
           "from": [
             0.5,
             0.45,
@@ -359,10 +361,10 @@
         {
           "still": "furnace",
           "image": null,
-          "dur": 5.5,
+          "dur": 6.5,
           "speaker": "DR AURORA QUILL",
-          "line": "So we refine it here. Refined ore pays three times as much. Manufactured, ten.",
-          "prompt": "A roaring ore furnace in a corrugated-iron shed, molten orange light, a silhouetted worker in leather watching, sparks everywhere. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies."
+          "line": "So we refine it here. Refined ore pays three times as much. Manufactured, ten. Nobody can switch that off.",
+          "prompt": "A roaring ore furnace inside a cathedral built from stacked shipping containers, stained-glass windows made of circuit boards, molten orange light, a sweaty worker in a leather apron and a welding mask shaped like a cockatoo raising a glowing ladle like a trophy, sparks everywhere."
         },
         {
           "still": "war_room",
@@ -370,25 +372,25 @@
           "dur": 6,
           "speaker": "DR AURORA QUILL",
           "line": "Rebuild the camp. Bring an ore processor online. Then take out their export terminal on the coast.",
-          "prompt": "The hologram table from above: a magenta marker blinking on a coastal export terminal, hands of different skin tones pointing at it. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "prompt": "Top-down view of the spa-bath hologram table: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, hands of different skin tones pointing at it, a mug with a peace sign.",
           "from": [
             0.6,
             0.45,
-            1.3
+            1.25
           ],
           "to": [
             0.62,
             0.42,
-            1.6
+            1.55
           ]
         },
         {
           "still": "countdown",
           "image": null,
-          "dur": 6,
+          "dur": 6.5,
           "speaker": "DR AURORA QUILL",
-          "line": "And Commander: their Core is counting. We held a consensus circle on this. The vote was unanimous. Hurry.",
-          "prompt": "The red countdown console again, reading 25:00, a coffee mug with a peace sign in the foreground. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "line": "And their Core is counting. We held a consensus circle about it. The vote was unanimous: hurry.",
+          "prompt": "A grainy surveillance monitor in a hand-knitted cosy, sitting on a crate in the Collective tent, showing the dump-truck console with its red seven-segment display reading exactly \"25:00\"; a circle of folding chairs in the foreground (this shot may show that text).",
           "digits": "25:00",
           "caption": "DEEP SEAM CORE"
         }
@@ -400,10 +402,17 @@
     "portrait": "quill",
     "subject": "OPERATION FURNACE: the Pilbara",
     "memo": [
-      "Commander. The Compact is gone and the Deep Seam is worse: they dig the ore, ship it raw off the coast, and buy it back as batteries at ten times the price.",
+      "Commander. Nine years since Core Zero froze the world's shipping and the ships stopped coming. The Compact is gone and the Deep Seam is worse: they dig the ore, ship it raw off the coast, and buy it back as batteries at ten times the price.",
       "We do it the other way round. Every tonne we refine here pays three times what it pays on a ship. Every tonne we manufacture pays ten. That is the whole plan. That has always been the whole plan.",
       "Rebuild from the camp. Get power up, bring an ore processor online, then put their export terminal on the coast out of business. Permanently.",
       "Their Core is counting down. We held a consensus circle about it. The circle says: hurry."
     ]
+  },
+  "cast": {
+    "QUILL": {
+      "description": "Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised",
+      "ref_prompt": "Character reference still: Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": null
+    }
   }
 }

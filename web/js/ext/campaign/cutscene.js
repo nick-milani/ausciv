@@ -1,22 +1,31 @@
 // The cutscene player (spec "Cutscenes": cheesy 90s FMV from stills). A scene is a list of shots; each shot holds a
-// still (an image file if Nick has made it, else a placeholder drawn in code), a slow pan and zoom, a speaker and a
+// still (an image file made with Gemini by tools/stills.mjs, else a placeholder drawn in code), a slow pan and zoom, a speaker and a
 // subtitle. Frames are 320×200, run through the VHS filter (vhs.js), and scaled up with hard pixels; scan lines,
 // the screen curve and flicker are CSS. Any key or tap skips the whole scene.
 //
 //   await playCutscene(scene)      scene = {title?, shots: [{still, image?, dur, from?, to?, speaker?, line, prompt}]}
 //   from / to: [cx, cy, zoom] in 0..1 of the still (zoom 1 = the whole still), eased between over the shot.
 
-import { FRAME_W, FRAME_H, vhsFrame } from "./vhs.js";
+import { FRAME_W, FRAME_H, vhsFrame, medianCut, paletteLut } from "./vhs.js";
 import { drawStill } from "./stills.js";
 
 const SRC_W = 640, SRC_H = 400; // placeholder stills are painted at twice the frame size, for the pans
 const CUT = 0.35; // seconds of tracking glitch at each cut
 
+/** A still and its own 256-colour palette (median cut over a small copy), or null if there is no file. */
 function loadImage(src) {
   return new Promise((resolve) => {
     if (!src) return resolve(null);
     const im = new Image();
-    im.onload = () => resolve(im);
+    im.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 160;
+      c.height = Math.round((160 * im.naturalHeight) / im.naturalWidth);
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(im, 0, 0, c.width, c.height);
+      const palette = medianCut(g.getImageData(0, 0, c.width, c.height).data, 256, 1);
+      resolve({ im, palette, lut: paletteLut(palette) });
+    };
     im.onerror = () => resolve(null);
     im.src = src;
   });
@@ -86,15 +95,17 @@ export function playCutscene(scene, { onShot } = {}) {
       const [ax, ay, az] = s.from || [0.5, 0.5, 1], [bx, by, bz] = s.to || s.from || [0.5, 0.5, 1.12];
       const cx = ax + (bx - ax) * ease, cy = ay + (by - ay) * ease, z = az + (bz - az) * ease;
       let W = SRC_W, H = SRC_H, source = src;
-      if (img) { source = img; W = img.naturalWidth; H = img.naturalHeight; }
+      if (img) { source = img.im; W = img.im.naturalWidth; H = img.im.naturalHeight; }
       else { sg.clearRect(0, 0, SRC_W, SRC_H); drawStill(sg, SRC_W, SRC_H, s.still, now / 1000, s); }
-      const vw = W / z, vh = H / z;
+      // Crop to the frame's 16:10 (a 16:9 still loses a sliver at the sides; nothing is stretched).
+      let vw = W / z, vh = (vw * FRAME_H) / FRAME_W;
+      if (vh > H / z) { vh = H / z; vw = (vh * FRAME_W) / FRAME_H; }
       const sx = Math.min(W - vw, Math.max(0, cx * W - vw / 2)), sy = Math.min(H - vh, Math.max(0, cy * H - vh / 2));
       g.imageSmoothingEnabled = true;
       g.drawImage(source, sx, sy, vw, vh, 0, 0, FRAME_W, FRAME_H);
       const im = g.getImageData(0, 0, FRAME_W, FRAME_H);
       const cut = t < CUT ? 1 - t / CUT : dur - t < 0.12 ? 0.4 : 0;
-      vhsFrame(im.data, FRAME_W, FRAME_H, { frame: frame++, cut });
+      vhsFrame(im.data, FRAME_W, FRAME_H, { frame: frame++, cut, palette: img?.palette, lut: img?.lut });
       g.putImageData(im, 0, 0);
       raf = requestAnimationFrame(render);
     }
