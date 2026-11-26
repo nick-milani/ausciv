@@ -162,6 +162,7 @@ export function install(app) {
     if (!foes.length) { say("No targets in sight", performance.now(), "warn", 0); return; }
     const first = foes.reduce((b, e) => ((e.x - cx) ** 2 + (e.y - cy) ** 2 < (b.x - cx) ** 2 + (b.y - cy) ** 2 ? e : b));
     B.marker = { x: first.x, y: first.y, t0: performance.now(), enemy: true };
+    if (first.id) B.lock = { id: first.id, t0: performance.now() }; // the lock-on reticle on its first target
     say("Attacking", performance.now(), "", 0);
   }
   function defendBase() {
@@ -584,7 +585,7 @@ export function install(app) {
       }
       ctx.stroke();
     };
-    const sizeOf = (t) => (t.kind === "building" ? Math.max(t.w, t.h) / 2 + 0.15 : Math.max(t.radius * 1.6, px * 10));
+    const sizeOf = (t) => (t.kind === "building" ? Math.max(t.w, t.h) / 2 + 0.15 : Math.max(t.radius * 2.2, px * 17));
     const posOf = (t) => (t.kind === "building" ? [t.x, t.y] : [t.px + (t.x - t.px) * a, t.py + (t.y - t.py) * a]);
     // Held targets of the selection.
     const held = new Set();
@@ -593,7 +594,7 @@ export function install(app) {
       const t = byId.get(id);
       if (!t || (t.kind !== "building" && !f.visible[g.cellAt(t.x, t.y)])) continue;
       const [x, y] = posOf(t);
-      corners(x, y, sizeOf(t), sizeOf(t) * 0.35, "rgba(255,60,40,.75)", px * 1.5);
+      corners(x, y, sizeOf(t) * 0.8, sizeOf(t) * 0.3, "rgba(255,60,40,.8)", px * 2);
     }
     // The lock-on.
     const L = B.lock;
@@ -606,11 +607,21 @@ export function install(app) {
     const snap = Math.min(1, age / 0.28);
     const half = s * (1 + 2.2 * (1 - snap) ** 2);
     const blink = snap < 1 || Math.floor(age * 8) % 2 === 0;
-    if (blink) corners(x, y, half, s * 0.45, `rgba(255,40,30,${snap < 1 ? 0.5 + 0.5 * snap : 1})`, px * 2.5);
+    if (blink) {
+      corners(x, y, half, s * 0.5, "rgba(0,0,0,.6)", px * 5); // a dark outline so it reads on any ground
+      corners(x, y, half, s * 0.5, `rgba(255,40,30,${snap < 1 ? 0.5 + 0.5 * snap : 1})`, px * 3);
+    }
+    if (age < 0.45) { // the snap flash: a ring that bursts outwards as it locks
+      ctx.strokeStyle = `rgba(255,90,60,${1 - age / 0.45})`;
+      ctx.lineWidth = px * 2;
+      ctx.beginPath();
+      ctx.arc(x, y, s * (0.6 + age * 3), 0, Math.PI * 2);
+      ctx.stroke();
+    }
     if (snap >= 1) {
       // Crosshair ticks and a slowly turning ring.
-      ctx.strokeStyle = "rgba(255,70,50,.85)";
-      ctx.lineWidth = px * 1.5;
+      ctx.strokeStyle = "rgba(255,70,50,.9)";
+      ctx.lineWidth = px * 2;
       ctx.beginPath();
       ctx.arc(x, y, s * 0.55, age * 2, age * 2 + Math.PI * 1.5);
       ctx.stroke();
