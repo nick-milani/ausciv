@@ -20,9 +20,10 @@ const ROWS = [
     [["P"], "90s colour palette on or off"],
   ]],
   ["Battle", [
-    [["Click", "Drag"], "Select a unit / box-select (Shift adds)"],
+    [["Click"], "Select a unit (Shift adds or removes)"],
+    [["Drag"], "Scroll the battle map (or right-drag)"],
+    [["Shift", "Drag"], "Box-select units"],
     [["Right-click"], "Move here (on an enemy: go to it)"],
-    [["Right-drag"], "Scroll the battle map"],
     [[`${MOD} 1–9`, "1–9"], "Set / select a control group (twice: centre)"],
     [["E", "T", "R", "G"], "Army · Attack · Defend base · Stop"],
     [["H", "Home"], "Jump to your base"],

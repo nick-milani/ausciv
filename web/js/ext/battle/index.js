@@ -6,7 +6,7 @@
 //   a campaign battle's end goes to the campaign ("mission-end"), any other gets the result screen here.
 //
 // Controls (spec "Combat: C&C excitement, simple controls"):
-//   left click a unit or building = select (Shift adds or removes) · left drag = box select (units)
+//   left click a unit or building = select (Shift adds or removes) · left drag = scroll · Shift + left drag = box select
 //   right click = the smart command: move here; with haul crawlers over ore, harvest it; with a building selected,
 //     set its rally point; on an enemy, go to it (combat arrives in M4)
 //   right or middle drag, WASD / arrow keys, two-finger sideways swipe, or the radar = scroll (no edge scrolling) · wheel / two fingers up-down / pinch = zoom
@@ -535,7 +535,7 @@ export function install(app) {
     if (type === "pointerdown") {
       try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
       app.cam.stop();
-      B.ptr = { id: e.pointerId, button: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: 0, touch: e.pointerType === "touch" };
+      B.ptr = { id: e.pointerId, button: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: 0, touch: e.pointerType === "touch", shift: e.shiftKey };
       return true;
     }
     if (type === "pointermove") {
@@ -550,12 +550,14 @@ export function install(app) {
       p.x = e.clientX;
       p.y = e.clientY;
       p.moved += Math.abs(dx) + Math.abs(dy);
-      const pan = p.button === 1 || p.button === 2 || p.touch;
+      // Left-drag pans the view (as do right- and middle-drag and touch); Shift + left-drag draws the selection box.
+      const box = p.button === 0 && p.shift && !p.touch && !B.placing && !B.demo;
+      const pan = !box && (p.button <= 2 || p.touch);
       if (pan && p.moved > 4) {
         app.cam.panBy(dx, dy);
         app.moved();
         app.requestDraw();
-      } else if (p.button === 0 && p.moved > 5 && !B.placing && !B.demo) {
+      } else if (box && p.moved > 5) {
         B.box = { x0: p.x0, y0: p.y0, x1: p.x, y1: p.y };
         app.requestDraw();
       }
@@ -597,7 +599,7 @@ export function install(app) {
         let got = boxSelect(B.sim.entities, B.me, ax, ay, x, y);
         const job = new Set(B.sim.entities.filter((u) => u.job && got.includes(u.id)).map((u) => u.id));
         if (job.size && job.size < got.length) got = got.filter((id) => !job.has(id));
-        select(mergeSelection(B.selected, got, e.shiftKey));
+        select(got); // a fresh selection (Shift is what draws the box)
         B.box = null;
       } else if (p.moved <= 4 && B.repairMode) {
         // Repair mode (the sidebar's wrench): left-click your buildings to start or stop repairs; right-click ends it.
