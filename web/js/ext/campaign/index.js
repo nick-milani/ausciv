@@ -1,7 +1,8 @@
 // The campaign (M5): the flow from the cold open to the end card, the main menu, the cutscenes, the campaign map,
 // the briefing hologram and the saved progress.
 //
-//   Bare link → the prologue's cold open (#battle=prologue: the battle plays itself until you click the war rig).
+//   Bare link → the cold open: it passes for plain usaciv, then dives into the Pilbara as an engine tech demo
+//   (intro.js) and lands in the prologue (#battle=prologue: the battle plays itself until you click the war rig).
 //   Prologue won → the twist cutscene → the title card → the campaign map (the Pilbara lit, the rest locked).
 //   Pilbara → the briefing cutscene → the briefing hologram → Mission 1 (#battle=mission1).
 //   Mission 1 won → the ending battle (#battle=ending): the Core comes online, turns on everyone, static →
@@ -12,6 +13,7 @@
 // (twist, briefing, ending): for testing and sharing. Progress lives in localStorage and fails quietly.
 
 import { playCutscene } from "./cutscene.js";
+import { playIntro } from "./intro.js";
 import { drawPortrait } from "./stills.js";
 import { staticNoise } from "./vhs.js";
 import { ESSAY_URL, USACIV_URL } from "../../app/links.js";
@@ -382,7 +384,33 @@ export function install(app) {
   const h = location.hash.replace(/^#/, "");
   if (!app.mode && !h) {
     if (save.get().prologueDone) { app.setMode("campaign"); openMenu(); }
-    else app.setMode("battle", { scenario: "prologue" });
+    else coldOpen();
+  }
+
+  /** The cold open: the usaciv bait, the engine tech demo (intro.js), then the prologue's live battle. */
+  async function coldOpen() {
+    const sc = await scenarioFile("prologue");
+    const map = sc ? await fetch(`data/tactical/${sc.map}.json`).then((r) => r.json()).catch(() => null) : null;
+    await playIntro(app, {
+      battleCell: sc?.camera?.cell, origin: map?.origin,
+      // Into the battle without a jump: start from where the dive ended and fly down to the battle's own view.
+      onBattle: () => new Promise((resolve) => {
+        const c = app.cam, from = { x: c.x, y: c.y };
+        const off = app.on("battle", () => {
+          off();
+          const to = { x: c.x, y: c.y, s: c.scale };
+          c.stop();
+          c.scale = c.limits?.min ?? c.scale;
+          c.x = from.x;
+          c.y = from.y;
+          c.clamp();
+          c.flyTo(to.x, to.y, to.s, 1800);
+          app.moved();
+          resolve();
+        });
+        app.setMode("battle", { scenario: "prologue" });
+      }),
+    });
   }
 
   app.campaign = { save, cutscene, briefing, endCard, openMenu, closeMenu, titleCard };

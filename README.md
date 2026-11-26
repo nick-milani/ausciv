@@ -7,8 +7,8 @@ materials.
 
 > Map engine forked from [usaciv](https://karpathy.ai/usaciv) by Andrej Karpathy, MIT licence.
 
-**Status: M5 (Mission 1 and the ending).** Open the page and you land in the prologue's battle, already playing
-itself: click the commander's war rig (the green marker) to take command and finish off the Iron Compact. Then the
+**Status: M5 (Mission 1 and the ending).** Open the page: it looks like plain usaciv with Australia, until it
+doesn't, and dives into the prologue's battle, already playing itself: click the commander's war rig (the green marker) to take command and finish off the Iron Compact. Then the
 vault opens (a 90s FMV cutscene), the title card, the campaign map of Australia, the Mission 1 briefing hologram, and
 Mission 1 in the Pilbara: rebuild, refine, and destroy the Deep Seam's export terminal before its Core comes online.
 Win it and your own Core comes online, and turns on everyone. Esc opens the menu at any time (replay cutscenes, read
