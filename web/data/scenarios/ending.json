@@ -159,7 +159,7 @@
       ]
     },
     {
-      "type": "mega_core",
+      "type": "mythic_core",
       "owner": 0,
       "cell": [
         35,
@@ -298,7 +298,7 @@
       }
     ],
     "countdown": {
-      "label": "Mega AI Core",
+      "label": "Carbonite Mythic Core",
       "owner": 0,
       "seconds": 60,
       "onExpire": "rogue"
@@ -361,7 +361,7 @@
           "line": "It was never about which side builds it.",
           "prompt": "The dump-truck console with cracked glass, its red seven-segment display reading exactly \"00:00\", every light dead except one, smoke drifting, the rubber chicken lying on the floor (this shot may show that text).",
           "digits": "00:00",
-          "caption": "MEGA AI CORE"
+          "caption": "CARBONITE MYTHIC CORE"
         },
         {
           "still": "blank",

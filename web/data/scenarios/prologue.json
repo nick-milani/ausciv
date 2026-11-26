@@ -410,7 +410,7 @@
           "image": "assets/cutscenes/twist-4.jpg",
           "dur": 8.381818181818183,
           "speaker": "THE FOREMAN",
-          "line": "Nine years ago a Mega AI crashed world trade and the ships stopped coming. We're building the next one. Whoever owns it owns everything.",
+          "line": "Nine years ago a Carbonite Mythic crashed world trade and the ships stopped coming. We're building the next one. Whoever owns it owns everything.",
           "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, hologram scanlines rolling across his face, the drill rig on his hat spinning, monocle glinting, one gloved fist raised, over-acting wildly; behind him a wall of frozen shipping-container cranes.",
           "cast": "FOREMAN",
           "from": [
@@ -430,7 +430,7 @@
           "dur": 6.5,
           "speaker": "THE FOREMAN",
           "line": "It goes live in twenty-five minutes. Try to stop us.",
-          "prompt": "A ridiculous industrial control console built into the front of a dump truck, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"MEGA AI CORE\", spinning orange beacons, a rubber chicken taped to a lever (this shot may show that text).",
+          "prompt": "A ridiculous industrial control console built into the front of a dump truck, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"CARBONITE MYTHIC CORE\", spinning orange beacons, a rubber chicken taped to a lever (this shot may show that text).",
           "digits": "25:00",
           "caption": "DEEP SEAM CORE"
         },

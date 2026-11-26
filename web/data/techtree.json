@@ -362,8 +362,8 @@
         "deepseam"
       ]
     },
-    "mega_core": {
-      "name": "Mega AI Core",
+    "mythic_core": {
+      "name": "Carbonite Mythic Core",
       "role": "core",
       "category": "buildings",
       "cost": 0,
@@ -527,7 +527,7 @@
     "deepseam": {
       "name": "The Deep Seam",
       "special": "core",
-      "note": "The Compact's hardliners, revealed in the prologue: bunkers, drill-tanks, early drones, and a Mega AI already part-built (Mission 1's countdown). Reuses the Compact's buildings in darker colours for v1."
+      "note": "The Compact's hardliners, revealed in the prologue: bunkers, drill-tanks, early drones, and a Carbonite Mythic already part-built (Mission 1's countdown). Reuses the Compact's buildings in darker colours for v1."
     }
   }
 }

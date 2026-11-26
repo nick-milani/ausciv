@@ -22,7 +22,7 @@ REGIONS = [
     ("wa-coast", 2, "WA coast (Kwinana to Geraldton)", (114.0, -27.8, 117.5, -32.6), "Manufacture"),
     ("portland", 3, "Portland, Victoria: the capes and the smelter", (141.0, -37.85, 142.1, -38.6), "Compute"),
     ("snowy", 4, "Snowy Mountains to the east coast", (147.6, -35.0, 150.4, -37.6), "Models, Robots"),
-    ("continent", 5, "The whole continent", None, "Mega AI"),
+    ("continent", 5, "The whole continent", None, "Carbonite Mythic"),
 ]
 
 

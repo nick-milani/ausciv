@@ -355,8 +355,8 @@ export function install(app) {
       app.home();
       const s = save.get();
       campaignPanel = overlay("camp-panel panel", `<h2>The story so far</h2>
-        <p class="cp-story">Nine years ago a Mega AI crashed world trade and the ships stopped. Australia only dug and
-        shipped dirt, so it fell apart. Now the Deep Seam is building the next Mega AI. Stop them, and build things here.</p>
+        <p class="cp-story">Nine years ago a Carbonite Mythic crashed world trade and the ships stopped. Australia only dug and
+        shipped dirt, so it fell apart. Now the Deep Seam is building the next Carbonite Mythic. Stop them, and build things here.</p>
         <h2>Campaign</h2>
         <ol>
           <li class="done">Prologue: Final Strike <span>✔</span></li>
@@ -364,7 +364,7 @@ export function install(app) {
           <li class="locked">2. WA coast: Manufacture <span>🔒</span></li>
           <li class="locked">3. Portland: Compute <span>🔒</span></li>
           <li class="locked">4. Snowy to the coast: Models, Robots <span>🔒</span></li>
-          <li class="locked">5. The continent: Mega AI <span>🔒</span></li>
+          <li class="locked">5. The continent: Carbonite Mythic <span>🔒</span></li>
         </ol>
         ${s.mission1Done ? '<button class="btn" data-a="ending">The Core (ending)</button>' : ""}
         <p class="muted">Missions 2 to 5 come after v1.</p>`);
@@ -415,7 +415,7 @@ export function install(app) {
     const st = save.get().stats || {};
     const m1 = st.mission1;
     showCard("camp-end", `<h2>Game over. For everyone.</h2>
-      <p class="ce-thesis">The question was never which side builds the Mega AI. It's whether Australia owns the stack, this time.</p>
+      <p class="ce-thesis">The question was never which side builds the Carbonite Mythic. It's whether Australia owns the stack, this time.</p>
       ${m1 ? `<dl><dt>Mission 1 time</dt><dd>${fmtTime(m1.secs)}</dd><dt>Enemies destroyed</dt><dd>${m1.kills}</dd>
         <dt>Losses</dt><dd>${m1.losses}</dd><dt>Credits earned (refined, not shipped)</dt><dd>${m1.earned.toLocaleString("en-AU")}</dd></dl>` : ""}
       <p><a class="btn primary ce-essay" href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>

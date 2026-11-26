@@ -132,7 +132,7 @@
       ]
     },
     {
-      "type": "mega_core",
+      "type": "mythic_core",
       "owner": 1,
       "cell": [
         106,
@@ -325,7 +325,7 @@
           "image": "assets/cutscenes/briefing-1.jpg",
           "dur": 7,
           "speaker": "DR AURORA QUILL",
-          "line": "Commander. The Deep Seam is building a Mega AI out here. Twenty-five minutes until it goes live.",
+          "line": "Commander. The Deep Seam is building a Carbonite Mythic out here. Twenty-five minutes until it goes live.",
           "prompt": "A war room inside a converted road-train trailer with a mirror ball, beanbags and a cyan hologram table made from an upturned spa bath showing a glowing coastline; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised leans over it, addressing the camera, while a ring of commanders of mixed skin tones in lab coats, sequinned welding aprons and leather nod gravely.",
           "cast": "QUILL",
           "from": [
@@ -371,7 +371,7 @@
           "image": "assets/cutscenes/briefing-4.jpg",
           "dur": 8.10909090909091,
           "speaker": "DR AURORA QUILL",
-          "line": "So: set up camp, get an ore processor running, then blow up their export terminal on the coast. No terminal, no money, no Mega AI.",
+          "line": "So: set up camp, get an ore processor running, then blow up their export terminal on the coast. No terminal, no money, no Carbonite Mythic.",
           "prompt": "Top-down view of the spa-bath hologram table: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, hands of different skin tones pointing at it, a mug with a peace sign.",
           "from": [
             0.6,
@@ -402,9 +402,9 @@
     "portrait": "quill",
     "subject": "OPERATION FURNACE: the Pilbara",
     "memo": [
-      "Commander. Nine years ago a Mega AI crashed world trade and the ships stopped coming. Australia only dug and shipped dirt, so it fell apart.",
-      "Now the Deep Seam is building the next Mega AI, here in the Pilbara, paid for by shipping our ore overseas raw. It goes live in 25 minutes.",
-      "Plan: set up camp, get power and an ore processor running (refined ore pays three times as much), then destroy their export terminal on the coast. No terminal, no money, no Mega AI."
+      "Commander. Nine years ago a Carbonite Mythic crashed world trade and the ships stopped coming. Australia only dug and shipped dirt, so it fell apart.",
+      "Now the Deep Seam is building the next Carbonite Mythic, here in the Pilbara, paid for by shipping our ore overseas raw. It goes live in 25 minutes.",
+      "Plan: set up camp, get power and an ore processor running (refined ore pays three times as much), then destroy their export terminal on the coast. No terminal, no money, no Carbonite Mythic."
     ]
   },
   "cast": {

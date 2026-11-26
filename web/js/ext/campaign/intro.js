@@ -80,7 +80,7 @@ export function playIntro(app, { music, startBattle }) {
   }
   const glitch = (ms = 380) => { body.classList.add("intro-glitch"); setTimeout(() => body.classList.remove("intro-glitch"), ms); };
 
-  /** The Mega AI hits Australia: a targeting lock with beeps and a heartbeat, then a white-out, a shockwave across the
+  /** The Carbonite Mythic hits Australia: a targeting lock with beeps and a heartbeat, then a white-out, a shockwave across the
    * continent, the map shaking and tearing, the blast, debris, an EMP crackle and an air-raid siren. */
   async function strike([tx, ty]) {
     const t0 = performance.now();
