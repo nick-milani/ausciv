@@ -11,7 +11,8 @@ materials.
 doesn't, and dives into the prologue's battle, already playing itself: click the commander's war rig (the green marker) to take command and finish off the Iron Compact. Then the
 vault opens (a 90s FMV cutscene), the title card, the campaign map of Australia, the Mission 1 briefing hologram, and
 Mission 1 in the Pilbara: rebuild, refine, and destroy the Deep Seam's export terminal before its Core comes online.
-Win it and your own Core comes online, and turns on everyone. Esc opens the menu at any time (replay cutscenes, read
+Win it and your own Core comes online, and turns on everyone. In battle, **Attack** (T) sends the selection or the whole army on assault: it picks its own
+targets, the deadliest first, then takes the base apart in a sensible order. Esc opens the menu at any time (replay cutscenes, read
 the essay, explore the map). Progress is saved in the browser. `#cutscene=twist|briefing|ending` and `#campaign=1`
 jump straight there; any other hash skips the cold open.
 

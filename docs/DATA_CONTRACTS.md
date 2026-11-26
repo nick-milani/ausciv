@@ -147,7 +147,7 @@ Players may carry "credits" (else economy.start_credits).
 
 `#battle=<id>` opens a scenario. The simulation (`web/js/game/sim.js`) is deterministic: a scenario, a seed and a list
 of commands stamped with their tick always replay to the same state. Commands: move, stop, harvest, deploy, build,
-cancel, place, rally, export, attack, attackmove, capture, sell, surge, autopilot, lock (see the header of
+cancel, place, rally, export, attack, attackmove, capture, sell, surge, autopilot, lock, assault (see the header of
 `web/js/game/sim.js`).
 
 Campaign scenarios (M5: `prologue`, `mission1`, `ending`) add:

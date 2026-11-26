@@ -10,7 +10,7 @@
 //   right click = the smart command: move here; with haul crawlers over ore, harvest it; with a building selected,
 //     set its rally point; on an enemy, go to it (combat arrives in M4)
 //   right or middle drag, arrow keys / WASD, or the radar = scroll · wheel = zoom
-//   Ctrl+1–9 = set a control group, 1–9 = select it (twice: centre) · E Army · R Defend base · G Stop
+//   Ctrl+1–9 = set a control group, 1–9 = select it (twice: centre) · E Army · T Attack · R Defend base · G Stop
 //   Sidebar: click an icon to build, click READY to place (left click on the map; right click or Esc cancels the
 //     placement), right-click an icon to cancel and refund. Deploy: the mobile camp's button (or double-click it).
 //   Touch: tap a unit to select, tap the ground to send the selection there, drag to scroll.
@@ -52,6 +52,7 @@ export function install(app) {
   hud.hidden = true;
   hud.innerHTML = `
     <button class="btn" data-act="army" title="Select every combat unit (E)">Army</button>
+    <button class="btn" data-act="attack" title="Send the selection, or the whole army, to attack: it picks its own targets, deadliest first (T)">Attack</button>
     <button class="btn" data-act="home" title="Send the selection, or the army, back to the base (R)">Defend base</button>
     <button class="btn" data-act="stop" title="Stop the selection (G)">Stop</button>
     <button class="btn" data-act="deploy" title="Unpack the mobile camp into a Site Office here" hidden>Deploy</button>
@@ -63,6 +64,7 @@ export function install(app) {
   hud.addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "army") army();
+    else if (act === "attack") attackEnemy();
     else if (act === "home") defendBase();
     else if (act === "stop") stop();
     else if (act === "deploy") deploy();
@@ -140,6 +142,23 @@ export function install(app) {
   }
   function army() {
     select(mine().filter((e) => e.kind !== "building" && !e.job && e.type !== "mobile_camp").map((e) => e.id));
+  }
+  /** The Attack command: the selected fighters, or the whole army, go on assault (game/tactics.js picks targets). */
+  function attackEnemy() {
+    const pool = B.selected.length ? selEntities() : mine();
+    const ids = pool.filter((e) => e.kind !== "building" && !e.job && (e.weapon || e.capture)).map((e) => e.id);
+    if (!ids.length) { app.ui.toast("No fighters to send"); return; }
+    B.sim.issue({ type: "assault", ids });
+    B.ordered = true;
+    // Show where it will strike first: the nearest visible armed enemy, else the nearest scouted building.
+    const g = B.sim.grid, f = B.sim.fog[B.me];
+    const us = B.sim.entities.filter((e) => ids.includes(e.id));
+    const cx = us.reduce((a, e) => a + e.x, 0) / us.length, cy = us.reduce((a, e) => a + e.y, 0) / us.length;
+    const foes = B.sim.entities.filter((e) => e.owner !== B.me && (e.kind === "building" ? f.explored : f.visible)[g.cellAt(e.x, e.y)]);
+    if (!foes.length) { say("No targets in sight", performance.now(), "warn", 0); return; }
+    const first = foes.reduce((b, e) => ((e.x - cx) ** 2 + (e.y - cy) ** 2 < (b.x - cx) ** 2 + (b.y - cy) ** 2 ? e : b));
+    B.marker = { x: first.x, y: first.y, t0: performance.now(), enemy: true };
+    say("Attacking", performance.now(), "", 0);
   }
   function defendBase() {
     const ids = B.selected.length ? B.selected : mine().filter((e) => e.kind !== "building" && !e.job).map((e) => e.id);
@@ -417,6 +436,7 @@ export function install(app) {
       }
     } else if (e.ctrlKey || e.metaKey) return;
     else if (k === "e") army();
+    else if (k === "t") attackEnemy();
     else if (k === "r") defendBase();
     else if (k === "g") stop();
   }

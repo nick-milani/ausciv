@@ -334,7 +334,7 @@
       }
     },
     {
-      "text": "Right-click the black Compact Tower to send the army in. Right-click the ground to move.",
+      "text": "Press Attack (T): the army picks its own targets, deadliest first. Or right-click a target yourself.",
       "done": {
         "ordered": true
       }

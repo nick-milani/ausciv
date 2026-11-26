@@ -29,6 +29,10 @@
 //   {type: "surge", owner}           the Collective's Vibe surge, when the meter is full
 //   {type: "autopilot", owner, on}   hand a player's side to its AI (on) or to the human (off): the cold open
 //   {type: "lock", owner, on}        stop a player's build queues taking orders (the Core has the stack)
+//   {type: "assault", ids}           the Attack command: these units go on assault and pick their own targets,
+//                                    deadliest first, then the base in a sensible order (game/tactics.js). Any
+//                                    move, stop, attack, attackmove, capture or harvest order without keepAssault
+//                                    takes a unit off assault (the tactics' own orders carry keepAssault).
 //
 // Combat (M4): units and armed buildings auto-target the nearest visible enemy in range; idle units chase what they
 // see within a leash of their post, and return fire. Damage = weapon damage × vs[target armour]; shells, flames and
@@ -46,6 +50,7 @@
 import { createGrid } from "./grid.js";
 import { findPath, smoothPath } from "./path.js";
 import { mulberry32 } from "./rng.js";
+import { assaultStep, ASSAULT_EVERY } from "./tactics.js";
 
 export const TICK_HZ = 20;
 export const DT = 1 / TICK_HZ;
@@ -469,7 +474,9 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     }
   }
 
+  const MANUAL = new Set(["move", "stop", "attack", "attackmove", "capture", "harvest"]);
   function apply(cmd) {
+    if (MANUAL.has(cmd.type) && !cmd.keepAssault && cmd.ids) for (const e of byId(cmd.ids)) { e.assault = false; e.assaultTarget = 0; }
     switch (cmd.type) {
       case "move": return doMove(cmd);
       case "stop": for (const e of byId(cmd.ids)) { e.path = null; e.moving = false; e.order = null; e.target = 0; e.guard = [e.x, e.y]; if (e.job) e.job.state = "idle"; } return;
@@ -486,6 +493,13 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       case "sell": return doSell(cmd);
       case "surge": return doSurge(cmd);
       case "autopilot": player(cmd.owner).autopilot = !!cmd.on; return;
+      case "assault":
+        for (const e of byId(cmd.ids)) {
+          if (e.kind === "building" || e.job || !(e.weapon || e.capture)) continue;
+          e.assault = true;
+          e.assaultTarget = 0;
+        }
+        return;
       case "lock": {
         const P = player(cmd.owner);
         P.locked = !!cmd.on;
@@ -912,6 +926,11 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     if (cmds) {
       queue.delete(tick);
       for (const c of cmds) apply(c);
+    }
+    // Armies on assault plan every half second (their orders apply next tick).
+    if (tick % ASSAULT_EVERY === 5) {
+      const on = [...new Set(entities.filter((e) => e.assault).map((e) => e.owner))].sort((a, b) => a - b);
+      for (const o of on) assaultStep(api, o);
     }
     updatePower();
     for (const P of Object.values(players)) { produce(P); refine(P); }
