@@ -4,6 +4,8 @@
 // blitted every frame. Units of measure: 1 = 1 km; (0, 0) = the footprint's top-left corner.
 import { FACTIONS } from "./units.js";
 import { buildingSprite } from "./sprites.js";
+import { drawBuildingV, hasBuildingArt } from "./vbuildings.js";
+import { factionOf } from "./vector.js";
 
 const BUCKETS = [12, 24, 48, 96]; // sprite px per km
 const OVER = 1.3; // km of art above the footprint (roofs, masts, smoke)
@@ -496,6 +498,13 @@ function fromPicture(pic, w, h, P, powered, quantize) {
 
 /** Draw a building (world units, km). `alpha` < 1 for placement ghosts. */
 export function drawBuilding(ctx, b, grid, faction, scale, { alpha = 1, quantize = null } = {}) {
+  if (hasBuildingArt(b.type)) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    drawBuildingV(ctx, 1 / scale, performance.now() / 1000, b.type, grid.ox + b.cx, grid.oy + b.cy, b.w, b.h, factionOf(faction), { powered: b.powered !== false });
+    ctx.restore();
+    return;
+  }
   const s = sprite(b.type, [b.w, b.h], faction, scale, b.powered !== false, quantize);
   const x0 = grid.ox + b.cx, y0 = grid.oy + b.cy;
   ctx.save();
@@ -577,6 +586,19 @@ export function drawGhost(ctx, grid, item, size, cx, cy, ok, faction, scale, qua
 /** A building's portrait for the sidebar build icons (a canvas). */
 export function buildingIcon(type, size, faction, px = 64, quantize = null) {
   const [w, h] = size;
+  if (hasBuildingArt(type)) {
+    // The vector art, framed on a dark card.
+    const cv = document.createElement("canvas");
+    cv.width = px * 2; cv.height = Math.round(px * 0.75) * 2;
+    const g = cv.getContext("2d");
+    const grd = g.createLinearGradient(0, 0, 0, cv.height);
+    grd.addColorStop(0, "#2a2422"); grd.addColorStop(1, "#141212");
+    g.fillStyle = grd; g.fillRect(0, 0, cv.width, cv.height);
+    const s = Math.min(cv.width / (w + 0.9), cv.height / (h + 1.6));
+    g.setTransform(s, 0, 0, s, cv.width / 2 - (w / 2) * s, cv.height / 2 - (h / 2 - 0.5) * s);
+    drawBuildingV(g, 1 / s, 1.2, type, 0, 0, w, h, factionOf(faction), {});
+    return cv;
+  }
   const cv = document.createElement("canvas");
   cv.width = px;
   cv.height = Math.round(px * 0.75);

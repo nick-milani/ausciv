@@ -13,19 +13,22 @@ export const SKIN = [[59, 34, 25], [90, 52, 34], [122, 74, 46], [156, 100, 64], 
 export const FACTION = {
   collective: { body: [168, 82, 44], dark: [96, 44, 22], light: [222, 140, 86], trim: [54, 224, 255], metal: [138, 134, 128], cloth: [196, 120, 52] },
   compact: { body: [38, 38, 46], dark: [16, 16, 20], light: [92, 92, 104], trim: [224, 176, 64], metal: [176, 150, 90], cloth: [30, 30, 36] },
+  // The Deep Seam: the Compact's hardliners, soot-black with ember trim.
+  deepseam: { body: [30, 26, 28], dark: [10, 8, 10], light: [70, 60, 62], trim: [255, 110, 40], metal: [110, 96, 88], cloth: [26, 22, 24] },
 };
-const SKEW = 0.2;
-const O = (h) => [-SKEW * h, -h];
-const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+export const factionOf = (name) => FACTION[name] || FACTION.collective;
+export const SKEW = 0.2;
+export const O = (h) => [-SKEW * h, -h];
+export const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
 
-function poly(g, pts) {
+export function poly(g, pts) {
   g.beginPath();
   g.moveTo(pts[0][0], pts[0][1]);
   for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]);
   g.closePath();
 }
-function fill(g, pts, style) { poly(g, pts); g.fillStyle = style; g.fill(); }
-function hull(pts) {
+export function fill(g, pts, style) { poly(g, pts); g.fillStyle = style; g.fill(); }
+export function hull(pts) {
   const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const lo = [], hi = [];
@@ -33,7 +36,7 @@ function hull(pts) {
   for (let k = p.length - 1; k >= 0; k--) { const q = p[k]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
   return lo.slice(0, -1).concat(hi.slice(0, -1));
 }
-const rnd = (i, s = 0) => { let h = Math.imul(i + 1, 2654435761) ^ Math.imul(s + 7, 40503); h = Math.imul(h ^ (h >>> 15), 2246822519); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+export const rnd = (i, s = 0) => { let h = Math.imul(i + 1, 2654435761) ^ Math.imul(s + 7, 40503); h = Math.imul(h ^ (h >>> 15), 2246822519); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 
 /** The painter: a context in world units, `px` = one css pixel in km (for hairlines), t = seconds. */
 export function painter(g, px, t = 0) {
@@ -317,7 +320,7 @@ export function prism(g, px, pts, z0, h, c, { topC = null, ink = true } = {}) {
   return T;
 }
 /** The corners of a w×d rectangle centred at (cx, cy) in a unit's frame, rotated by dir, placed at (x, y). */
-const rect = (x, y, dir, cx, cy, w, d) => {
+export const rect = (x, y, dir, cx, cy, w, d) => {
   const c = Math.cos(dir), s = Math.sin(dir);
   return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [x + (cx + u) * c - (cy + v) * s, y + (cx + u) * s + (cy + v) * c]);
 };

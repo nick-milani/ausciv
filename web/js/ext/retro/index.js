@@ -128,7 +128,7 @@ export function install(app) {
   });
 
   app.ui.addMapToggle({
-    id: "retro", label: "90s palette", icon: "▦", title: "Mid-90s digitised look: a 256-colour ramp palette, as in C&C and Red Alert (P)", default: true,
+    id: "retro", label: "90s palette", icon: "▦", title: "Mid-90s digitised look: a 256-colour ramp palette, as in C&C and Red Alert (P)", default: false,
     get: () => st.on,
     set: (v) => { st.on = !!v; sync(); },
   });

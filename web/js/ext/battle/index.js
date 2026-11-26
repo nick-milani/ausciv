@@ -28,10 +28,13 @@ import { createTerrain } from "./terrain.js";
 import { createFog } from "./fog.js";
 import { drawUnit, drawSelection } from "./units.js";
 import { drawBuilding, drawOre, drawGhost } from "./buildings.js";
+import { drawBuildingV } from "./vbuildings.js";
+import { drawUnitV } from "./vunits.js";
+import { factionOf } from "./vector.js";
 import { createSidebar, SIDEBAR_W } from "./sidebar.js";
 import { loadSprites, setQuantizer } from "./sprites.js";
 
-const MAX_SCALE = 56; // css px per km at full zoom: a 1 km cell is big enough to see and click
+const MAX_SCALE = 140; // css px per km at full zoom: the art is vector, so it stays crisp all the way in
 const DEFAULT_SCENARIO = "m4-test";
 const TIPS_FOR = 6 * 60 * 1000; // tutorial prompts run for the first minutes (spec: the first five), then stop
 
@@ -621,10 +624,21 @@ export function install(app) {
       for (const e of ents) {
         // Enemy units show only while in sight; enemy buildings stay on the map once scouted.
         if (e.owner !== B.me && !(e.kind === "building" ? f.explored : f.visible)[g.cellAt(e.x, e.y)]) continue;
-        if (e.kind === "building") drawBuilding(ctx, e, g, B.factionOf[e.owner], cam.scale, { quantize: q });
+        const tsec = now / 1000, F = factionOf(B.factionOf[e.owner]);
+        const an = B.effects.animOf(e.id, now);
+        const byId = (id) => B.sim.entities.find((u) => u.id === id);
+        const tgt = e.target ? byId(e.target) : null;
+        const aim = tgt ? Math.atan2(tgt.y - e.y, tgt.x - e.x) : an.aim;
+        if (e.kind === "building") {
+          if (!drawBuildingV(ctx, px, tsec, e.type, g.ox + e.cx, g.oy + e.cy, e.w, e.h, F, { ...an, aim: aim ?? -0.4 + Math.sin(tsec * 0.4 + e.id) * 0.8, powered: e.powered }))
+            drawBuilding(ctx, e, g, B.factionOf[e.owner], cam.scale, { quantize: q });
+          continue;
+        }
         else {
           const x = e.px + (e.x - e.px) * a, y = e.py + (e.y - e.py) * a;
-          drawUnit(ctx, e, x, y, B.factionOf[e.owner], px, now / 1000);
+          B.effects.note(e);
+          const skin = Math.floor((((e.id * 2654435761) >>> 0) / 4294967296) * 8);
+          if (!drawUnitV(ctx, px, tsec, e, x, y, F, { ...an, aim, skin })) drawUnit(ctx, e, x, y, B.factionOf[e.owner], px, now / 1000);
         }
       }
       for (const e of ents) {
@@ -803,7 +817,7 @@ export function install(app) {
       while (B.acc >= DT && !B.over) {
         B.sim.step();
         B.acc -= DT;
-        B.effects.consume(B.sim, B.me, app.cam.view(), now);
+        B.effects.consume(B.sim, B.me, app.cam.view(), now, B.factionOf);
         callouts(B.sim.events, now);
         sounds(B.sim.events);
         for (const ev of B.sim.events) {

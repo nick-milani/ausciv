@@ -2,20 +2,52 @@
 // burning wrecks, rubble where buildings fell, smoke and fire on damaged buildings, and screen shake on heavy hits.
 // Everything here is render-only: it reads sim.events each tick and sim.projectiles each frame, never the other way.
 
+import { drawDeathV } from "./vunits.js";
+import { factionOf } from "./vector.js";
+
 const WRECK_S = 25, RUBBLE_S = 45;
 
 export function createEffects() {
   const fx = []; // {kind, x, y, t0, ttl, ...}
   const decals = []; // wrecks and rubble: {kind, x, y, t0, ttl, dir, w, h}
+  const deaths = []; // {d: {type, x, y, dir, radius, F, skin, id}, t0}
+  const anim = new Map(); // id → {shot, hit, built, aim, dir, radius, owner, type}
   let shake = 0;
+  const A = (id) => { let a = anim.get(id); if (!a) anim.set(id, (a = {})); return a; };
 
-  function consume(sim, me, camView, now) {
+  /** Remember what a unit looks like as it is drawn (its facing, size), for its death animation. */
+  function note(e) { const a = A(e.id); a.dir = e.dir; a.radius = e.radius; a.owner = e.owner; a.type = e.type; }
+  /** A unit's or building's animation state now: seconds since its last shot, hit and placement; its aim. */
+  function animOf(id, now) {
+    const a = anim.get(id);
+    if (!a) return {};
+    return { shotAge: a.shot ? (now - a.shot) / 1000 : 9, hitAge: a.hit ? (now - a.hit) / 1000 : 9, builtAge: a.built ? (now - a.built) / 1000 : 99, aim: a.aim };
+  }
+
+  function consume(sim, me, camView, now, factions = {}) {
     for (const ev of sim.events) {
       if (ev.type === "shot") {
-        fx.push({ kind: ev.kind === "bullet" ? "tracer" : "flash", x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, t0: now, ttl: ev.kind === "bullet" ? 90 : 120 });
+        const a = A(ev.id);
+        a.shot = now;
+        a.aim = Math.atan2(ev.ty - ev.y, ev.tx - ev.x);
+        fx.push({ kind: ev.kind === "bullet" ? "tracer" : "flash", x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, t0: now, ttl: ev.kind === "bullet" ? 110 : 120 });
+        if (ev.kind === "bullet") { // brass casings spinning out sideways
+          const side = a.aim + Math.PI / 2;
+          fx.push({ kind: "casing", x: ev.x, y: ev.y - 0.25, vx: Math.cos(side) * 0.5, vy: Math.sin(side) * 0.3, t0: now, ttl: 520, spin: ev.id });
+        } else if (ev.kind === "rocket" || ev.kind === "missile") {
+          fx.push({ kind: "puff", x: ev.x - Math.cos(a.aim) * 0.2, y: ev.y - 0.25 - Math.sin(a.aim) * 0.1, t0: now, ttl: 700, r: 0.18 });
+        }
+      } else if (ev.type === "hit") {
+        A(ev.id).hit = now;
+      } else if (ev.type === "built") {
+        if (sim.tick > 2) A(ev.id).built = now;
       } else if (ev.type === "impact") {
         fx.push({ kind: ev.kind === "flame" ? "burn" : ev.kind === "bullet" ? "spark" : "blast", x: ev.x, y: ev.y, t0: now, ttl: ev.kind === "bullet" ? 160 : 420, r: ev.kind === "shell" ? 0.35 : 0.25 });
-        if (ev.kind === "shell" || ev.kind === "rocket" || ev.kind === "missile") nearShake(ev, camView, 2);
+        if (ev.kind === "shell" || ev.kind === "rocket" || ev.kind === "missile") {
+          nearShake(ev, camView, 2);
+          fx.push({ kind: "ring", x: ev.x, y: ev.y, t0: now, ttl: 380, r: 0.5 });
+          for (let k = 0; k < 7; k++) fx.push({ kind: "dirt", x: ev.x, y: ev.y, vx: Math.cos(k * 0.9 + ev.x) * (0.4 + (k % 3) * 0.25), vy: -(0.8 + (k % 4) * 0.3), t0: now, ttl: 650 });
+        }
       } else if (ev.type === "zap") {
         // The rogue Core's beam: magenta, from the Core to its target.
         fx.push({ kind: "beam", x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, t0: now, ttl: 500 });
@@ -26,11 +58,16 @@ export function createEffects() {
         shake = 14;
       } else if (ev.type === "death") {
         if (ev.kind === "building") {
-          for (let k = 0; k < 6; k++) fx.push({ kind: "blast", x: ev.x + (Math.sin(k * 2.1) * ev.w) / 3, y: ev.y + (Math.cos(k * 1.7) * ev.h) / 3, t0: now + k * 140, ttl: 650, r: 0.7 });
+          for (let k = 0; k < 8; k++) fx.push({ kind: "blast", x: ev.x + (Math.sin(k * 2.1) * ev.w) / 3, y: ev.y + (Math.cos(k * 1.7) * ev.h) / 3, t0: now + k * 120, ttl: 650, r: 0.7 });
+          for (let k = 0; k < 14; k++) fx.push({ kind: "debris", x: ev.x, y: ev.y - 0.3, vx: Math.cos(k * 0.45) * (0.6 + (k % 4) * 0.4), vy: -(1.4 + (k % 5) * 0.4), t0: now + (k % 3) * 80, ttl: 1300, spin: k });
+          fx.push({ kind: "ring", x: ev.x, y: ev.y, t0: now, ttl: 700, r: Math.max(ev.w, ev.h) * 1.4 });
           decals.push({ kind: "rubble", x: ev.x, y: ev.y, w: ev.w, h: ev.h, t0: now, ttl: RUBBLE_S * 1000 });
           nearShake(ev, camView, 9);
         } else {
           fx.push({ kind: "blast", x: ev.x, y: ev.y, t0: now, ttl: ev.kind === "infantry" ? 350 : 700, r: ev.kind === "infantry" ? 0.25 : 0.6 });
+          const a = anim.get(ev.id) || {};
+          deaths.push({ d: { type: ev.item, x: ev.x, y: ev.y, dir: a.dir ?? 0, radius: a.radius, id: ev.id, F: factionOf(factions[ev.owner]), skin: Math.floor(((ev.id * 2654435761) >>> 0) / 4294967296 * 8) }, t0: now });
+          anim.delete(ev.id);
           decals.push({ kind: ev.kind === "infantry" ? "body" : "wreck", x: ev.x, y: ev.y, t0: now, ttl: (ev.kind === "infantry" ? 8 : WRECK_S) * 1000, dir: (ev.id * 1.7) % 6.28 });
           if (ev.kind !== "infantry") nearShake(ev, camView, 4);
         }
@@ -39,6 +76,7 @@ export function createEffects() {
     // Keep the lists bounded.
     if (fx.length > 600) fx.splice(0, fx.length - 600);
     if (decals.length > 200) decals.splice(0, decals.length - 200);
+    if (deaths.length > 60) deaths.splice(0, deaths.length - 60);
   }
 
   function nearShake(ev, v, amount) {
@@ -108,11 +146,35 @@ export function createEffects() {
         if (p.kind !== "shell") smoke(ctx, p.x - Math.cos(ang) * 0.25, p.y - Math.sin(ang) * 0.25, now / 1000, 0.08);
       }
     }
+    // Deaths: soldiers falling, vehicles bursting into chunks.
+    for (let k = deaths.length - 1; k >= 0; k--) {
+      const D = deaths[k];
+      if (!visible(D.d.x, D.d.y)) continue;
+      if (!drawDeathV(ctx, px, now / 1000, D.d, (now - D.t0) / 1000)) deaths.splice(k, 1);
+    }
     for (let k = fx.length - 1; k >= 0; k--) {
       const f = fx[k];
       const age = (now - f.t0) / f.ttl;
       if (age < 0) continue;
       if (age >= 1) { fx.splice(k, 1); continue; }
+      if (f.kind === "casing" || f.kind === "dirt" || f.kind === "debris") {
+        // Ballistic bits: thrown out, falling under gravity, spinning.
+        const tt = (now - f.t0) / 1000;
+        const x = f.x + f.vx * tt, y = f.y + f.vy * tt + 2.2 * tt * tt;
+        if (!visible(x, y)) continue;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(tt * 20 + (f.spin || 0));
+        if (f.kind === "casing") { ctx.fillStyle = "#e8c050"; ctx.fillRect(-px * 2, -px * 0.8, px * 4, px * 1.6); }
+        else if (f.kind === "dirt") { ctx.fillStyle = `rgba(150,80,44,${1 - age})`; ctx.fillRect(-px * 1.5, -px * 1.5, px * 3, px * 3); }
+        else { ctx.fillStyle = `rgba(40,34,30,${1 - age * 0.6})`; ctx.fillRect(-0.05, -0.03, 0.1, 0.06); ctx.fillStyle = "rgba(255,140,40,.8)"; ctx.fillRect(-0.02, -0.01, 0.03, 0.02); }
+        ctx.restore();
+        continue;
+      }
+      if (f.kind === "puff") {
+        if (!visible(f.x, f.y)) continue;
+        ctx.fillStyle = `rgba(210,205,200,${0.6 * (1 - age)})`;
+        ctx.beginPath(); ctx.arc(f.x - age * 0.15, f.y - age * 0.25, f.r * (0.5 + age), 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
       if (f.kind === "beam") {
         const a = 1 - age;
         ctx.lineCap = "round";
@@ -207,5 +269,5 @@ export function createEffects() {
     return [(Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake];
   }
 
-  return { consume, drawUnder, drawOver, shakeOffset, get busy() { return fx.length > 0 || shake > 0; } };
+  return { consume, note, animOf, drawUnder, drawOver, shakeOffset, get busy() { return fx.length > 0 || shake > 0; } };
 }
