@@ -49,24 +49,18 @@ export function playIntro(app, { music, startBattle }) {
   const cap = document.createElement("div");
   cap.className = "intro-caption";
   cap.setAttribute("aria-live", "polite");
-  const hint = document.createElement("div");
-  hint.className = "intro-skip";
-  hint.textContent = "Click or press any key to skip";
-  hint.hidden = true;
-  body.append(cap, hint);
+  body.append(cap);
 
+  // Everyone gets the same cold open: no input moves the camera, skips or hurries it. Clicks, keys, scrolls and drags
+  // are swallowed until the dive lands (browser shortcuts with Cmd/Ctrl/Alt still work; the first click still counts
+  // as the gesture that lets the browser play sound, since the campaign's listener sees it first).
   function onInput(e) {
     if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
-    if (stage === "fake") { wake?.(); return; } // they took the bait: the show starts now
-    if (stage === "dive") {
-      skip = true;
-      wake?.();
-      if (e.type !== "wheel") { e.preventDefault(); e.stopPropagation(); } // (wheel listeners are passive)
-    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
   }
-  window.addEventListener("pointerdown", onInput, true);
-  window.addEventListener("wheel", onInput, { capture: true, passive: true });
-  window.addEventListener("keydown", onInput, true);
+  const BLOCK = ["pointerdown", "pointermove", "pointerup", "click", "dblclick", "contextmenu", "wheel", "keydown", "keyup", "touchstart", "touchmove"];
+  for (const t of BLOCK) window.addEventListener(t, onInput, { capture: true, passive: false });
   const wait = (ms) => new Promise((r) => {
     const t = setTimeout(() => { wake = null; r(); }, ms);
     wake = () => { clearTimeout(t); wake = null; r(); };
@@ -179,7 +173,6 @@ export function playIntro(app, { music, startBattle }) {
     await sleep(320);
     body.classList.remove("intro-fake");
     if (brand) brand.innerHTML = brandHTML;
-    hint.hidden = false;
     app.battle.show();
 
     // One flight, the whole way down.
@@ -204,14 +197,11 @@ export function playIntro(app, { music, startBattle }) {
 
   return run().then(() => {
     stage = "done";
-    window.removeEventListener("pointerdown", onInput, true);
-    window.removeEventListener("wheel", onInput, { capture: true });
-    window.removeEventListener("keydown", onInput, true);
+    for (const t of BLOCK) window.removeEventListener(t, onInput, { capture: true });
     clearInterval(capTimer);
     body.classList.remove("intro-fake");
     if (brand && brand.innerHTML !== brandHTML) brand.innerHTML = brandHTML;
     for (const id of ["hologram", "retro"]) app.ui.setMapToggle(id, toggles[id] !== false);
-    hint.remove();
     app.battle?.endCinematic();
     app.moved();
     music?.setLevel(0.4, 3); // the first mission starts: the score sits under the battle
