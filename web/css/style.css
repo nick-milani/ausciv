@@ -856,8 +856,8 @@ body.in-battle .battle-demo:not([hidden]) ~ .battle-mission { display: none; }
 /* The cold open's bait (campaign/intro.js): plain usaciv first, then a glitch and the engine tech demo. */
 body.intro-fake #yields, body.intro-fake #btn-menu, body.intro-fake .battle-demo { display: none !important; }
 .intro-caption {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: 64px; z-index: 30; width: max-content; max-width: min(860px, 92vw);
-  text-align: center; pointer-events: none; padding: 6px 12px; background: rgba(0,6,16,.55);
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 64px; z-index: 30; width: min(860px, 92vw); /* fixed: the line types out from the left */
+  text-align: left; pointer-events: none; padding: 6px 12px; background: rgba(0,6,16,.55);
   font: 700 15px ui-monospace, Menlo, monospace; letter-spacing: .06em; color: #7fe9ff; text-transform: uppercase;
   text-shadow: 0 0 8px rgba(54,224,255,.8), 2px 2px 0 #000; opacity: 0; transition: opacity .3s;
 }
