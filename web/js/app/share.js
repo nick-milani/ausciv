@@ -120,7 +120,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
   spaced(ctx, 0);
   ctx.fillStyle = "#ff6fd2";
   ctx.font = `600 17px ${SERIF}`;
-  ctx.fillText("Command & Compute · Australia, 2045", 114, cy + 28);
+  ctx.fillText("Australia, 2045", 114, cy + 28);
 
   // Lens + legend ramp
   const mx = 640;

@@ -177,7 +177,7 @@ export function install(app) {
   }
   function titleCard() {
     return new Promise((resolve) => {
-      const el = overlay("title-card", `<div class="tc-inner"><h1>AUSCIV</h1><h2>Command &amp; Compute</h2>
+      const el = overlay("title-card", `<div class="tc-inner"><h1>AUSCIV</h1>
         <p>Australia, 2045. The race to build the AI stack has reached the outback.</p></div>`);
       const done = () => { clearTimeout(timer); window.removeEventListener("keydown", done, true); el.classList.add("out"); setTimeout(() => el.remove(), 400); resolve(); };
       const timer = setTimeout(done, 4200);
@@ -261,7 +261,7 @@ export function install(app) {
     return items;
   }
   function openMenu() {
-    menuEl.innerHTML = `<div class="cm-inner panel"><h2>AUSCIV <small>Command &amp; Compute</small></h2>
+    menuEl.innerHTML = `<div class="cm-inner panel"><h2>AUSCIV</h2>
       <nav>${menuItems().map(([a, label]) => a === "essay"
         ? `<a class="btn" href="${ESSAY_URL}" target="_blank" rel="noopener">${label}</a>`
         : `<button class="btn" data-a="${a}">${label}</button>`).join("")}</nav>
@@ -326,7 +326,7 @@ export function install(app) {
 
   function credits() {
     showCard("camp-credits", `<h2>Credits</h2>
-      <p>AUSCIV: Command &amp; Compute is satire. Every character and faction is fictional; no real person is depicted.</p>
+      <p>AUSCIV is satire. Every character and faction is fictional; no real person is depicted.</p>
       <p>Map engine forked from <a href="${USACIV_URL}" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy, MIT licence.
       Relief: ETOPO1 (NOAA). Coastlines, lakes and rivers: Natural Earth. Battle sprites generated with PixelLab.</p>
       <p>A playable companion to the essay: <a href="${ESSAY_URL}" target="_blank" rel="noopener">read the full argument</a>.</p>
@@ -422,8 +422,9 @@ export function install(app) {
       app.home();
       const s = save.get();
       campaignPanel = overlay("camp-panel panel", `<h2>The story so far</h2>
-        <p class="cp-story">Nine years ago a Carbonite Mythic crashed world trade and the ships stopped. Australia only dug and
-        shipped dirt, so it fell apart. Now the Deep Seam is building the next Carbonite Mythic. Stop them, and build things here.</p>
+        <p class="cp-story">Nine years ago an offshore Carbonite Mythic crashed world trade and the ships stopped. Australia had sold
+        its dirt and bought everything back, so it went dark. Now the Deep Seam is switching on a leased one, paid for in raw ore.
+        Stop them, and build things here.${save.get().side === "bad" ? " You kept the spare brain." : ""}</p>
         <h2>Campaign</h2>
         <ol>
           <li class="done">Prologue: Final Strike <span>✔</span></li>
@@ -486,7 +487,7 @@ export function install(app) {
       ${m1 ? `<dl><dt>Mission 1 time</dt><dd>${fmtTime(m1.secs)}</dd><dt>Enemies destroyed</dt><dd>${m1.kills}</dd>
         <dt>Losses</dt><dd>${m1.losses}</dd><dt>Credits earned (refined, not shipped)</dt><dd>${m1.earned.toLocaleString("en-AU")}</dd></dl>` : ""}
       <p><a class="btn primary ce-essay" href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
-      <p class="ce-tease"><b>Coming soon:</b> the Deep Seam's side of the story. Choose your side.</p>
+      <p class="ce-tease"><b>Coming soon:</b> the Deep Seam's side of the story.</p>
       <div class="br-buttons"><button class="btn" data-a="again">Watch the ending again</button><button class="btn" data-a="start">Play from the start</button><button class="btn" data-a="map">Explore the map</button></div>`,
     {
       again: async () => { closeCard(); await cutscene("ending"); endCard(); },

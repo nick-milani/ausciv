@@ -1,6 +1,6 @@
-# AUSCIV: Command & Compute
+# AUSCIV
 
-A browser-based, Command & Conquer–style RTS set on a holographic map of Australia in 2045. You build the AI economy
+A browser-based real-time strategy game set on a holographic map of Australia in 2045. You build the AI economy
 from dirt to data centres, then build a Mega AI that wipes out everyone, you included. It is a satirical, playable
 companion to a BPM Substack post on Australia making finished goods across the AI economy instead of exporting raw
 materials.
@@ -81,7 +81,7 @@ node tools/check-page.mjs
   saves the map at four zoom levels and the gallery to `out/shots/` and fails on a blank render or a page error.
 - `web/js/render/art/outback.js`: the Australian stamps (gum trees, spinifex, termite mounds, dunes, gibber, salt pans,
   the Nullarbor); `web/js/ext/hologram/`: the cyan command layer (press `H`); `web/js/ext/retro/`: the mid-90s
-  digitised look, a 256-colour ramp palette as in C&C and Red Alert (press `P`).
+  digitised look, a 256-colour ramp palette (press `P`).
 - `web/dev/trailer.html`: usaciv's in-browser trailer maker. Its storyboard still uses the removed US data, so it
   does not run until M6 re-scripts it for AUSCIV.
 

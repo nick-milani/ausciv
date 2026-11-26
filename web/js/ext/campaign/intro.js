@@ -12,12 +12,12 @@
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIVE_MS = 10500;
-const CAPTIONS = [
-  [0.02, "AUSCIV://BOOT  usaciv engine · 25 km hex grid · ETOPO1 relief · rule-based land cover"],
-  [0.22, "HOLOGRAM COMMAND LAYER · ONLINE"],
-  [0.42, "PROCEDURAL TERRAIN · mesas · spinifex · salt pans · always summer"],
-  [0.6, "256-COLOUR DIGITISED PALETTE · 1995 MODE"],
-  [0.78, "1 KM BATTLE GRID · 20 Hz DETERMINISTIC SIM · LIVE FEED: PILBARA"],
+const CAPTIONS = [ // the premise, one line per layer of the dive (about two seconds each)
+  [0.02, "2036 · AN OFFSHORE AI RUNS WORLD TRADE. IT CRASHES IT. THE SHIPS STOP."],
+  [0.22, "AUSTRALIA SOLD ITS DIRT AND BOUGHT BACK EVERYTHING ELSE. THE LIGHTS GO OUT."],
+  [0.42, "2045 · EVERYONE IS RACING TO BUILD THE NEXT ONE: A CARBONITE MYTHIC"],
+  [0.6, "THE IRON COMPACT SHIPS THE DIRT. THE COLLECTIVE MAKES THINGS."],
+  [0.78, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"],
 ];
 
 export function playIntro(app, { music, startBattle }) {
