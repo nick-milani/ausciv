@@ -46,7 +46,7 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
   g.scale(side, 1);
   g.rotate((recoil * 0.12 + stagger * 0.15) * -1);
   g.lineJoin = "round"; g.lineCap = "round";
-  const cloth = heavy ? [96, 62, 40] : sec ? [34, 34, 40] : suit ? [24, 24, 28] : F.cloth;
+  const cloth = heavy ? shade(F.cloth, -0.15) : sec ? [34, 34, 40] : suit ? [24, 24, 28] : F.cloth;
   // Legs and boots: a real stride side-on, knees lifting front-on.
   for (const [k, ox] of [[-1, -0.028], [1, 0.028]]) {
     const sw = back || front ? 0 : step * k * 0.06;
@@ -70,7 +70,7 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
   } else if (suit) {
     if (!back) { g.fillStyle = "#e8e4dc"; g.beginPath(); g.moveTo(-0.022, -0.34); g.lineTo(0.022, -0.34); g.lineTo(0, -0.27); g.closePath(); g.fill(); g.fillStyle = css(F.trim); g.fillRect(-0.006, -0.33, 0.012, 0.07); }
   } else {
-    g.fillStyle = "#e8a83a"; g.fillRect(-0.052, -0.33 - breathe, 0.104, back ? 0.15 : 0.12);
+    g.fillStyle = "#e8e23a"; g.fillRect(-0.052, -0.33 - breathe, 0.104, back ? 0.15 : 0.12); // hi-vis vest
     g.fillStyle = css(F.trim); g.fillRect(-0.052, -0.28, 0.104, 0.017); if (back) g.fillRect(-0.052, -0.235, 0.104, 0.017);
   }
   // Arms and weapon: arms swing on the march; the weapon jumps back when it fires.
@@ -120,7 +120,7 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
     g.fillStyle = ["#1a120c", "#5a3a22", "#c9a060"][skin % 3]; g.beginPath(); g.ellipse(-0.004, -0.415 - breathe, 0.05, 0.03, 0, Math.PI, 0); g.fill();
     if (!back) { g.fillStyle = "#08080a"; g.fillRect(-0.02, -0.395, 0.05, 0.012); } // sunglasses
   } else {
-    const helm = heavy ? [64, 56, 52] : sec ? [24, 24, 28] : [232, 176, 58];
+    const helm = heavy ? shade(F.dark, 0.2) : sec ? [24, 24, 28] : [238, 236, 226]; // crew: a white hard hat
     const hg = g.createRadialGradient(-0.02, -0.43 - hb, 0, 0, -0.41 - hb, 0.06);
     hg.addColorStop(0, css(shade(helm, 0.45))); hg.addColorStop(1, css(shade(helm, -0.3)));
     g.fillStyle = hg; g.beginPath(); g.ellipse(0, -0.405 - hb - breathe, 0.056, 0.04, 0, Math.PI, 0); g.lineTo(0.062, -0.4 - hb); g.lineTo(-0.062, -0.4 - hb); g.closePath(); g.fill(); g.stroke();
@@ -446,6 +446,12 @@ function drone(g, px, t, e, x, y, F, A, k) {
   g.restore();
 }
 
+/** A ring on the ground in the side's trim colour, so friend and foe read apart at a glance. */
+function teamRing(g, px, x, y, r, F) {
+  g.strokeStyle = `rgba(${F.trim.join(",")},.75)`; g.lineWidth = px * 2;
+  g.beginPath(); g.ellipse(x, y, r, r * 0.42, 0, 0, TAU); g.stroke();
+}
+
 /** Draw a unit. Returns false if this type has no vector art (the caller falls back). */
 export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
   const kind = KIND[e.type];
@@ -454,15 +460,17 @@ export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
     const k = Math.max(1, (px * 16) / 0.44);
     g.save(); g.translate(x, y); g.scale(k, k);
     g.fillStyle = "rgba(20,10,4,.35)"; g.beginPath(); g.ellipse(0.05, 0.012, 0.09, 0.035, 0, 0, TAU); g.fill();
+    teamRing(g, px / k, 0, 0.005, 0.11, F);
     soldier(g, px / k, t, kind, e.dir || 0, F, A.skin ?? 3, { moving: !!e.moving, shotAge: A.shotAge, hitAge: A.hitAge, seed: (e.id % 97) * 0.37 });
     g.restore();
     return true;
   }
-  if (e.type === "branded_drone") { drone(g, px, t, e, x, y, F, A, Math.max(0.8, (px * 24) / 0.6)); return true; }
+  if (e.type === "branded_drone") { teamRing(g, px, x, y + 0.06, Math.max(0.3, px * 14), F); drone(g, px, t, e, x, y, F, A, Math.max(0.8, (px * 24) / 0.6)); return true; }
   const spec = VEH[e.type];
   if (!spec) return false;
   const nominal = ((e.radius || 0.42) * 2.3) / spec.L; // fit the art to the unit's footprint
   const k = Math.max(nominal, (px * 26) / spec.L); // never shorter than ~26 px on screen
+  teamRing(g, px, x, y + 0.04 * k, spec.L * 0.62 * k, F);
   vehicle(g, px, t, e, x, y, F, A, k);
   return true;
 }
