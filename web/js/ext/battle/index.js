@@ -1168,7 +1168,7 @@ export function install(app) {
     demoEl.hidden = !B.demo || B.cinematic;
     missionSig = "";
     setSpeed(1);
-    app.lockCamera?.(!!(B.demo || B.cinematic)); // the cold open's demo is part of the intro: the camera is not the player's yet
+    app.lockCamera?.(!B.hidden && !!(B.demo || B.cinematic)); // the cold open's demo is part of the intro (a hidden battle leaves the map free)
     showSel();
     if (!B.cinematic) {
       app.cam.stop();
@@ -1252,7 +1252,7 @@ export function install(app) {
     get cinematic() { return !!B?.cinematic; },
     get startView() { return B ? startView() : null; },
     get terrain() { return B?.terrain || null; },
-    show() { if (B) { B.hidden = false; app.invalidate(); } },
+    show() { if (B) { B.hidden = false; app.lockCamera?.(!!(B.demo || B.cinematic)); app.invalidate(); } },
     endCinematic() {
       if (!B?.cinematic) return;
       B.cinematic = false;

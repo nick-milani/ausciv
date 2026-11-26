@@ -55,6 +55,7 @@ export function playIntro(app, { music, startBattle }) {
   // are swallowed until the dive lands (browser shortcuts with Cmd/Ctrl/Alt still work; the first click still counts
   // as the gesture that lets the browser play sound, since the campaign's listener sees it first).
   function onInput(e) {
+    if (stage === "fake") return; // the bait: the map is the player's to explore until they click the red target
     if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -148,6 +149,36 @@ export function playIntro(app, { music, startBattle }) {
     setTimeout(() => remove?.(), 2500); // the rings finish while the dive starts
   }
 
+  /** The red target on the Pilbara (a DOM button that follows the map), a banner, and a promise that resolves on click. */
+  function callToAction([tx, ty]) {
+    return new Promise((resolve) => {
+      const el = document.createElement("button");
+      el.className = "intro-target";
+      el.setAttribute("aria-label", "Something is happening in the Pilbara: click to see");
+      el.innerHTML = `<i></i><i></i><b></b><span>Pilbara: incoming</span>`;
+      const banner = document.createElement("div");
+      banner.className = "intro-cta";
+      banner.innerHTML = `<span class="live">LIVE</span> Something is happening in the Pilbara. <b>Click the red target.</b>`;
+      body.append(el, banner);
+      let raf = 0;
+      const follow = () => {
+        const [sx, sy] = app.cam.toScreen(tx, ty);
+        el.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px)`;
+        raf = requestAnimationFrame(follow);
+      };
+      follow();
+      const go = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        cancelAnimationFrame(raf);
+        el.classList.add("hit"); banner.remove();
+        setTimeout(() => el.remove(), 400);
+        resolve();
+      };
+      el.addEventListener("click", go);
+      banner.addEventListener("click", go);
+    });
+  }
+
   async function run() {
     // The battle starts now, unseen; its tiles are painted while the bait is on screen.
     const ready = startBattle();
@@ -156,14 +187,24 @@ export function playIntro(app, { music, startBattle }) {
       const step = () => { if (!app.battle?.terrain) return; warmed = app.battle.terrain.warm(10); if (!warmed) setTimeout(step, 16); };
       step();
     });
-    await wait(4500);
     await ready;
+    const to0 = app.battle.startView, target = [to0.x, to0.y];
+    // The bait: plain usaciv, free to explore, with one thing out of place: a red target pulsing on the Pilbara and a
+    // call to action. Nothing happens until the player clicks it.
+    await callToAction(target);
     for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the tiles first
 
-    // The strike: a red lock on the Pilbara, then the hit. (Any key or click before this unlocks the browser's audio.)
+    // The strike: from here on the intro owns the screen. Back to the whole continent, then the lock and the hit.
     stage = "strike";
     music?.ensure?.();
-    const to0 = app.battle.startView, target = [to0.x, to0.y];
+    app.panels?.close?.();
+    app.selectCity?.(null);
+    const c0 = app.cam, from = { x: c0.x, y: c0.y, s: c0.scale };
+    app.home();
+    const home = { x: c0.x, y: c0.y, s: c0.scale };
+    c0.x = from.x; c0.y = from.y; c0.scale = from.s;
+    c0.flyTo(home.x, home.y, home.s, 1100);
+    while (c0.flight) await sleep(30);
     await strike(target);
 
     // The switch.
