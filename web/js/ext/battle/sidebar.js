@@ -73,13 +73,21 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
   const grid = el.querySelector(".sb-grid");
   // Left click: build one more (Shift: five more), or place a finished building. Right click: one fewer (Shift: none);
   // the last one cancelled is refunded.
-  grid.addEventListener("click", (e) => {
-    const c = e.target.closest("[data-item]");
-    if (!c) return;
+  // On pointerdown, not click: the grid is redrawn as progress ticks, and a redraw between press and release eats a click.
+  const press = (c, shift) => {
     const st = c.dataset.status;
     if (st === "ready") onPlace(c.dataset.item);
-    else if (st !== "locked" && st !== "done") onBuild(c.dataset.item, e.shiftKey ? 5 : 1);
+    else if (st !== "locked" && st !== "done") onBuild(c.dataset.item, shift ? 5 : 1);
+  };
+  grid.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const c = e.target.closest("[data-item]");
+    if (!c) return;
+    e.preventDefault();
+    press(c, e.shiftKey);
   });
+  // Enter or Space on a focused card (a keyboard "click" has detail 0; a mouse one was handled on pointerdown).
+  grid.addEventListener("click", (e) => { const c = e.target.closest("[data-item]"); if (c && e.detail === 0) press(c, e.shiftKey); });
   grid.addEventListener("contextmenu", (e) => {
     const c = e.target.closest("[data-item]");
     if (!c) return;
@@ -154,7 +162,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
           : o.queued ? `${o.queued} ordered: click for one more (Shift: 5), right-click for one fewer (Shift: none)`
             : poor ? "Not enough credits yet: click to queue it anyway" : poorC ? "Not enough Compute yet" : `Build ${o.name} (Shift: 5)`;
         return `<button class="sb-cameo ${o.status}${poor || poorC ? " poor" : ""}" data-item="${o.item}" data-category="${o.category}" data-status="${o.status}" data-queued="${o.queued}" title="${title}">
-          ${o.queued > 1 || (o.queued && o.status === "queued") ? `<span class="sb-count">${o.queued}</span>` : ""}
+          ${o.queued > 1 || (o.queued && o.status !== "building") ? `<span class="sb-count" title="${o.queued} ordered">${o.queued}</span>` : ""}
           <img src="${icon(B, o)}" alt="">
           ${o.status === "building" ? `<span class="sb-clock" style="--p:${pct}%"></span><span class="sb-pct">${pct}%</span>` : ""}
           ${o.status === "ready" ? '<span class="sb-ready">READY</span>' : ""}

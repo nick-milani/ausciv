@@ -671,7 +671,8 @@ body.in-battle #map { cursor: default; }
 .sb-cameo .sb-name { padding: 2px 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 .sb-cameo .sb-cost { padding: 0 4px 3px; color: #ffc24a; font-family: ui-monospace, Menlo, monospace; }
 .sb-cameo.locked, .sb-cameo.busy, .sb-cameo.poor, .sb-cameo.done { cursor: default; }
-.sb-cameo.locked img, .sb-cameo.busy img, .sb-cameo.done img { filter: grayscale(1) brightness(.45); }
+.sb-cameo.locked img, .sb-cameo.done img { filter: grayscale(1) brightness(.45); }
+.sb-cameo.busy:not(.poor) img { filter: brightness(.8); } /* another item is building: still orderable */
 .sb-cameo.poor img { filter: brightness(.6) sepia(.6) hue-rotate(-30deg); }
 .sb-cameo:hover:not(.locked):not(.busy):not(.poor) { border-color: #4ee4ff #0e7ea4 #0e7ea4 #4ee4ff; }
 .sb-clock { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 4 / 3; background: conic-gradient(transparent var(--p), rgba(0,0,0,.6) var(--p)); }
@@ -817,8 +818,9 @@ body.retro .panel, body.retro .camp-card, body.retro .cm-inner { text-shadow: 1p
 .cb-memo, .camp-card p, .battle-mission { font-family: var(--sans); }
 .cm-inner nav .btn { font-family: var(--serif); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 /* Build queues: how many are ordered, on the icon's corner. */
-.sb-count { position: absolute; top: 3px; left: 4px; min-width: 18px; padding: 0 4px; font: 700 13px var(--serif); color: #0b1424;
-  background: #ffc24a; border: 1px solid #000; text-align: center; box-shadow: 1px 1px 0 #000; }
+.sb-count { position: absolute; z-index: 3; top: 4px; left: 4px; min-width: 26px; padding: 1px 6px; font: 800 18px/1.1 var(--sans);
+  color: #160b02; background: #ffc24a; border: 2px solid #000; border-radius: 3px; text-align: center; box-shadow: 0 0 8px rgba(255,194,74,.7), 2px 2px 0 #000; }
+.sb-count::before { content: "×"; font-size: 14px; margin-right: 1px; }
 .sb-cameo.queued, .sb-cameo.busy:not(.locked) { cursor: pointer; }
 .sb-cameo.queued img { filter: brightness(.85); }
 .cp-story { margin: 0 0 12px; font: 13px/1.45 var(--sans); color: var(--ink); }

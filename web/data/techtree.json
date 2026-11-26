@@ -16,7 +16,8 @@
     "build_radius": 4,
     "low_power_floor": 0.25,
     "sell_refund": 0.5,
-    "kickback_refund": 1.0
+    "kickback_refund": 1.0,
+    "free_crawler_after": 20
   },
   "buildings": {
     "site_office": {

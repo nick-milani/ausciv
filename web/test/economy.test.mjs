@@ -242,3 +242,29 @@ test("build queues: queue several, take one off, cancel with refund, wait for mo
   for (let t = 0; t < 20 * 30 && crews() < 3; t++) sim.step();
   assert.equal(crews(), 3, "and builds once it can pay");
 });
+
+test("no dead end: out of crawlers and money, the processor sends a free crawler; a moved crawler goes back to mining", () => {
+  const sim = newSim({ players: scenario.players.map((p) => (p.id === 0 ? { ...p, credits: 3000 } : p)) });
+  deploy(sim);
+  construct(sim, "solar_farm");
+  construct(sim, "ore_processor");
+  const crawlers = () => sim.entities.filter((e) => e.type === "haul_crawler" && e.owner === 0);
+  assert.equal(crawlers().length, 1, "the processor comes with one");
+  // A move order takes it off its round, until it arrives; then it mines again.
+  const c = crawlers()[0];
+  sim.issue({ type: "move", ids: [c.id], x: c.x + 2, y: c.y + 1 });
+  run(sim, 15);
+  assert.notEqual(c.job.state, "idle", "back on its round after the move");
+  // Lose it with no money: a free one rolls out after free_crawler_after seconds, not before.
+  sim.entities.splice(sim.entities.indexOf(c), 1);
+  sim.players[0].credits = 0;
+  run(sim, techtree.economy.free_crawler_after - 2);
+  assert.equal(crawlers().length, 0, "not yet");
+  run(sim, 3);
+  assert.equal(crawlers().length, 1, "a free crawler");
+  // With money for one, no gift.
+  sim.entities.splice(sim.entities.indexOf(crawlers()[0]), 1);
+  sim.players[0].credits = 5000;
+  run(sim, techtree.economy.free_crawler_after + 5);
+  assert.equal(crawlers().length, 0, "you can buy one, so you buy one");
+});
