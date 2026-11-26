@@ -132,7 +132,7 @@ test("acceptance: the Compact builds a base, harvests and sends three escalating
   let harvested = false;
   const c1 = () => sim.players[1].credits;
   let earned0 = null;
-  for (let t = 0; t < 520 * TICK_HZ; t++) {
+  for (let t = 0; t < 600 * TICK_HZ; t++) { // (towers now get placed, so the third wave can run a minute late)
     sim.step();
     if (earned0 == null && sim.entities.some((e) => e.type === "armoured_truck")) earned0 = sim.players[1].earned;
     if (earned0 != null && sim.players[1].earned > earned0 + 100) harvested = true;
@@ -144,8 +144,8 @@ test("acceptance: the Compact builds a base, harvests and sends three escalating
   assert.ok(ai.wavesSent[2].size > ai.wavesSent[0].size, `escalating (${ai.wavesSent.map((w) => w.size).join(" → ")})`);
   // The player strikes back: a strong army attack-moves onto the Compact's base until it falls.
   const hq = sim.entities.find((e) => e.type === "compact_hq");
-  for (let k = 0; k < 14; k++) sim.spawn({ type: k % 2 ? "war_rig" : "heavy_infantry", owner: 0, x: hq.x - 12 + (k % 4), y: hq.y + 2 + Math.floor(k / 4) });
-  for (let round = 0; round < 12 && !sim.result; round++) {
+  for (let k = 0; k < 24; k++) sim.spawn({ type: k % 2 ? "war_rig" : "heavy_infantry", owner: 0, x: hq.x - 12 + (k % 4), y: hq.y + 2 + Math.floor(k / 4) });
+  for (let round = 0; round < 20 && !sim.result; round++) {
     const target = sim.entities.find((e) => e.owner === 1 && e.kind === "building");
     if (!target) break;
     const army = sim.entities.filter((e) => e.owner === 0 && e.weapon && e.kind !== "building").map((e) => e.id);

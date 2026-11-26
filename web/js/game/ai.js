@@ -4,6 +4,9 @@
 //   const ai = createAI(sim, owner, {waves, buildOrder})   then sim.addController(ai.tick)
 //   ai.wavesSent → [{at (s), size, target}]                 for tests and the HUD
 //
+// On a human player's side it is an autopilot (the cold open): it plays until an {type: "autopilot", on: false}
+// command hands the side over.
+//
 // It thinks in building roles (power, refinery, barracks, factory, lab, defence: techtree.json `role`), so one AI
 // plays either faction:
 //   * deploys its mobile camp if it has no HQ
@@ -70,19 +73,22 @@ export function createAI(sim, owner, opts = {}) {
   }
 
   function buildings() {
-    const q = P.queues.buildings;
-    if (q?.ready) {
-      const at = spot(q.item);
-      if (at) sim.issue({ type: "place", owner, item: q.item, cx: at[0], cy: at[1] });
-      else sim.issue({ type: "cancel", owner, category: "buildings" });
+    // Finished buildings and defences wait to be placed (each category has its own queue).
+    for (const cat of ["defences", "buildings"]) {
+      const r = P.queues[cat];
+      if (!r?.ready) continue;
+      const at = spot(r.item);
+      if (at) sim.issue({ type: "place", owner, item: r.item, cx: at[0], cy: at[1] });
+      else sim.issue({ type: "cancel", owner, category: cat });
       return;
     }
+    const q = P.queues.buildings;
     if (q) return;
     // Short of power comes first; then the build order; then more defences and refineries as money allows.
     let role = null;
     if (P.power.demand > 0 && P.power.supply < P.power.demand * 1.05 && count("power") < 8) role = "power";
     else if (order.length) role = order[0];
-    else if (P.credits > 1500 && count("defence") < 6) role = "defence";
+    else if (P.credits > 2500 && count("defence") < 4) role = "defence"; // towers past the build order only when rich
     else if (P.credits > 2500 && count("refinery") < 3) role = "refinery";
     if (!role) return;
     const item = typeOf(role);
@@ -92,6 +98,9 @@ export function createAI(sim, owner, opts = {}) {
     if (P.queues[cat]) return;
     if (!sim.prereqsMet(owner, item)) { if (role === order[0]) order.push(order.shift()); return; }
     if (P.credits < def.cost) return;
+    // Never spend the money for a harvester when the refineries have none: without one, the income stops for good.
+    const hv = HARVESTER[P.faction];
+    if (role !== "power" && hv && count("refinery") && !mine().some((e) => e.job) && P.credits - def.cost < (sim.tech.units[hv]?.cost || 0)) return;
     sim.issue({ type: "build", owner, item });
     if (role === order[0]) order.shift();
   }
@@ -105,8 +114,11 @@ export function createAI(sim, owner, opts = {}) {
       return;
     }
     // Save for the next building in the order first, so the base grows as well as the army.
+    // When a wave is due within a minute and the army is short, the army comes first.
     const next = order.length ? typeOf(order[0]) : null;
-    const reserve = 300 + (next && sim.prereqsMet(owner, next) ? sim.tech.buildings[next].cost : 0);
+    const w = waves[nextWave];
+    const waveDue = w && secs() > w.at - 60 && combat().filter((e) => !e.wave).length < w.size;
+    const reserve = waveDue ? 0 : 300 + (next && sim.prereqsMet(owner, next) ? sim.tech.buildings[next].cost : 0);
     for (const cat of ["infantry", "vehicles"]) {
       if (P.queues[cat]) continue;
       const list = (ARMY[P.faction]?.[cat] || []).filter((t) => sim.tech.units[t] && sim.prereqsMet(owner, t));
@@ -165,7 +177,7 @@ export function createAI(sim, owner, opts = {}) {
   }
 
   function tick() {
-    if (P.defeated) return;
+    if (P.defeated || P.autopilot === false || P.locked) return; // the human took over, or the Core has the stack
     defend(); // every tick: an attack is answered at once
     if ((step++ + owner) % THINK) return;
     const camp = mine().find((e) => e.type === "mobile_camp");

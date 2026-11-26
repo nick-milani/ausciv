@@ -1,5 +1,6 @@
-// Visual check: renders the strategic map at four zoom levels and the art gallery, saves the screenshots, and fails
-// if a render is blank (one flat colour) or the page logs an error. Look at the images after art changes.
+// Visual check: renders the strategic map at four zoom levels, a cutscene at two screen sizes and the art gallery,
+// saves the screenshots, and fails if a render is blank (one flat colour), a cutscene frame leaves the 256-colour
+// palette, or the page logs an error. Look at the images after art changes.
 //
 //   node tools/screenshots.mjs                 # → out/shots/*.png
 //   node tools/screenshots.mjs --out some/dir
@@ -64,7 +65,8 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     page.on("console", (m) => { if (m.type() === "error") problems.push(`console error: ${m.text()}`); });
     page.on("pageerror", (e) => problems.push(`uncaught: ${e.message}`));
-    await page.goto(base, { waitUntil: "load" });
+    // "#map": any hash skips the cold open (a bare link lands in the prologue's battle).
+    await page.goto(base + "#map", { waitUntil: "load" });
     await page.waitForFunction(() => !document.getElementById("loading"), null, { timeout: 30000 });
     for (const v of VIEWS) {
       await page.evaluate(({ v, focus }) => {
@@ -85,6 +87,29 @@ async function main() {
       const colours = await distinctColours(page);
       if (colours < 20) problems.push(`${v.name}: looks blank (${colours} colours)`);
       console.log(`  ${file} (${colours >= 200 ? "200+" : colours} colours)`);
+    }
+    // The cutscene filter (M5) at two screen sizes: every frame must be a 320×200 image in at most 256 colours.
+    for (const [name, vp] of [["cutscene-desktop", { width: 1280, height: 800 }], ["cutscene-phone", { width: 390, height: 844 }]]) {
+      const cp = await browser.newPage({ viewport: vp });
+      cp.on("pageerror", (e) => problems.push(`uncaught: ${e.message}`));
+      await cp.goto(base + "#cutscene=twist", { waitUntil: "load" });
+      await cp.waitForSelector(".cutscene canvas", { timeout: 30000 });
+      await cp.waitForTimeout(2500);
+      const file = join(out, `${name}.png`);
+      await cp.screenshot({ path: file });
+      const info = await cp.evaluate(() => {
+        const c = document.querySelector(".cutscene canvas");
+        const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+        const seen = new Set();
+        for (let i = 0; i < d.length; i += 4) seen.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+        const r = c.getBoundingClientRect();
+        return { w: c.width, h: c.height, colours: seen.size, shown: r.width > 200 && r.height > 100 };
+      });
+      if (info.w !== 320 || info.h !== 200) problems.push(`${name}: frame is ${info.w}×${info.h}, not 320×200`);
+      if (info.colours > 256 || info.colours < 8) problems.push(`${name}: ${info.colours} colours (want 8–256)`);
+      if (!info.shown) problems.push(`${name}: the cutscene screen is too small`);
+      console.log(`  ${file} (${info.colours} colours)`);
+      await cp.close();
     }
     await page.goto(base + "dev/art.html", { waitUntil: "load" });
     await page.waitForTimeout(5000);

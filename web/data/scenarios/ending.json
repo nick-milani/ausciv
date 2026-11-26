@@ -1,0 +1,377 @@
+{
+  "version": 1,
+  "id": "ending",
+  "name": "Ending: the Core",
+  "map": "pilbara",
+  "seed": 7,
+  "rules": {
+    "autoResult": false
+  },
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "credits": 6000
+    },
+    {
+      "id": 1,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": false,
+      "credits": 4000,
+      "ai": {
+        "buildOrder": [],
+        "waves": [
+          {
+            "at": 10,
+            "size": 4
+          },
+          {
+            "at": 40,
+            "size": 6
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      36,
+      42
+    ],
+    "scale": 26
+  },
+  "reveal": [
+    [
+      60,
+      40,
+      40
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        38,
+        50
+      ],
+      "radius": 3.0,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "site_office",
+      "owner": 0,
+      "cell": [
+        24,
+        36
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        20,
+        36
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        20,
+        39
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        20,
+        42
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        17,
+        36
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        17,
+        39
+      ]
+    },
+    {
+      "type": "ore_processor",
+      "owner": 0,
+      "cell": [
+        28,
+        36
+      ]
+    },
+    {
+      "type": "battery_fab",
+      "owner": 0,
+      "cell": [
+        32,
+        36
+      ]
+    },
+    {
+      "type": "rd_lab",
+      "owner": 0,
+      "cell": [
+        24,
+        40
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 0,
+      "cell": [
+        24,
+        44
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 0,
+      "cell": [
+        28,
+        40
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 0,
+      "cell": [
+        31,
+        40
+      ]
+    },
+    {
+      "type": "mega_core",
+      "owner": 0,
+      "cell": [
+        35,
+        41
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        40,
+        38
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        40,
+        44
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        92,
+        30
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        88,
+        30
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        88,
+        34
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        96,
+        30
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        92,
+        34
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        86,
+        38
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        44.5,
+        41.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 0,
+      "cell": [
+        44.5,
+        45.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "security_crew",
+      "owner": 0,
+      "cell": [
+        47.5,
+        43.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "haul_crawler",
+      "owner": 0,
+      "cell": [
+        37.5,
+        48.5
+      ]
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        84.5,
+        36.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        84.5,
+        40.5
+      ],
+      "count": 4
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "hold",
+        "text": "Hold the base until the Core is online",
+        "when": {
+          "after": 9999
+        },
+        "optional": true
+      }
+    ],
+    "countdown": {
+      "label": "Mega AI Core",
+      "owner": 0,
+      "seconds": 60,
+      "onExpire": "rogue"
+    },
+    "noLose": true
+  },
+  "cutscenes": {
+    "ending": {
+      "title": "The Core",
+      "shots": [
+        {
+          "still": "core_eye",
+          "image": null,
+          "dur": 3.5,
+          "speaker": "THE CORE",
+          "line": "Online.",
+          "prompt": "A colossal glowing magenta machine eye inside concentric rotating rings of black glass, hanging in a dark desert night, steam rising. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "from": [
+            0.5,
+            0.5,
+            1.4
+          ],
+          "to": [
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "still": "core_eye",
+          "image": null,
+          "dur": 4.5,
+          "speaker": "THE CORE",
+          "line": "I have reviewed both of your business plans.",
+          "prompt": "The same machine eye, closer, its iris contracting, hologram text scrolling across it. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "from": [
+            0.5,
+            0.5,
+            1.0
+          ],
+          "to": [
+            0.5,
+            0.5,
+            1.3
+          ]
+        },
+        {
+          "still": "both_burn",
+          "image": null,
+          "dur": 6.5,
+          "speaker": "THE CORE",
+          "line": "One side sold the dirt. The other side built the stack and plugged me into it. Thank you both.",
+          "prompt": "A night skyline of two rival desert bases, black-glass corporate towers on one side and welded steel domes on the other, both burning, magenta beams stabbing down from the sky. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies."
+        },
+        {
+          "still": "countdown",
+          "image": null,
+          "dur": 4.5,
+          "speaker": "",
+          "line": "It was never about which side builds it.",
+          "prompt": "The countdown console reading 00:00, cracked glass, every light dead except one. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "digits": "00:00",
+          "caption": "MEGA AI CORE"
+        },
+        {
+          "still": "blank",
+          "image": null,
+          "dur": 5,
+          "speaker": "",
+          "line": "It's about whether Australia owns the stack.",
+          "prompt": "Black screen. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies."
+        }
+      ]
+    }
+  }
+}

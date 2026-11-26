@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 const WEB = resolve(fileURLToPath(new URL("../web/", import.meta.url)));
-const DEFAULT_PAGES = ["index.html", "index.html#battle=m2-test", "index.html#battle=m3-test", "index.html#battle=m4-test", "dev/art.html"];
+const DEFAULT_PAGES = ["index.html", "index.html#battle=m2-test", "index.html#battle=m3-test", "index.html#battle=m4-test",
+  "index.html#battle=mission1", "index.html#battle=ending", "index.html#campaign=1", "index.html#cutscene=twist", "dev/art.html"];
 const READY_TIMEOUT_MS = 30000;
 const SETTLE_MS = 1500; // after the page says it is ready: lazy loads, extensions and the first frames
 const TYPES = {

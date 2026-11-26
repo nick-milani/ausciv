@@ -1,7 +1,9 @@
 // Battle mode: a mission's 1 km battle map on the same canvas and camera, with the RTS on top.
 //
-//   #battle=<scenario id> opens it; the "Battle" top-bar button opens the base-building test (m3-test). The HUD's
-//   Exit button returns to the strategic map.
+//   #battle=<scenario id> opens it; the campaign (ext/campaign) opens its scenarios. A scenario with a `mission`
+//   (game/mission.js) shows its objectives, tutorial tips and Core countdown; a side on autopilot is the cold open
+//   (click the commander's war rig to take over). Esc or the HUD's Menu button opens the campaign's menu (and pauses);
+//   a campaign battle's end goes to the campaign ("mission-end"), any other gets the result screen here.
 //
 // Controls (spec "Combat: C&C excitement, simple controls"):
 //   left click a unit or building = select (Shift adds or removes) · left drag = box select (units)
@@ -18,6 +20,7 @@
 // sprites and icons are snapped to the palette when they are painted.
 import { createSim, DT } from "../../game/sim.js";
 import { createAI } from "../../game/ai.js";
+import { createMission } from "../../game/mission.js";
 import { createEffects } from "./effects.js";
 import { boxSelect, pickUnit, mergeSelection, createGroups } from "../../game/select.js";
 import { setHud } from "../../ui/topbar.js";
@@ -30,6 +33,7 @@ import { loadSprites, setQuantizer } from "./sprites.js";
 
 const MAX_SCALE = 56; // css px per km at full zoom: a 1 km cell is big enough to see and click
 const DEFAULT_SCENARIO = "m4-test";
+const TIPS_FOR = 6 * 60 * 1000; // tutorial prompts run for the first minutes (spec: the first five), then stop
 
 async function getJSON(path) {
   const r = await fetch(path);
@@ -54,7 +58,7 @@ export function install(app) {
     <button class="btn" data-act="harvest" title="Send the selected haul crawlers back to harvesting" hidden>Harvest</button>
     <button class="btn" data-act="sell" title="Sell this building (50% back)" hidden>Sell</button>
     <span class="battle-sel" aria-live="polite"></span>
-    <button class="btn battle-exit" data-act="exit" title="Back to the strategic map">Exit battle</button>`;
+    <button class="btn battle-exit" data-act="exit" title="The main menu (Esc)">Menu</button>`;
   document.body.append(hud);
   hud.addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
@@ -64,8 +68,12 @@ export function install(app) {
     else if (act === "deploy") deploy();
     else if (act === "harvest") harvestSelected();
     else if (act === "sell") sellSelected();
-    else if (act === "exit") app.setMode(null);
+    else if (act === "exit") openMenu();
   });
+  /** Esc / the Menu button: the campaign's main menu if it is installed, else back to the strategic map. */
+  function openMenu() {
+    if (!app.emit("menu", { from: "battle" })) app.setMode(null);
+  }
 
   const selEntities = () => B.sim.entities.filter((e) => B.selected.includes(e.id));
   const showSel = () => {
@@ -93,6 +101,7 @@ export function install(app) {
   function command(x, y) {
     const sel = selEntities();
     if (!sel.length) return;
+    B.ordered = true;
     const g = B.sim.grid;
     // A selected building: right-click sets its rally point.
     if (sel.length === 1 && sel[0].kind === "building") {
@@ -174,6 +183,7 @@ export function install(app) {
     calloutTimer = setTimeout(() => (callout.hidden = true), 2400);
   }
   function callouts(events, now) {
+    if (B.demo || B.rogue) return; // the cold open plays itself; the Core's rampage speaks for itself
     for (const ev of events) {
       const mineEv = ev.owner === B.me;
       if (ev.type === "attacked" && mineEv) say("Base under attack", now, "alarm", 12000);
@@ -190,11 +200,66 @@ export function install(app) {
   resultEl.className = "battle-result panel";
   resultEl.hidden = true;
   document.body.append(resultEl);
+  // The mission panel (objectives, tutorial tip) and the cold open's banner.
+  const missionEl = document.createElement("div");
+  missionEl.className = "battle-mission panel";
+  missionEl.hidden = true;
+  missionEl.setAttribute("aria-live", "polite");
+  document.body.append(missionEl);
+  const demoEl = document.createElement("div");
+  demoEl.className = "battle-demo";
+  demoEl.hidden = true;
+  demoEl.innerHTML = `<span class="bd-tag">LIVE</span> Click the war rig to take command`;
+  document.body.append(demoEl);
+  let missionSig = "";
+  function updateMission(now) {
+    const M = B.mission;
+    if (!M || B.demo || B.rogue) { missionEl.hidden = true; return; }
+    const tip = currentTip(now);
+    const sig = M.objectives.map((o) => `${o.id}${o.done ? 1 : 0}`).join() + "|" + (tip?.text || "");
+    if (sig === missionSig) return;
+    missionSig = sig;
+    missionEl.hidden = false;
+    missionEl.innerHTML = `<h3>Objectives</h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
+      ${tip ? `<p class="bm-tip"><b>TIP</b> ${tip.text}</p>` : ""}`;
+  }
+  /** Tutorial prompts: the first not-yet-done step of scenario.tutorial, for the first few minutes. */
+  function tipDone(c) {
+    if (!c) return false;
+    if (c.selected) return selEntities().some((e) => e.type === c.selected);
+    if (c.selectedArmy) return selEntities().filter((e) => e.weapon && e.kind !== "building").length >= c.selectedArmy;
+    if (c.ordered) return !!B.ordered;
+    if (c.after != null) return (performance.now() - B.tipsFrom) / 1000 >= c.after;
+    return B.mission.check(c);
+  }
+  function currentTip(now) {
+    const steps = B.scenario.tutorial;
+    if (!steps || now - B.tipsFrom > TIPS_FOR) return null;
+    // Skip ahead past any later step that is already done (deploying the camp also ends "select the camp").
+    for (let k = steps.length - 1; k >= B.tip; k--) if (tipDone(steps[k].done)) { B.tip = k + 1; break; }
+    return steps[B.tip] || null;
+  }
+  /** The cold open: hand the Collective from its autopilot to the player. */
+  function takeOver(unit) {
+    if (!B?.demo) return;
+    B.demo = false;
+    B.sim.issue({ type: "autopilot", owner: B.me, on: false });
+    B.tipsFrom = performance.now();
+    demoEl.hidden = true;
+    hud.hidden = false;
+    sidebar.show(B);
+    select(unit ? [unit.id] : []);
+    say("Commander on deck", performance.now(), "", 0);
+    app.emit("takeover", { scenario: B.scenario.id });
+  }
+  const commanderUnit = () => B.sim.entities.find((e) => e.owner === B.me && e.tag === "commander")
+    || B.sim.entities.find((e) => e.owner === B.me && e.type === "war_rig");
+
   function showResult(r) {
     const won = r.winners.includes(B.me);
     const P = B.sim.players[B.me];
     resultEl.innerHTML = `<h2>${won ? "Mission accomplished" : "Mission failed"}</h2>
-      <p>${won ? "The Iron Compact's base is rubble." : "Your base has fallen."}</p>
+      <p>${r.mission?.reason || (won ? "The Iron Compact's base is rubble." : "Your base has fallen.")}</p>
       <dl><dt>Time</dt><dd>${Math.floor(B.sim.tick / 20 / 60)}:${String(Math.floor(B.sim.tick / 20) % 60).padStart(2, "0")}</dd>
         <dt>Enemies destroyed</dt><dd>${P.kills}</dd><dt>Losses</dt><dd>${P.losses}</dd>
         <dt>Credits earned</dt><dd>${Math.floor(P.earned).toLocaleString("en-AU")}</dd></dl>
@@ -205,6 +270,15 @@ export function install(app) {
       if (a === "exit") app.setMode(null);
       else if (a === "again") { const id = B.scenario.id; app.setMode(null); app.setMode("battle", { scenario: id }); }
     };
+  }
+
+  /** The battle is over: the campaign takes it from here if it is installed, else the result screen. */
+  function finish(r) {
+    const P = B.sim.players[B.me];
+    const stats = { secs: B.sim.tick / 20, kills: P.kills, losses: P.losses, earned: Math.floor(P.earned) };
+    missionEl.hidden = true;
+    if (app.emit("mission-end", { scenario: B.scenario.id, result: r, mission: r.mission || null, demo: B.demo, stats })) return;
+    showResult(r);
   }
 
   // --- sidebar -------------------------------------------------------------------------------------------------------
@@ -262,7 +336,7 @@ export function install(app) {
         app.cam.panBy(dx, dy);
         app.moved();
         app.requestDraw();
-      } else if (p.button === 0 && p.moved > 5 && !B.placing) {
+      } else if (p.button === 0 && p.moved > 5 && !B.placing && !B.demo) {
         B.box = { x0: p.x0, y0: p.y0, x1: p.x, y1: p.y };
         app.requestDraw();
       }
@@ -281,6 +355,19 @@ export function install(app) {
           if (ok.ok) { B.sim.issue({ type: "place", owner: B.me, item: B.placing, cx, cy }); B.placing = null; }
           else app.ui.toast(ok.reason);
         }
+        app.requestDraw();
+        return true;
+      }
+      if (B.demo) {
+        // The cold open: only the commander's war rig (or, if it fell, any of ours) answers a click.
+        if (p.moved <= 6) {
+          const c = commanderUnit();
+          const own = pickUnit(mine().filter((u) => u.kind !== "building"), x, y, 0.6 + 10 / app.cam.scale);
+          if (c && Math.hypot(c.x - x, c.y - y) < 0.9 + 14 / app.cam.scale) takeOver(c);
+          else if (!c && own) takeOver(own);
+          else app.ui.toast("Click the war rig to take command");
+        }
+        B.box = null;
         app.requestDraw();
         return true;
       }
@@ -307,7 +394,7 @@ export function install(app) {
   }
 
   function onKey(e) {
-    if (!B || e.defaultPrevented || e.altKey) return;
+    if (!B || B.demo || B.paused || e.defaultPrevented || e.altKey) return;
     const t = e.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -403,6 +490,27 @@ export function install(app) {
         }
       }
       B.effects.drawOver(ctx, B.sim, now, px, (x, y) => f.visible[g.cellAt(x, y)] === 1);
+      // The cold open's marker: a pulsing ring and chevron over the commander's war rig.
+      if (B.demo) {
+        const c = commanderUnit();
+        if (c) {
+          const x = c.px + (c.x - c.px) * a, y = c.py + (c.y - c.py) * a;
+          const k = (now % 1000) / 1000;
+          ctx.strokeStyle = `rgba(80,255,140,${1 - k})`;
+          ctx.lineWidth = px * 3;
+          ctx.beginPath();
+          ctx.arc(x, y, px * (16 + k * 26), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = "#5dff8a";
+          const bob = Math.sin(now / 160) * px * 4;
+          ctx.beginPath();
+          ctx.moveTo(x, y - px * 22 + bob);
+          ctx.lineTo(x - px * 9, y - px * 36 + bob);
+          ctx.lineTo(x + px * 9, y - px * 36 + bob);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
       if (B.placing && B.mouse) {
         const def = B.sim.tech.buildings[B.placing];
         const [cx, cy] = placeCell(B.placing, B.mouse[0], B.mouse[1]);
@@ -445,14 +553,20 @@ export function install(app) {
     if (!B) return;
     const dt = Math.min(0.25, (now - (B.last || now)) / 1000);
     B.last = now;
-    if (!document.hidden) {
+    if (!document.hidden && !B.paused) {
       B.acc += dt;
       while (B.acc >= DT && !B.over) {
         B.sim.step();
         B.acc -= DT;
         B.effects.consume(B.sim, B.me, app.cam.view(), now);
         callouts(B.sim.events, now);
-        if (B.sim.result && !B.over) { B.over = true; showResult(B.sim.result); }
+        for (const ev of B.sim.events) {
+          if (ev.type === "objective") say(`Objective complete: ${ev.text}`, now, "", 0);
+          else if (ev.type === "core-online") { say("WARNING: the Core is online", now, "alarm", 0); B.rogue = true; }
+          else if (ev.type === "static") app.emit("battle-static", { scenario: B.scenario.id });
+        }
+        const r = B.mission ? B.mission.result : B.sim.result;
+        if (r && !B.over) { B.over = true; finish(B.mission ? { ...B.sim.result, mission: r } : r); }
       }
     }
     // Screen shake: nudge the map canvas a few pixels on heavy hits nearby.
@@ -467,7 +581,10 @@ export function install(app) {
       setHud("credits", Math.floor(P.credits).toLocaleString("en-AU"));
       setHud("power", `${P.power.supply}/${P.power.demand} MW`);
       setHud("compute", `${Math.floor(P.compute)} PF`);
-      if (P.power.ratio < 1 && !B.lowPower) say("Insufficient power", now, "warn");
+      const cd = B.mission?.countdown;
+      setHud("core", cd ? `${cd.owner === B.me ? "" : "DS "}${Math.floor(cd.left / 60)}:${String(Math.floor(cd.left % 60)).padStart(2, "0")}` : B.rogue ? "ONLINE" : null);
+      updateMission(now);
+      if (P.power.ratio < 1 && !B.lowPower && !B.demo && !B.rogue) say("Insufficient power", now, "warn");
       B.lowPower = P.power.ratio < 1;
       // Selected units that died or deployed drop out of the selection.
       const live = alive();
@@ -488,15 +605,18 @@ export function install(app) {
     ]);
     if (app.mode !== "battle") return; // left while loading
     const sim = createSim({ map, unitTypes, scenario, seed: scenario.seed ?? 1, techtree });
-    for (const p of scenario.players) if (!p.human && p.ai) sim.addController(createAI(sim, p.id, p.ai).tick);
+    for (const p of scenario.players) if (p.ai && (!p.human || p.autopilot)) sim.addController(createAI(sim, p.id, p.ai).tick);
     const g = sim.grid;
     const me = (scenario.players.find((p) => p.human) || scenario.players[0]).id;
+    const mission = scenario.mission ? createMission(sim, scenario.mission, { me }) : null;
+    if (mission) sim.addController(mission.tick);
     const start = scenario.camera?.cell || [g.W / 2, g.H / 2];
     B = {
       scenario, sim, me, selected: [], groups: createGroups(), acc: 0, last: 0, box: null, ptr: null, marker: null,
       placing: null, mouse: null, terrain: createTerrain(g), fog: createFog(g), effects: createEffects(), said: {}, over: false,
       factionOf: Object.fromEntries(scenario.players.map((p) => [p.id, p.faction])),
       base: [g.ox + start[0], g.oy + start[1]],
+      mission, demo: sim.players[me].autopilot === true, paused: false, tip: 0, tipsFrom: performance.now(), ordered: false, rogue: false,
     };
     const b = B.terrain.bounds;
     const fit = Math.min((app.cam.w - SIDEBAR_W) / (b.x1 - b.x0), (app.cam.h - 80) / (b.y1 - b.y0));
@@ -513,8 +633,10 @@ export function install(app) {
       app.registerOverlay(boxOverlay),
     ];
     app.setInputHook(onInput);
-    hud.hidden = false;
-    sidebar.show(B);
+    hud.hidden = B.demo;
+    if (!B.demo) sidebar.show(B);
+    demoEl.hidden = !B.demo;
+    missionSig = "";
     showSel();
     app.cam.stop();
     app.cam.scale = Math.min(MAX_SCALE, Math.max(fit, scenario.camera?.scale || 32));
@@ -540,17 +662,21 @@ export function install(app) {
     sidebar.hide();
     callout.hidden = true;
     resultEl.hidden = true;
+    missionEl.hidden = true;
+    demoEl.hidden = true;
     mapCanvas.style.transform = "";
-    for (const k of ["credits", "power", "compute"]) setHud(k, null);
+    for (const k of ["credits", "power", "compute", "core"]) setHud(k, null);
     app.home();
   }
   app.registerMode("battle", {
     enter: (p) => { enter(p).catch((err) => { console.error("battle failed to start", err); app.ui.toast("Battle failed to load"); app.setMode(null); }); },
     exit,
     onEscape: () => {
+      if (B?.paused) { openMenu(); return true; } // the menu is open over the battle: Esc closes it
       if (B?.placing) { B.placing = null; app.requestDraw(); return true; }
       if (B?.selected.length) { select([]); return true; } // Esc clears the selection first
-      return true; // and otherwise stays in the battle (the main menu arrives in M5)
+      openMenu(); // and otherwise opens the main menu over the battle
+      return true;
     },
   });
   app.hash.register("battle", {
@@ -560,10 +686,6 @@ export function install(app) {
       else if (!v && app.mode === "battle") app.setMode(null);
     },
   });
-  app.ui.addTopButton({
-    id: "btn-battle", icon: "⚔", label: "Battle", title: "Open the M4 test battle: hold the Pilbara against the Iron Compact",
-    onClick: () => app.setMode(app.mode === "battle" ? null : "battle", { scenario: DEFAULT_SCENARIO }),
-  });
   window.addEventListener("keydown", onKey);
 
   // Debug and test handle.
@@ -572,6 +694,12 @@ export function install(app) {
     get selected() { return B ? [...B.selected] : []; },
     get placing() { return B?.placing || null; },
     select: (ids) => B && select(ids),
+    get mission() { return B?.mission || null; },
+    get demo() { return !!B?.demo; },
+    get paused() { return !!B?.paused; },
+    /** Pause or resume the battle (the main menu pauses it). */
+    pause(on) { if (B) { B.paused = !!on; B.last = 0; } },
+    takeOver: () => B && takeOver(commanderUnit()),
     command: (x, y) => B && command(x, y),
   };
 }

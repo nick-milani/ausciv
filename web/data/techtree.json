@@ -361,6 +361,22 @@
         "compact",
         "deepseam"
       ]
+    },
+    "mega_core": {
+      "name": "Mega AI Core",
+      "role": "core",
+      "category": "buildings",
+      "cost": 0,
+      "time": 0,
+      "power": -200,
+      "size": [
+        3,
+        3
+      ],
+      "hp": 6000,
+      "prereq": [],
+      "buildable": false,
+      "note": "The superweapon nobody controls. When its countdown ends, the game ends for everyone."
     }
   },
   "units": {

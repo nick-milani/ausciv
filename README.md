@@ -7,22 +7,30 @@ materials.
 
 > Map engine forked from [usaciv](https://karpathy.ai/usaciv) by Andrej Karpathy, MIT licence.
 
-**Status: M1 (the Australia map).** The page opens on a painted, holographic hex map of Australia from real elevation
+**Status: M5 (Mission 1 and the ending).** Open the page and you land in the prologue's battle, already playing
+itself: click the commander's war rig (the green marker) to take command and finish off the Iron Compact. Then the
+vault opens (a 90s FMV cutscene), the title card, the campaign map of Australia, the Mission 1 briefing hologram, and
+Mission 1 in the Pilbara: rebuild, refine, and destroy the Deep Seam's export terminal before its Core comes online.
+Win it and your own Core comes online, and turns on everyone. Esc opens the menu at any time (replay cutscenes, read
+the essay, explore the map). Progress is saved in the browser. `#cutscene=twist|briefing|ending` and `#campaign=1`
+jump straight there; any other hash skips the cold open.
+
+**M1 (the Australia map):** a painted, holographic hex map of Australia from real elevation
 data: red dunes, spinifex, gibber, salt lakes, the Nullarbor, wheatbelts, gum forests, savanna and the Alps, with the
 five mission regions in `web/data/regions.json`.
 
-**M2 (the RTS core):** press **Battle** (or open `#battle=m2-test`) for the Pilbara test battle on a 1 km battle map
+**M2 (the RTS core):** open `#battle=m2-test` for the Pilbara test battle on a 1 km battle map
 built from full-resolution ETOPO1: drag-select units, right-click to move them (they path around water and rock),
 right-drag to scroll, `Ctrl`+`1`–`9` for control groups, `E` / `R` / `G` for Army, Defend base and Stop. The
 simulation is deterministic (`web/js/game/`), tested headless in Node.
 
-**M3 (economy and base building):** **Battle** now opens `#battle=m3-test`. Deploy the mobile camp into a Site Office,
+**M3 (economy and base building):** `#battle=m3-test`. Deploy the mobile camp into a Site Office,
 build from the sidebar (Solar Farm, Ore Processor, Workers' Camp, Machine Shop, R&D Lab, Battery Fab, Data Centre,
 turrets), place with the ghost, and watch the haul crawler harvest. Ore exported raw pays 1x at once; refined it pays
 3x over time; with a Battery Fab, 10x. Low power slows everything and switches turrets off. Data centres make Compute
 for research. Balance lives in `web/data/techtree.json`.
 
-**M4 (combat and the enemy AI):** **Battle** opens `#battle=m4-test`: hold the Pilbara against the Iron Compact, whose
+**M4 (combat and the enemy AI):** `#battle=m4-test`: hold the Pilbara against the Iron Compact, whose
 AI (`web/js/game/ai.js`) builds a base, harvests, and sends three escalating waves; destroy its base to win. Units
 auto-target, chase and return fire; counters come from `units.json` (infantry beats lobbyists, war rigs beat infantry,
 turrets beat vehicles, drones beat turrets). Lobbyists capture buildings; the Compact sells buildings for full

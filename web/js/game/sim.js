@@ -27,12 +27,18 @@
 //   {type: "capture", ids, target}   lobbyists walk into an enemy building and take it over
 //   {type: "sell", id}               sell a building (50% back; the Compact's kickbacks: 100%)
 //   {type: "surge", owner}           the Collective's Vibe surge, when the meter is full
+//   {type: "autopilot", owner, on}   hand a player's side to its AI (on) or to the human (off): the cold open
+//   {type: "lock", owner, on}        stop a player's build queues taking orders (the Core has the stack)
 //
 // Combat (M4): units and armed buildings auto-target the nearest visible enemy in range; idle units chase what they
 // see within a leash of their post, and return fire. Damage = weapon damage × vs[target armour]; shells, flames and
 // rockets splash. sim.events lists what happened this tick (shots, hits, deaths, "attacked", "built", "unit",
 // "captured", "sold", "surge") for the renderer and the callouts; sim.result is {winner, losers} once one side stands.
-// sim.addController(fn) runs fn(sim) every tick before commands apply (the enemy AI, game/ai.js).
+// sim.addController(fn) runs fn(sim) every tick before commands apply (the enemy AI, game/ai.js; missions,
+// game/mission.js). A mission can end the battle itself (sim.end(result)), add events (sim.event(ev)) and deal damage
+// (sim.damage(target, amount, source)); with scenario.rules.autoResult === false the sim never ends it on its own.
+// Scenario extras: a unit's `tag` is kept on the entity (e.g. "commander"); `reveal: [[col, row, radius], ...]`
+// marks ground as explored for every human player; a player's `autopilot: true` starts their side on its AI.
 //
 // The economy is the spec's thesis: raw ore exported pays 1x at once; refined by an Ore Processor it pays 3x, but
 // over time; with a powered Battery Fab, manufactured, 10x. Power supply versus demand scales every production
@@ -84,7 +90,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   const players = {};
   const player = (id) => (players[id] ??= {
     id, faction: "collective", credits: 0, stock: 0, exportRaw: false, compute: 0, researched: [], earned: 0,
-    vibe: 0, surge: 0, kills: 0, losses: 0, defeated: false,
+    vibe: 0, surge: 0, kills: 0, losses: 0, defeated: false, autopilot: null, locked: false,
     power: { supply: 0, demand: 0, ratio: 1, factor: 1 },
     queues: Object.fromEntries(CATEGORIES.map((c) => [c, null])), // {item, progress 0..1, ready, cost}
   });
@@ -93,11 +99,13 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     P.credits = p.credits ?? eco.start_credits;
     P.faction = p.faction || "collective";
     P.team = p.team ?? p.id;
+    P.human = !!p.human;
+    if (p.autopilot) P.autopilot = true;
     owners.add(p.id);
   }
 
   // --- spawning ----------------------------------------------------------------------------------------------------
-  function spawnUnit({ type, owner, x, y, dir = 0 }) {
+  function spawnUnit({ type, owner, x, y, dir = 0, tag = null }) {
     const t = types[type];
     if (!t) throw new Error(`unknown unit type "${type}"`);
     const e = {
@@ -105,6 +113,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       path: null, wp: 0, groupSpeed: 0, moving: false, hp: t.hp || 100, maxHp: t.hp || 100, armour: t.armour || "light",
       weapon: t.weapon || null, flies: !!t.flies, capture: !!t.capture, cooldown: 0, target: 0, order: null, guard: [x, y],
     };
+    if (tag) e.tag = tag;
     if (type === "haul_crawler" || type === "armoured_truck") e.job = { state: "seek", load: 0, cell: -1, wait: 0 };
     entities.push(e);
     owners.add(owner);
@@ -161,7 +170,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         if (free < 0) continue;
         [x, y] = grid.center(free);
       }
-      spawnUnit({ type: u.type, owner: u.owner, x, y, dir: u.dir || 0 });
+      spawnUnit({ type: u.type, owner: u.owner, x, y, dir: u.dir || 0, tag: k === 0 ? u.tag || null : null });
     }
   }
   for (const b of scenario.buildings || []) spawnBuilding({ type: b.type, owner: b.owner, cx: b.cell[0], cy: b.cell[1] });
@@ -186,6 +195,17 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   const fog = {};
   const fogFor = (owner) => (fog[owner] ??= { explored: new Uint8Array(grid.size), visible: new Uint8Array(grid.size) });
   for (const o of owners) fogFor(o);
+  for (const [c0, r0, R] of scenario.reveal || []) {
+    for (const P of Object.values(players)) {
+      if (!P.human) continue;
+      const f = fogFor(P.id);
+      for (let j = Math.floor(r0 - R); j <= Math.ceil(r0 + R); j++) {
+        for (let i = Math.floor(c0 - R); i <= Math.ceil(c0 + R); i++) {
+          if (grid.inBounds(i, j) && Math.hypot(i + 0.5 - c0, j + 0.5 - r0) <= R) f.explored[j * grid.W + i] = 1;
+        }
+      }
+    }
+  }
 
   // --- tech --------------------------------------------------------------------------------------------------------
   const owned = (owner, type) => entities.some((e) => e.kind === "building" && e.owner === owner && e.type === type);
@@ -409,7 +429,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     if (!def) return;
     const P = player(cmd.owner);
     const category = def.category;
-    if (P.queues[category] || !prereqsMet(cmd.owner, cmd.item) || !factionOk(cmd.owner, def)) return;
+    if (P.locked || P.queues[category] || !prereqsMet(cmd.owner, cmd.item) || !factionOk(cmd.owner, def)) return;
     if (def.kind === "research") {
       if (P.researched.includes(cmd.item) || P.compute < def.compute) return;
       P.compute -= def.compute;
@@ -465,6 +485,13 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       case "capture": return doCapture(cmd);
       case "sell": return doSell(cmd);
       case "surge": return doSurge(cmd);
+      case "autopilot": player(cmd.owner).autopilot = !!cmd.on; return;
+      case "lock": {
+        const P = player(cmd.owner);
+        P.locked = !!cmd.on;
+        if (P.locked) for (const c of CATEGORIES) P.queues[c] = null;
+        return;
+      }
       default: return;
     }
   }
@@ -557,6 +584,14 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     const J = e.job;
     const P = player(e.owner);
     e.speedMult = researchMult(P, "truck_speed");
+    // Stuck: two crawlers can jam each other at a dock or on a narrow ore seam, both "moving" for ever. After 20 s
+    // on the way, give up the drive; the state below then re-plans (mine here, seek again, or try the dock again).
+    if (J.state !== J.last) { J.last = J.state; J.since = tick; }
+    if ((J.state === "goto" || J.state === "docking") && e.moving && tick - J.since > 20 * TICK_HZ) {
+      e.moving = false;
+      e.path = null;
+      J.since = tick;
+    }
     switch (J.state) {
       case "idle":
         return;
@@ -604,7 +639,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         const proc = entities.find((b) => b.id === J.proc);
         if (!proc) { J.state = "return"; return; }
         const [dx, dy] = exitPoint(proc);
-        J.state = Math.hypot(e.x - dx, e.y - dy) < 0.9 ? "unload" : "return";
+        J.state = Math.hypot(e.x - dx, e.y - dy) < 1.2 ? "unload" : "return";
         return;
       }
       case "unload": {
@@ -768,6 +803,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       if (alive) P.hadBase = true;
       else if (P.hadBase) { P.defeated = true; events.push({ type: "defeated", owner: P.id }); }
     }
+    if (scenario.rules?.autoResult === false) return;
     const teams = new Set(Object.values(players).filter((P) => !P.defeated).map((P) => P.team));
     if (teams.size <= 1 && Object.values(players).some((P) => P.defeated)) {
       const [team] = [...teams];
@@ -816,6 +852,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         for (let j = -1; j <= 1; j++) {
           for (const b of B.get((bx + i) * 65536 + by + j) || []) {
             if (b.id <= a.id) continue;
+            if (a.job && b.job) continue; // harvesters pass through each other, so two never jam a one-cell lane
             const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.radius + b.radius;
             if (d >= min) continue;
             const ux = d > 1e-6 ? dx / d : Math.cos(a.id * 2.399), uy = d > 1e-6 ? dy / d : Math.sin(a.id * 2.399);
@@ -912,6 +949,14 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     grid, entities, fog, types, tech, eco, players, ore, projectiles, issue, step, hash, rng, canPlace, options, prereqsMet,
     spawn: spawnUnit, spawnBuilding, player, exitPoint, reach, ownsRole, producerOf, ofTeam, nearestOre,
     occupiedAt: (c) => occupied[c],
+    /** End the battle now (a mission's win or loss); the first result stands. */
+    end(r) {
+      if (result) return;
+      result = { tick, winners: [], losers: [], ...r };
+      events.push({ type: "result", ...result });
+    },
+    event: (ev) => events.push(ev),
+    damage: (t, amount, src) => damage(t, amount, src),
     addController: (fn) => controllers.push(fn),
     get tick() { return tick; },
     get fogVersion() { return fogVersion; },

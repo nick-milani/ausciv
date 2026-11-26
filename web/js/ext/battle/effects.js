@@ -16,6 +16,14 @@ export function createEffects() {
       } else if (ev.type === "impact") {
         fx.push({ kind: ev.kind === "flame" ? "burn" : ev.kind === "bullet" ? "spark" : "blast", x: ev.x, y: ev.y, t0: now, ttl: ev.kind === "bullet" ? 160 : 420, r: ev.kind === "shell" ? 0.35 : 0.25 });
         if (ev.kind === "shell" || ev.kind === "rocket" || ev.kind === "missile") nearShake(ev, camView, 2);
+      } else if (ev.type === "zap") {
+        // The rogue Core's beam: magenta, from the Core to its target.
+        fx.push({ kind: "beam", x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, t0: now, ttl: 500 });
+        nearShake(ev, camView, 3);
+      } else if (ev.type === "core-online") {
+        fx.push({ kind: "ring", x: ev.x, y: ev.y, t0: now, ttl: 2400, r: 14 });
+        fx.push({ kind: "ring", x: ev.x, y: ev.y, t0: now + 500, ttl: 2400, r: 22 });
+        shake = 14;
       } else if (ev.type === "death") {
         if (ev.kind === "building") {
           for (let k = 0; k < 6; k++) fx.push({ kind: "blast", x: ev.x + (Math.sin(k * 2.1) * ev.w) / 3, y: ev.y + (Math.cos(k * 1.7) * ev.h) / 3, t0: now + k * 140, ttl: 650, r: 0.7 });
@@ -105,6 +113,28 @@ export function createEffects() {
       const age = (now - f.t0) / f.ttl;
       if (age < 0) continue;
       if (age >= 1) { fx.splice(k, 1); continue; }
+      if (f.kind === "beam") {
+        const a = 1 - age;
+        ctx.lineCap = "round";
+        for (const [wd, col] of [[0.3, `rgba(255,40,200,${0.35 * a})`], [0.12, `rgba(255,120,230,${0.9 * a})`], [0.04, `rgba(255,255,255,${a})`]]) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = Math.max(px * 2, wd);
+          ctx.beginPath();
+          ctx.moveTo(f.x, f.y);
+          ctx.lineTo(f.tx, f.ty);
+          ctx.stroke();
+        }
+        ctx.lineCap = "butt";
+        continue;
+      }
+      if (f.kind === "ring") {
+        ctx.strokeStyle = `rgba(255,64,200,${(1 - age) * 0.8})`;
+        ctx.lineWidth = Math.max(px * 3, 0.15 * (1 - age));
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * age, 0, Math.PI * 2);
+        ctx.stroke();
+        continue;
+      }
       if (!visible(f.x, f.y)) continue;
       if (f.kind === "tracer") {
         ctx.strokeStyle = `rgba(255,236,150,${1 - age})`;

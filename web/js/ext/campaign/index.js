@@ -1,0 +1,389 @@
+// The campaign (M5): the flow from the cold open to the end card, the main menu, the cutscenes, the campaign map,
+// the briefing hologram and the saved progress.
+//
+//   Bare link → the prologue's cold open (#battle=prologue: the battle plays itself until you click the war rig).
+//   Prologue won → the twist cutscene → the title card → the campaign map (the Pilbara lit, the rest locked).
+//   Pilbara → the briefing cutscene → the briefing hologram → Mission 1 (#battle=mission1).
+//   Mission 1 won → the ending battle (#battle=ending): the Core comes online, turns on everyone, static →
+//   the ending cutscene → the end card (stats, the essay link, the "choose your side" teaser).
+//   A returning player (progress saved) lands on the campaign map with the menu open.
+//
+// Esc (or the Menu button) opens the main menu at any time and pauses a battle. #cutscene=<id> plays a cutscene
+// (twist, briefing, ending): for testing and sharing. Progress lives in localStorage and fails quietly.
+
+import { playCutscene } from "./cutscene.js";
+import { drawPortrait } from "./stills.js";
+import { staticNoise } from "./vhs.js";
+import { ESSAY_URL, USACIV_URL } from "../../app/links.js";
+import { esc } from "../../format.js";
+
+const SAVE_KEY = "ausciv.save.v1";
+const CAMPAIGN = new Set(["prologue", "mission1", "ending"]);
+const CUTSCENES = { twist: "prologue", briefing: "mission1", ending: "ending" }; // cutscene → scenario file
+
+/** Saved progress: {prologueDone, mission1Done, endingSeen, stats: {mission1, ending}}. Never throws. */
+function createSave() {
+  let mem = {};
+  try { mem = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") || {}; } catch { mem = {}; }
+  return {
+    get: () => mem,
+    set(patch) {
+      mem = { ...mem, ...patch, stats: { ...(mem.stats || {}), ...(patch.stats || {}) } };
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(mem)); } catch { /* private mode, full disk: play on */ }
+    },
+    clear() { mem = {}; try { localStorage.removeItem(SAVE_KEY); } catch { /* fine */ } },
+  };
+}
+
+const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+export function install(app) {
+  const save = createSave();
+  const files = new Map();
+  const scenarioFile = (id) => {
+    if (!files.has(id)) files.set(id, fetch(`data/scenarios/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    return files.get(id);
+  };
+  let playing = null; // the cutscene id on screen
+  let card = null; // the overlay card on screen
+
+  // --- small DOM helpers ---------------------------------------------------------------------------------------------
+  function overlay(cls, html) {
+    const el = document.createElement("div");
+    el.className = cls;
+    el.innerHTML = html;
+    document.body.append(el);
+    return el;
+  }
+  function closeCard() { card?.remove(); card = null; }
+  function showCard(cls, html, actions) {
+    closeCard();
+    card = overlay(`camp-card panel ${cls}`, html);
+    card.addEventListener("click", (e) => {
+      const a = e.target.closest("[data-a]")?.dataset.a;
+      if (a && actions[a]) { e.preventDefault(); actions[a](); }
+    });
+    card.querySelector("button")?.focus();
+    return card;
+  }
+  const battle = (id) => { closeCard(); closeMenu(false); app.setMode(null); app.setMode("battle", { scenario: id }); };
+
+  // --- cutscenes, the title card, static -----------------------------------------------------------------------------
+  async function cutscene(id) {
+    const sc = await scenarioFile(CUTSCENES[id]);
+    const scene = sc?.cutscenes?.[id];
+    if (!scene) return;
+    playing = id;
+    app.hash.soon();
+    app.battle?.pause?.(true);
+    try { await playCutscene(scene); } finally { playing = null; app.hash.soon(); }
+  }
+  function titleCard() {
+    return new Promise((resolve) => {
+      const el = overlay("title-card", `<div class="tc-inner"><h1>AUSCIV</h1><h2>Command &amp; Compute</h2>
+        <p>Australia, 2045. The race to build the AI stack has reached the outback.</p></div>`);
+      const done = () => { clearTimeout(timer); window.removeEventListener("keydown", done, true); el.classList.add("out"); setTimeout(() => el.remove(), 400); resolve(); };
+      const timer = setTimeout(done, 4200);
+      el.addEventListener("pointerdown", done);
+      window.addEventListener("keydown", done, true);
+    });
+  }
+  function staticScreen(ms = 1600) {
+    return new Promise((resolve) => {
+      const el = overlay("static-screen", `<canvas width="320" height="200"></canvas>`);
+      const g = el.querySelector("canvas").getContext("2d");
+      const im = g.createImageData(320, 200);
+      const t0 = performance.now();
+      let f = 0;
+      const tick = (now) => {
+        staticNoise(im.data, 320, 200, f++);
+        g.putImageData(im, 0, 0);
+        if (now - t0 < ms) requestAnimationFrame(tick);
+        else { el.remove(); resolve(); }
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // --- the main menu -------------------------------------------------------------------------------------------------
+  const menuEl = overlay("camp-menu", "");
+  menuEl.hidden = true;
+  menuEl.setAttribute("role", "dialog");
+  menuEl.setAttribute("aria-label", "Main menu");
+  let wasPaused = false;
+  function menuItems() {
+    const s = save.get();
+    const inBattle = app.mode === "battle";
+    const id = app.modeParams?.scenario;
+    const items = [["resume", "Resume"]];
+    if (inBattle && app.battle?.demo) items.push(["takeover", "Take command"]);
+    if (inBattle && CAMPAIGN.has(id) && !app.battle?.demo) items.push(["restart", "Restart this battle"]);
+    if (s.prologueDone) items.push(["campaign", "Campaign map"]);
+    items.push(["prologue", s.prologueDone ? "Play the prologue again" : "Watch the prologue"]);
+    if (s.prologueDone) items.push(["scene:twist", "Cutscene: the vault"], ["scene:briefing", "Cutscene: Mission 1 briefing"]);
+    if (s.endingSeen) items.push(["scene:ending", "Cutscene: the Core"], ["endcard", "The end card"]);
+    items.push(["explore", "Explore the map"], ["essay", "Read the essay"], ["credits", "Credits"]);
+    if (s.prologueDone) items.push(["erase", "Erase saved progress"]);
+    return items;
+  }
+  function openMenu() {
+    menuEl.innerHTML = `<div class="cm-inner panel"><h2>AUSCIV <small>Command &amp; Compute</small></h2>
+      <nav>${menuItems().map(([a, label]) => a === "essay"
+        ? `<a class="btn" href="${ESSAY_URL}" target="_blank" rel="noopener">${label}</a>`
+        : `<button class="btn" data-a="${a}">${label}</button>`).join("")}</nav>
+      <p class="muted">Esc closes this menu.</p></div>`;
+    menuEl.hidden = false;
+    wasPaused = !!app.battle?.paused;
+    app.battle?.pause?.(true);
+    menuEl.querySelector("button")?.focus();
+  }
+  function closeMenu(resume = true) {
+    if (menuEl.hidden) return;
+    menuEl.hidden = true;
+    if (resume && !card && !wasPaused) app.battle?.pause?.(false);
+  }
+  const toggleMenu = () => (menuEl.hidden ? openMenu() : closeMenu());
+  menuEl.addEventListener("click", async (e) => {
+    if (e.target === menuEl) return closeMenu();
+    const a = e.target.closest("[data-a]")?.dataset.a;
+    if (!a) return;
+    if (a === "resume") closeMenu();
+    else if (a === "takeover") { closeMenu(); app.battle.takeOver(); }
+    else if (a === "restart") battle(app.modeParams.scenario);
+    else if (a === "campaign") { closeMenu(false); closeCard(); app.setMode("campaign"); }
+    else if (a === "prologue") battle("prologue");
+    else if (a.startsWith("scene:")) { closeMenu(false); await cutscene(a.slice(6)); if (app.mode === "battle" && !card) app.battle.pause(false); }
+    else if (a === "endcard") { closeMenu(false); endCard(); }
+    else if (a === "explore") { closeMenu(false); closeCard(); app.setMode(null); }
+    else if (a === "credits") { closeMenu(false); credits(); }
+    else if (a === "erase") { if (confirm("Erase your saved campaign progress?")) { save.clear(); openMenu(); } }
+  });
+  app.on("menu", () => { toggleMenu(); return true; });
+  app.on("escape", () => {
+    if (!menuEl.hidden) { closeMenu(); return true; }
+    if (card) return false;
+    if (app.state.selectedCity || app.state.selectedState != null) return false; // Esc clears the map selection first
+    openMenu();
+    return true;
+  });
+  app.ui.addTopButton({ id: "btn-menu", icon: "☰", label: "Menu", title: "The main menu (Esc)", onClick: toggleMenu });
+
+  function credits() {
+    showCard("camp-credits", `<h2>Credits</h2>
+      <p>AUSCIV: Command &amp; Compute is satire. Every character and faction is fictional; no real person is depicted.</p>
+      <p>Map engine forked from <a href="${USACIV_URL}" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy, MIT licence.
+      Relief: ETOPO1 (NOAA). Coastlines, lakes and rivers: Natural Earth. Battle sprites generated with PixelLab.</p>
+      <p>A playable companion to the essay: <a href="${ESSAY_URL}" target="_blank" rel="noopener">read the full argument</a>.</p>
+      <div class="br-buttons"><button class="btn" data-a="close">Close</button></div>`, { close: () => { closeCard(); if (app.mode === "battle") app.battle.pause(false); } });
+  }
+
+  // --- the campaign map ------------------------------------------------------------------------------------------------
+  let regions = null;
+  app.loadData("regions").then((d) => { regions = d?.regions || null; app.requestDraw(); });
+  const unlocked = (r) => r.id === "pilbara";
+  const regionsOverlay = {
+    id: "campaign-regions",
+    z: 45,
+    draw(ctx, cam) {
+      if (app.mode !== "campaign" || !regions) return;
+      const G = app.w.grid, t = performance.now() / 1000;
+      const px = 1 / cam.scale;
+      for (const r of regions) {
+        if (!r.lonlat) continue; // the whole continent is Mission 5's
+        const lit = unlocked(r);
+        ctx.fillStyle = lit ? `rgba(54,224,255,${0.22 + 0.12 * Math.sin(t * 2.5)})` : "rgba(6,8,20,.55)";
+        ctx.beginPath();
+        for (const i of r.cells) {
+          const x = G.cx(i), y = G.cy(i);
+          G.corners.forEach(([dx, dy], k) => (k ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy)));
+          ctx.closePath();
+        }
+        ctx.fill();
+        ctx.strokeStyle = lit ? "rgba(120,240,255,.9)" : "rgba(255,92,208,.35)";
+        ctx.lineWidth = px * (lit ? 2 : 1);
+        ctx.stroke();
+      }
+    },
+  };
+  const labelsOverlay = {
+    id: "campaign-labels",
+    z: 46,
+    space: "screen",
+    draw(ctx) {
+      if (app.mode !== "campaign" || !regions) return;
+      ctx.textAlign = "center";
+      for (const r of regions) {
+        if (!r.lonlat) continue;
+        const [x0, y0, x1, y1] = r.bbox;
+        const [sx, sy] = app.cam.toScreen((x0 + x1) / 2, (y0 + y1) / 2);
+        const lit = unlocked(r);
+        const label = `${r.mission}. ${r.name.split(" (")[0].split(":")[0]}`.toUpperCase();
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(0,4,12,.85)";
+        ctx.font = `700 ${lit ? 18 : 14}px "Avenir Next Condensed", "Arial Narrow", sans-serif`;
+        ctx.strokeText(label, sx, sy);
+        ctx.fillStyle = lit ? "#bff6ff" : "#ff9be4";
+        ctx.fillText(label, sx, sy);
+        ctx.font = `700 ${lit ? 13 : 11}px "Avenir Next Condensed", "Arial Narrow", sans-serif`;
+        const sub = lit ? "▶ CLICK TO BRIEF" : "LOCKED";
+        ctx.strokeText(sub, sx, sy + 17);
+        ctx.fillStyle = lit ? "#7dff9a" : "#c88ab8";
+        ctx.fillText(sub, sx, sy + 17);
+      }
+    },
+  };
+  let campaignPanel = null, removers = [], down = null;
+  function campaignInput(type, e) {
+    if (type === "pointerdown") { down = [e.clientX, e.clientY]; return false; }
+    if (type !== "pointerup" || !down || !regions) return false;
+    const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
+    down = null;
+    if (moved > 6) return false;
+    const cell = app.w.grid.cellAt(...app.cam.toWorld(e.clientX, e.clientY));
+    const r = regions.find((q) => q.lonlat && q.cells.includes(cell));
+    if (!r) return false;
+    if (unlocked(r)) briefing();
+    else app.ui.toast(`${r.name}: locked. Coming after v1.`);
+    return true;
+  }
+  app.registerMode("campaign", {
+    enter() {
+      removers = [app.registerOverlay(regionsOverlay), app.registerOverlay(labelsOverlay)];
+      app.setInputHook(campaignInput);
+      app.home();
+      const s = save.get();
+      campaignPanel = overlay("camp-panel panel", `<h2>Campaign</h2>
+        <ol>
+          <li class="done">Prologue: Final Strike <span>✔</span></li>
+          <li class="${s.mission1Done ? "done" : "next"}"><button class="btn" data-a="brief">1. Pilbara: Extract, Refine</button>${s.mission1Done ? " <span>✔</span>" : ""}</li>
+          <li class="locked">2. WA coast: Manufacture <span>🔒</span></li>
+          <li class="locked">3. Portland: Compute <span>🔒</span></li>
+          <li class="locked">4. Snowy to the coast: Models, Robots <span>🔒</span></li>
+          <li class="locked">5. The continent: Mega AI <span>🔒</span></li>
+        </ol>
+        ${s.mission1Done ? '<button class="btn" data-a="ending">The Core (ending)</button>' : ""}
+        <p class="muted">Missions 2 to 5 come after v1.</p>`);
+      campaignPanel.addEventListener("click", (e) => {
+        const a = e.target.closest("[data-a]")?.dataset.a;
+        if (a === "brief") briefing();
+        else if (a === "ending") battle("ending");
+      });
+      app.requestDraw();
+      const anim = () => { if (app.mode === "campaign") { app.requestDraw(); requestAnimationFrame(anim); } };
+      requestAnimationFrame(anim);
+    },
+    exit() {
+      for (const r of removers) r?.();
+      removers = [];
+      app.setInputHook(null);
+      campaignPanel?.remove();
+      campaignPanel = null;
+      closeCard();
+    },
+    onEscape() { toggleMenu(); return true; },
+  });
+  app.hash.register("campaign", {
+    get: () => (app.mode === "campaign" ? "1" : null),
+    set: (v) => { if (v && app.mode !== "campaign") app.setMode("campaign"); else if (!v && app.mode === "campaign") app.setMode(null); },
+  });
+
+  // --- the briefing hologram -------------------------------------------------------------------------------------------
+  async function briefing() {
+    closeCard();
+    await cutscene("briefing");
+    const sc = await scenarioFile("mission1");
+    const b = sc?.briefing || {};
+    const el = showCard("camp-briefing", `<div class="cb-head"><canvas width="160" height="200" aria-hidden="true"></canvas>
+        <div><p class="cb-from">FROM: ${esc(b.from || "")}</p><h2>${esc(b.subject || "Mission 1")}</h2></div></div>
+      <div class="cb-memo">${(b.memo || []).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+      <h3>Objectives</h3><ul>${(sc?.mission?.objectives || []).map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>
+      <p class="cb-link"><a href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
+      <div class="br-buttons"><button class="btn primary" data-a="go">Begin mission</button><button class="btn" data-a="back">Back</button></div>`,
+    { go: () => battle("mission1"), back: () => closeCard() });
+    const cv = el.querySelector("canvas");
+    const g = cv.getContext("2d");
+    const paint = (t) => { if (!cv.isConnected) return; drawPortrait(g, cv.width, cv.height, b.portrait || "quill", t / 1000); requestAnimationFrame(paint); };
+    requestAnimationFrame(paint);
+  }
+
+  // --- the end card ----------------------------------------------------------------------------------------------------
+  function endCard() {
+    const st = save.get().stats || {};
+    const m1 = st.mission1;
+    showCard("camp-end", `<h2>Game over. For everyone.</h2>
+      <p class="ce-thesis">The question was never which side builds the Mega AI. It's whether Australia owns the stack.</p>
+      ${m1 ? `<dl><dt>Mission 1 time</dt><dd>${fmtTime(m1.secs)}</dd><dt>Enemies destroyed</dt><dd>${m1.kills}</dd>
+        <dt>Losses</dt><dd>${m1.losses}</dd><dt>Credits earned (refined, not shipped)</dt><dd>${m1.earned.toLocaleString("en-AU")}</dd></dl>` : ""}
+      <p><a class="btn primary ce-essay" href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
+      <p class="ce-tease"><b>Coming soon:</b> the Deep Seam's side of the story. Choose your side.</p>
+      <div class="br-buttons"><button class="btn" data-a="again">Watch the ending again</button><button class="btn" data-a="start">Play from the start</button><button class="btn" data-a="map">Explore the map</button></div>`,
+    {
+      again: async () => { closeCard(); await cutscene("ending"); endCard(); },
+      start: () => battle("prologue"),
+      map: () => { closeCard(); app.setMode(null); },
+    });
+  }
+
+  // --- the flow ----------------------------------------------------------------------------------------------------------
+  app.on("takeover", () => save.set({ tookCommand: true }));
+  app.on("battle-static", () => { staticScreen(1800); });
+  app.on("mission-end", (ev) => {
+    if (!CAMPAIGN.has(ev.scenario)) return false; // test battles keep their own result screen
+    const r = ev.mission || {};
+    (async () => {
+      if (ev.scenario === "prologue") {
+        if (ev.demo) { // nobody took command: the demo starts over
+          app.ui.toast("The demo starts again. Click the war rig to take command.");
+          setTimeout(() => { if (app.mode === "battle" && app.battle.demo) battle("prologue"); }, 3000);
+          return;
+        }
+        if (r.won) {
+          save.set({ prologueDone: true });
+          await new Promise((res) => setTimeout(res, 1500));
+          await cutscene("twist");
+          await titleCard();
+          app.setMode("campaign");
+        } else retryCard("The assault failed", r.reason, "prologue");
+      } else if (ev.scenario === "mission1") {
+        if (r.won) {
+          save.set({ mission1Done: true, stats: { mission1: ev.stats } });
+          const s = ev.stats;
+          showCard("camp-result", `<h2>Mission accomplished</h2><p>${esc(r.reason || "")}</p>
+            <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd>
+            <dt>Credits earned</dt><dd>${s.earned.toLocaleString("en-AU")}</dd></dl>
+            <p class="muted">Four regions later, your own Core is nearly online...</p>
+            <div class="br-buttons"><button class="btn primary" data-a="next">Continue</button><button class="btn" data-a="map">Campaign map</button></div>`,
+          { next: () => battle("ending"), map: () => { closeCard(); app.setMode("campaign"); } });
+        } else retryCard("Mission failed", r.reason, "mission1");
+      } else if (ev.scenario === "ending") {
+        save.set({ endingSeen: true, stats: { ending: ev.stats } });
+        await new Promise((res) => setTimeout(res, 1900)); // the static plays out
+        await cutscene("ending");
+        endCard();
+      }
+    })();
+    return true;
+  });
+  function retryCard(title, reason, id) {
+    showCard("camp-result lost", `<h2>${esc(title)}</h2><p>${esc(reason || "")}</p>
+      <div class="br-buttons"><button class="btn primary" data-a="retry">Try again</button><button class="btn" data-a="menu">Menu</button></div>`,
+    { retry: () => battle(id), menu: () => { closeCard(); openMenu(); } });
+  }
+
+  // --- #cutscene=<id> ----------------------------------------------------------------------------------------------------
+  app.hash.register("cutscene", {
+    get: () => playing,
+    set: (v) => { if (v && CUTSCENES[v] && playing !== v) cutscene(v); },
+  });
+
+  // --- where a visit starts --------------------------------------------------------------------------------------------
+  // Extensions install after the URL was applied: a link that names a battle, a cutscene or a place keeps it.
+  const h = location.hash.replace(/^#/, "");
+  if (!app.mode && !h) {
+    if (save.get().prologueDone) { app.setMode("campaign"); openMenu(); }
+    else app.setMode("battle", { scenario: "prologue" });
+  }
+
+  app.campaign = { save, cutscene, briefing, endCard, openMenu, closeMenu, titleCard };
+}

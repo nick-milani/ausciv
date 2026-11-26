@@ -1,0 +1,456 @@
+{
+  "version": 1,
+  "id": "prologue",
+  "name": "Prologue: Final Strike",
+  "map": "pilbara",
+  "seed": 45,
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "autopilot": true,
+      "credits": 5000,
+      "ai": {
+        "buildOrder": [],
+        "waves": [
+          {
+            "at": 3,
+            "size": 10
+          },
+          {
+            "at": 45,
+            "size": 6
+          },
+          {
+            "at": 90,
+            "size": 6
+          },
+          {
+            "at": 135,
+            "size": 8
+          },
+          {
+            "at": 180,
+            "size": 8
+          },
+          {
+            "at": 225,
+            "size": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "faction": "compact",
+      "name": "The Iron Compact",
+      "human": false,
+      "credits": 2500,
+      "ai": {
+        "buildOrder": [
+          "defence",
+          "defence"
+        ],
+        "waves": []
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      70,
+      42
+    ],
+    "scale": 30
+  },
+  "reveal": [
+    [
+      80,
+      40,
+      16
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        34,
+        46
+      ],
+      "radius": 3.0,
+      "richness": 900
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        94,
+        48
+      ],
+      "radius": 2.6,
+      "richness": 800
+    }
+  ],
+  "buildings": [
+    {
+      "type": "site_office",
+      "owner": 0,
+      "cell": [
+        24,
+        36
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        20,
+        36
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        20,
+        39
+      ]
+    },
+    {
+      "type": "ore_processor",
+      "owner": 0,
+      "cell": [
+        28,
+        36
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 0,
+      "cell": [
+        24,
+        40
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 0,
+      "cell": [
+        28,
+        40
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        33,
+        38
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        86,
+        38
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        82,
+        35
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        82,
+        39
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        90,
+        35
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        90,
+        41
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 1,
+      "cell": [
+        86,
+        42
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 1,
+      "cell": [
+        86,
+        32
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        79,
+        37
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        79,
+        42
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        84,
+        45
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        66.5,
+        41.5
+      ],
+      "tag": "commander"
+    },
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        65.5,
+        44.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 0,
+      "cell": [
+        62.5,
+        39.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "security_crew",
+      "owner": 0,
+      "cell": [
+        61.5,
+        43.5
+      ],
+      "count": 8
+    },
+    {
+      "type": "ute",
+      "owner": 0,
+      "cell": [
+        67.5,
+        47.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "haul_crawler",
+      "owner": 0,
+      "cell": [
+        33.5,
+        44.5
+      ]
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        83.5,
+        47.5
+      ],
+      "count": 6
+    },
+    {
+      "type": "branded_drone",
+      "owner": 1,
+      "cell": [
+        88.5,
+        45.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "armoured_truck",
+      "owner": 1,
+      "cell": [
+        94.5,
+        46.5
+      ]
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "hq",
+        "text": "Destroy the Compact Tower",
+        "when": {
+          "destroyed": {
+            "type": "compact_hq",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "winText": "The Compact Tower falls. The Pilbara is ours.",
+    "loseText": "The assault failed."
+  },
+  "tutorial": [
+    {
+      "text": "Your army is yours now. Drag a box round it, or press E to select every fighter.",
+      "done": {
+        "selectedArmy": 4
+      }
+    },
+    {
+      "text": "Right-click the black Compact Tower to send the army in. Right-click the ground to move.",
+      "done": {
+        "ordered": true
+      }
+    },
+    {
+      "text": "Gun towers first, then the Tower. Press Surge when the Vibe meter fills.",
+      "done": {
+        "after": 90
+      }
+    }
+  ],
+  "cutscenes": {
+    "twist": {
+      "title": "The vault",
+      "shots": [
+        {
+          "still": "vault",
+          "image": null,
+          "dur": 5,
+          "speaker": "",
+          "line": "The Compact Tower falls. Under its foundations: a door nobody was meant to find.",
+          "prompt": "A huge round steel vault door in a cracked concrete basement swinging open, blinding white light and dust pouring out, rubble and gold corporate trim in the foreground. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "from": [
+            0.4,
+            0.5,
+            1.0
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.25
+          ]
+        },
+        {
+          "still": "server_hall",
+          "image": null,
+          "dur": 5,
+          "speaker": "",
+          "line": "Three hundred metres down, a server hall the size of a mine. Still humming.",
+          "prompt": "An enormous underground server hall cut into red rock, endless rows of black racks with red and amber status lights receding to a vanishing point, steam on the floor. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "from": [
+            0.5,
+            0.45,
+            1.0
+          ],
+          "to": [
+            0.5,
+            0.42,
+            1.4
+          ]
+        },
+        {
+          "still": "foreman",
+          "image": null,
+          "dur": 5,
+          "speaker": "THE FOREMAN",
+          "line": "Collective. You knocked over a tower full of suits. Congratulations.",
+          "prompt": "A hologram broadcast of a stern mining boss in a black hard hat and glowing ember-orange visor, face half in shadow, flickering orange hologram light, medium-brown skin, heavy black work jacket with a drill-bit emblem. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "from": [
+            0.5,
+            0.45,
+            1.0
+          ],
+          "to": [
+            0.5,
+            0.42,
+            1.15
+          ]
+        },
+        {
+          "still": "foreman",
+          "image": null,
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "The Compact was soft. It sold the dirt and spent the money on billboards. We are the Deep Seam. We kept digging.",
+          "prompt": "Close-up of the same hologram mining boss leaning into the camera, visor glowing, hologram static crawling over the image. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "from": [
+            0.5,
+            0.42,
+            1.2
+          ],
+          "to": [
+            0.5,
+            0.4,
+            1.5
+          ]
+        },
+        {
+          "still": "countdown",
+          "image": null,
+          "dur": 6,
+          "speaker": "THE FOREMAN",
+          "line": "Our Core is already half built. When it finishes, nobody will need to sell anything to anyone ever again.",
+          "prompt": "A red digital countdown on a black industrial console reading 25:00 under the words MEGA AI CORE, alarm lights, condensation on the glass. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "digits": "25:00",
+          "caption": "DEEP SEAM CORE"
+        },
+        {
+          "still": "camp",
+          "image": null,
+          "dur": 6,
+          "speaker": "DR AURORA QUILL",
+          "line": "The army's spent. Fine. We start again from one camp, and this time we build it properly.",
+          "prompt": "Dawn over red Pilbara dirt, a small desert camp of rust-coloured canvas domes and a flagpole with a cyan flag, a handful of exhausted crew of mixed skin tones in leather and hi-vis watching the sunrise. Cheesy 1995 full-motion-video still in the style of a mid-90s CD-ROM strategy game cutscene: over-lit B-movie set, smoky haze, dramatic coloured gels, slightly soft video look, 16:10 frame. Fictional characters only, no real people, no logos of real companies.",
+          "from": [
+            0.45,
+            0.55,
+            1.1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.0
+          ]
+        }
+      ]
+    }
+  }
+}

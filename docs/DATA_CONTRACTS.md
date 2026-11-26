@@ -147,7 +147,40 @@ Players may carry "credits" (else economy.start_credits).
 
 `#battle=<id>` opens a scenario. The simulation (`web/js/game/sim.js`) is deterministic: a scenario, a seed and a list
 of commands stamped with their tick always replay to the same state. Commands: move, stop, harvest, deploy, build,
-cancel, place, rally, export (see the header of `web/js/game/sim.js`).
+cancel, place, rally, export, attack, attackmove, capture, sell, surge, autopilot, lock (see the header of
+`web/js/game/sim.js`).
+
+Campaign scenarios (M5: `prologue`, `mission1`, `ending`) add:
+
+```
+players[].ai: {"buildOrder": [role...], "waves": [{"at" (s), "size"}]}   a computer player (web/js/game/ai.js)
+players[].autopilot: true   a human side that starts on its AI (the cold open) until {type: "autopilot", on: false}
+units[].tag: "commander"    kept on the entity (the cold open's marker)
+"reveal": [[col, row, radius], ...]   ground explored at the start for human players
+"rules": {"autoResult": false}         the sim never ends the battle on its own (the mission does)
+"mission": {"objectives": [{"id", "text", "when" (condition), "after"? (objective id), "optional"?}],
+            "countdown"?: {"label", "owner", "seconds", "onExpire": "lose"|"rogue", "expireText"?},
+            "winText"?, "loseText"?, "noLose"?}          see web/js/game/mission.js for the conditions
+"tutorial": [{"text", "done" (a condition, or {selected: type} | {selectedArmy: n} | {ordered: true} | {after: s})}]
+"briefing": {"from", "subject", "portrait": "quill"|"foreman"|"core", "memo": [paragraph...]}
+"cutscenes": {<id>: {"title", "shots": [{"still" (placeholder key, web/js/ext/campaign/stills.js), "image" (a file
+             under web/, or null), "dur" (s), "from"/"to": [cx, cy, zoom], "speaker", "line", "prompt" (for the
+             real still), "digits"?/"caption"? (the countdown still)}]}}
+```
+
+`#cutscene=<id>` plays a cutscene (twist, briefing, ending); `#campaign=1` opens the campaign map. Progress is saved
+in localStorage under `ausciv.save.v1` as `{prologueDone, mission1Done, endingSeen, tookCommand, stats}`.
+
+## assets/sprites/manifest.json
+
+```
+{"version": 1, "credit", "facings": ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"],
+ "buildings": {<type>: "buildings/<type>.png"},
+ "units": {<type>: {"dirs": [8 paths, in facings order]} | {"variants": [[8 paths], ...] (skin-tone variants)}}}
+```
+
+Generated (PixelLab) battle sprites, loaded by `web/js/ext/battle/sprites.js`; a missing file falls back to the art
+drawn in code.
 
 ## sources.json
 
