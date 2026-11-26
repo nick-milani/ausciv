@@ -443,8 +443,7 @@ export function install(app) {
           <li class="locked">3. Portland: Brownout <span>🔒</span></li>
           <li class="locked">4. Snowy to the coast: Water Rights <span>🔒</span></li>
           <li class="locked">5. The continent: Vacant Possession <span>🔒</span></li>
-        </ol>
-        <p class="muted">The Deep Seam's missions 2 to 5 are coming.</p>` : `<h2>The story so far</h2>
+        </ol>` : `<h2>The story so far</h2>
         <p class="cp-story">Nine years ago an offshore Carbonite Mythic crashed world trade and the ships stopped. Australia had sold
         its dirt and bought everything back, so it went dark. Now the Deep Seam is switching on a leased one, paid for in raw ore.
         Stop them, and build things here.</p>
@@ -457,8 +456,7 @@ export function install(app) {
           <li class="locked">4. Snowy to the coast: Models, Robots <span>🔒</span></li>
           <li class="locked">5. The continent: Carbonite Mythic <span>🔒</span></li>
         </ol>
-        ${s.mission1Done ? '<button class="btn" data-a="ending">The Core (ending)</button>' : ""}
-        <p class="muted">Missions 2 to 5 come after v1.</p>`);
+        ${s.mission1Done ? '<button class="btn" data-a="ending">The Core (ending)</button>' : ""}`);
       campaignPanel.addEventListener("click", (e) => {
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (a === "brief") briefing();
