@@ -45,7 +45,7 @@ export function createMusic() {
   try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
   let track = "calm", trackNode = null, trackGain = null, synth = false;
   const trackBufs = new Map(); // src → Promise<AudioBuffer|null>
-  const turn = { intro: 0, battle: 0, core: 0, twist: 0 }; // which of each part's tracks plays next
+  const turn = {}; // which of each part's tracks plays next (a part not yet played starts at its first)
   // Sound effects and voices have their own switch, on unless the player turned them off.
   let sfxMuted = false;
   try { sfxMuted = localStorage.getItem(SFX_KEY) === "1"; } catch { /* fine */ }
@@ -205,7 +205,8 @@ export function createMusic() {
   /** Crossfade to the next track of part `name`; when it ends, the part's other track follows. Falls back to the
    * synth riff if the file will not load. */
   async function playTrack(name, fade = 2) {
-    const list = TRACKS[name], T = list[turn[name]++ % list.length];
+    const list = TRACKS[name] || TRACKS.intro, k = turn[name] || 0, T = list[k % list.length];
+    turn[name] = k + 1;
     const buf = await loadTrack(T.src);
     if (!playing || name !== track) return;
     if (!buf) { startSynth(); return; }

@@ -135,17 +135,17 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
 
 /** Part specs (in the unit's frame, km, before the size scale): boxes {cx, cy, w, d, z0, h, c}. */
 const VEH = {
-  war_rig: { L: 1.3, W: 0.62, wheels: [[-0.42, 0.33], [0, 0.33], [0.42, 0.33]], gun: { at: -0.2, z: 0.36, len: 0.42 },
+  war_rig: { cab: 2, flames: true, lightbar: true, spare: true, L: 1.3, W: 0.62, wheels: [[-0.42, 0.33], [0, 0.33], [0.42, 0.33]], gun: { at: -0.2, z: 0.36, len: 0.42 },
     boxes: (F) => [[0, 0, 1.3, 0.62, 0.08, 0.1, F.dark], [-0.18, 0, 0.82, 0.56, 0.18, 0.16, F.body], [0.42, 0, 0.4, 0.54, 0.18, 0.3, shade(F.body, 0.06)]] },
-  ute: { L: 1.0, W: 0.5, wheels: [[-0.3, 0.27], [0.3, 0.27]], gun: { at: -0.2, z: 0.3, len: 0.25, rocket: true },
+  ute: { cab: 2, flames: true, spare: true, bullbar: true, L: 1.0, W: 0.5, wheels: [[-0.3, 0.27], [0.3, 0.27]], gun: { at: -0.2, z: 0.3, len: 0.25, rocket: true },
     boxes: (F) => [[0, 0, 1.0, 0.5, 0.07, 0.09, F.dark], [-0.2, 0, 0.52, 0.46, 0.16, 0.08, F.body], [0.28, 0, 0.38, 0.46, 0.16, 0.24, shade(F.body, 0.08)]] },
-  haul_crawler: { L: 1.4, W: 0.74, tracks: true,
+  haul_crawler: { cab: 2, beacon: true, hazard: true, L: 1.4, W: 0.74, tracks: true,
     boxes: (F) => [[0, 0, 1.3, 0.62, 0.1, 0.12, F.dark], [-0.12, 0, 0.95, 0.66, 0.22, 0.32, F.body], [0.5, 0, 0.3, 0.5, 0.22, 0.3, shade(F.body, 0.1)]], bin: true },
-  mobile_camp: { L: 1.5, W: 0.66, wheels: [[-0.5, 0.35], [-0.15, 0.35], [0.45, 0.35]],
+  mobile_camp: { cab: 2, beacon: true, L: 1.5, W: 0.66, wheels: [[-0.5, 0.35], [-0.15, 0.35], [0.45, 0.35]],
     boxes: (F) => [[0, 0, 1.5, 0.62, 0.08, 0.1, F.dark], [-0.2, 0, 1.0, 0.6, 0.18, 0.06, [120, 110, 96]], [0.52, 0, 0.36, 0.56, 0.18, 0.3, shade(F.body, 0.06)]], dome: true },
-  armoured_truck: { L: 1.4, W: 0.7, wheels: [[-0.45, 0.37], [-0.05, 0.37], [0.45, 0.37]],
+  armoured_truck: { cab: 2, beacon: true, plates: true, bullbar: true, L: 1.4, W: 0.7, wheels: [[-0.45, 0.37], [-0.05, 0.37], [0.45, 0.37]],
     boxes: (F) => [[0, 0, 1.4, 0.66, 0.08, 0.12, F.dark], [-0.15, 0, 0.9, 0.64, 0.2, 0.3, F.body], [0.5, 0, 0.34, 0.6, 0.2, 0.32, shade(F.body, 0.1)]], bin: true },
-  drill_tank: { L: 1.4, W: 0.72, tracks: true, drill: true,
+  drill_tank: { plates: true, hazard: true, L: 1.4, W: 0.72, tracks: true, drill: true,
     boxes: (F) => [[-0.1, 0, 1.1, 0.66, 0.1, 0.14, F.dark], [-0.18, 0, 0.8, 0.56, 0.24, 0.24, F.body]] },
 };
 
@@ -195,9 +195,14 @@ function vehicle(g, px, t, e, x, y, F, A, k) {
   if (spec.tracks) {
     const order = sides.slice().sort((a, b) => at(0, a)[1] - at(0, b)[1]);
     track(order[0]);
-  } else for (const [u, v] of farFirst(spec.wheels.map(([u, v]) => [u, -v]))) wheel(u, v);
-  // The body boxes.
-  const tops = spec.boxes(F).map(([cx, cy, w, d, z0, h, col]) => prism(g, px, R(cx, cy, w, d), z0 * k, h * k, col));
+  } // (the far side's wheels are hidden behind the hull)
+  // The body boxes, then the detail that makes them read as machines.
+  const boxes = spec.boxes(F);
+  const tops = boxes.map(([cx, cy, w, d, z0, h, col]) => prism(g, px, R(cx, cy, w, d), z0 * k, h * k, col));
+  details(g, px, t, e, spec, boxes, (u, v, z) => add(at(u, v), O(z * k)), (nu, nv) => {
+    const nx = nu * c - nv * s, ny = nu * s + nv * c;
+    return ny + nx * SKEW > 0.02;
+  }, k, F, moving);
   // Faction stripe along the top edge of the main body, rivets.
   const main = tops[1] || tops[0];
   g.strokeStyle = css(F.trim); g.lineWidth = px * 1.8; g.beginPath(); g.moveTo(main[3][0], main[3][1]); g.lineTo(main[2][0], main[2][1]); g.stroke();
@@ -248,16 +253,30 @@ function vehicle(g, px, t, e, x, y, F, A, k) {
     P.cylinder(piv[0], piv[1] + 0.06 * k, 0.11 * k, 0.07 * k, [70, 66, 62]);
     const kick = shot < 0.15 ? (1 - shot / 0.15) * 0.08 * k : 0;
     const ca = Math.cos(a), sa = Math.sin(a) * 0.6;
+    if (!G.rocket) {
+      // A gun shield that turns with the aim: a slab with the faction stripe and a sight.
+      const gp = at(G.at, 0);
+      const top = prism(g, px, rect(gp[0], gp[1], a, -0.02 * k, 0, 0.24 * k, 0.26 * k), (G.z - 0.02) * k, 0.1 * k, shade(F.dark, 0.25));
+      g.strokeStyle = css(F.trim); g.lineWidth = px * 1.4; g.beginPath(); g.moveTo(top[0][0], top[0][1]); g.lineTo(top[1][0], top[1][1]); g.stroke();
+      g.fillStyle = "#121212"; g.beginPath(); g.arc((top[0][0] + top[2][0]) / 2, (top[0][1] + top[2][1]) / 2, 0.025 * k, 0, TAU); g.fill();
+      // Twin barrels, each kicking back in turn.
+      const nx = -sa, ny = ca, nl = Math.hypot(nx, ny) || 1;
+      for (const sd of [-1, 1]) {
+        const o = [(nx / nl) * 0.035 * k * sd, (ny / nl) * 0.035 * k * sd - 0.02 * k];
+        const kk = sd < 0 ? kick : kick * 0.4;
+        g.strokeStyle = "#121010"; g.lineWidth = Math.max(px * 2.2, 0.028 * k);
+        g.beginPath(); g.moveTo(piv[0] + o[0] - ca * kk, piv[1] + o[1] - sa * kk); g.lineTo(piv[0] + o[0] + ca * (G.len * k - kk), piv[1] + o[1] + sa * (G.len * k - kk)); g.stroke();
+        g.strokeStyle = "#5a5652"; g.lineWidth = px; g.beginPath(); g.moveTo(piv[0] + o[0] + ca * (G.len * k * 0.3 - kk), piv[1] + o[1] - px + sa * (G.len * k * 0.3 - kk)); g.lineTo(piv[0] + o[0] + ca * (G.len * k - kk), piv[1] + o[1] - px + sa * (G.len * k - kk)); g.stroke();
+      }
+      muzzle(g, px, piv[0] + ca * G.len * k, piv[1] - 0.02 * k + sa * G.len * k, Math.atan2(sa, ca), shot, 0.2 * k);
+    }
     if (G.rocket) {
       g.fillStyle = "#2a2622"; g.save(); g.translate(piv[0], piv[1]); g.rotate(Math.atan2(sa, ca));
       g.fillRect(-0.08 * k - kick, -0.07 * k, 0.26 * k, 0.14 * k);
       g.fillStyle = "#c83a2a"; for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(0.18 * k - kick, (-0.045 + j * 0.03) * k, 0.012 * k, 0, TAU); g.fill(); }
       g.restore();
-    } else {
-      g.strokeStyle = "#121010"; g.lineWidth = Math.max(px * 3, 0.04 * k);
-      g.beginPath(); g.moveTo(piv[0] - ca * kick, piv[1] - sa * kick); g.lineTo(piv[0] + ca * (G.len * k - kick), piv[1] + sa * (G.len * k - kick)); g.stroke();
+      muzzle(g, px, piv[0] + ca * G.len * k, piv[1] + sa * G.len * k, Math.atan2(sa, ca), shot, 0.16 * k);
     }
-    muzzle(g, px, piv[0] + ca * G.len * k, piv[1] + sa * G.len * k, Math.atan2(sa, ca), shot, 0.16 * k);
   }
   // Exhaust stack: puffs, harder on the move.
   const ex = add(at(spec.L * 0.18, spec.W * 0.4), O(0.5 * k));
@@ -273,6 +292,125 @@ function vehicle(g, px, t, e, x, y, F, A, k) {
     const a = rnd(e.id * 31 + j, Math.floor(hit * 50)) * TAU, r = (0.1 + hit * 1.6) * k;
     g.strokeStyle = j % 2 ? "#fff4c0" : "#ffa040"; g.lineWidth = px * 1.4;
     g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.6, y - 0.2 * k + Math.sin(a) * r * 0.6); g.lineTo(x + Math.cos(a) * r, y - 0.2 * k + Math.sin(a) * r); g.stroke();
+  }
+}
+
+/** The detail on a vehicle's boxes: glass, lights, bull bar, beacons, antenna and pennant, seams and rivets, grime,
+ * art-car flames, armour plates, hazard stripes, a spare tyre. P3(u, v, z) is a point in the unit's frame (km before the
+ * scale k, z up); vis(nu, nv) says whether a face with that outward normal faces the viewer. */
+function details(g, px, t, e, spec, boxes, P3, vis, k, F, moving) {
+  const quad = (pts, col) => fill(g, pts, col);
+  // A rectangle on a box face: the face is u = const (front/back) or v = const (sides).
+  const onSide = (b, sd, u0, u1, z0, z1) => { const [cx, cy, , d] = b; const v = cy + (sd * d) / 2; return [P3(u0, v, z0), P3(u1, v, z0), P3(u1, v, z1), P3(u0, v, z1)]; };
+  const onEnd = (b, sd, v0, v1, z0, z1) => { const [cx, , w] = b; const u = cx + (sd * w) / 2; return [P3(u, v0, z0), P3(u, v1, z0), P3(u, v1, z1), P3(u, v0, z1)]; };
+  const side = vis(0, 1) ? 1 : vis(0, -1) ? -1 : 0; // the long side we can see
+  const front = vis(1, 0), back = vis(-1, 0);
+  const hull = boxes[0], body = boxes[1] || boxes[0], cab = spec.cab != null ? boxes[spec.cab] : null;
+  const line = (a, b2, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b2[0], b2[1]); g.stroke(); };
+  // Road grime up the lower hull, darker at the wheels.
+  if (side) {
+    const [cx, , w, , z0, h] = hull;
+    const q = onSide(hull, side, cx - w / 2, cx + w / 2, z0, z0 + h);
+    const gr = g.createLinearGradient(q[0][0], q[0][1], q[3][0], q[3][1]);
+    gr.addColorStop(0, "rgba(70,36,16,.55)"); gr.addColorStop(1, "rgba(70,36,16,0)");
+    quad(q, gr);
+  }
+  // The main body's side: panel seams, a rivet row, then the faction's paint.
+  if (side) {
+    const [cx, , w, , z0, h] = body;
+    for (let j = 1; j < 4; j++) { const u = cx - w / 2 + (w * j) / 4; line(P3(u, body[1] + (side * body[3]) / 2, z0 + h * 0.08), P3(u, body[1] + (side * body[3]) / 2, z0 + h * 0.92), "rgba(20,10,4,.45)", px * 0.8); }
+    for (let j = 0; j <= 8; j++) { const p = P3(cx - w / 2 + 0.04 + (w - 0.08) * (j / 8), body[1] + (side * body[3]) / 2, z0 + h * 0.86); g.fillStyle = "rgba(255,230,200,.55)"; g.beginPath(); g.arc(p[0], p[1], px * 0.9, 0, TAU); g.fill(); }
+    if (spec.flames) {
+      // Art-car flames licking back from the nose, flickering at the tips.
+      const v = body[1] + (side * body[3]) / 2, u1 = cx + w / 2, len = w * 0.85;
+      const pts = [P3(u1, v, z0 + h * 0.15)];
+      for (let j = 0; j <= 6; j++) {
+        const u = u1 - (len * j) / 6, tip = j % 2 ? 0.55 + 0.12 * Math.sin(t * 9 + j + e.id) : 0.25;
+        pts.push(P3(u, v, z0 + h * (0.2 + tip * 0.6)));
+      }
+      pts.push(P3(u1 - len, v, z0 + h * 0.2));
+      fill(g, pts, "#ffb01e"); g.strokeStyle = "#c2380e"; g.lineWidth = px * 1.2; g.stroke();
+      const inner = pts.map((p, j) => (j === 0 || j === pts.length - 1 ? p : [p[0], p[1] + (P3(0, 0, 0)[1] - P3(0, 0, h * 0.15)[1])]));
+      fill(g, inner, "rgba(255,240,150,.8)");
+    } else if (spec.plates) {
+      // Bolted armour plates.
+      const v = body[1] + (side * body[3]) / 2;
+      for (let j = 0; j < 3; j++) {
+        const u0 = cx - w / 2 + 0.03 + (w / 3) * j, u1 = u0 + w / 3 - 0.06;
+        const q = [P3(u0, v, z0 + h * 0.15), P3(u1, v, z0 + h * 0.15), P3(u1, v, z0 + h * 0.75), P3(u0, v, z0 + h * 0.75)];
+        fill(g, q, css(shade(body[6], 0.12))); g.strokeStyle = "rgba(10,6,4,.6)"; g.lineWidth = px * 0.8; g.stroke();
+        for (const p of [q[0], q[1], q[2], q[3]]) { g.fillStyle = css(F.metal); g.beginPath(); g.arc(p[0] + (q[1][0] - q[0][0]) * 0.06, p[1] - px * 2, px * 1.1, 0, TAU); g.fill(); }
+      }
+    }
+    // The faction mark: a trim chevron.
+    const m = P3(cx - w * 0.25, body[1] + (side * body[3]) / 2, z0 + h * 0.5);
+    g.strokeStyle = css(F.trim); g.lineWidth = px * 2; g.beginPath(); g.moveTo(m[0] - 0.05 * k, m[1] - 0.04 * k); g.lineTo(m[0], m[1]); g.lineTo(m[0] - 0.05 * k, m[1] + 0.04 * k); g.stroke();
+  }
+  // Hazard stripes along the hull's front or back edge.
+  if (spec.hazard && (front || back)) {
+    const sd = front ? 1 : -1, [, cy, , d, z0, h] = hull;
+    const q = onEnd(hull, sd, cy - d / 2, cy + d / 2, z0, z0 + h);
+    g.save(); fill(g, q, "#e8b830"); g.clip();
+    g.strokeStyle = "#1a1612"; g.lineWidth = 0.04 * k;
+    for (let j = -6; j < 12; j++) { const a = [q[0][0] + (q[1][0] - q[0][0]) * (j / 8), q[0][1] + (q[1][1] - q[0][1]) * (j / 8)]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] + 0.12 * k, a[1] - 0.2 * k); g.stroke(); }
+    g.restore();
+  }
+  if (cab) {
+    const [cx, cy, w, d, z0, h] = cab;
+    // Glass: the windscreen when we see the front, a rear window when we see the back; side glass on the near side.
+    const glass = (q) => {
+      const gr = g.createLinearGradient(q[3][0], q[3][1], q[1][0], q[1][1]);
+      gr.addColorStop(0, "#2a4a62"); gr.addColorStop(0.5, "#122230"); gr.addColorStop(1, "#08121a");
+      fill(g, q, gr); g.strokeStyle = "#0a0806"; g.lineWidth = px * 1.2; g.stroke();
+      line([q[3][0] + (q[2][0] - q[3][0]) * 0.2, q[3][1] + (q[2][1] - q[3][1]) * 0.2], [q[0][0] + (q[1][0] - q[0][0]) * 0.45, q[0][1] + (q[1][1] - q[0][1]) * 0.45], "rgba(200,240,255,.45)", px * 1.6);
+    };
+    if (front) glass(onEnd(cab, 1, cy - d * 0.4, cy + d * 0.4, z0 + h * 0.5, z0 + h * 0.9));
+    else if (back) glass(onEnd(cab, -1, cy - d * 0.3, cy + d * 0.3, z0 + h * 0.55, z0 + h * 0.85));
+    if (side) glass(onSide(cab, side, cx - w * 0.35, cx + w * 0.35, z0 + h * 0.5, z0 + h * 0.88));
+    // Headlights and a bull bar on the nose.
+    if (front) {
+      const [hcx, hcy, hw, hd, hz0, hh] = hull, u = hcx + hw / 2;
+      for (const sv of [-1, 1]) {
+        const p = P3(u, hcy + sv * hd * 0.34, hz0 + hh * 0.6);
+        g.fillStyle = "#fff6c8"; g.beginPath(); g.arc(p[0], p[1], 0.035 * k, 0, TAU); g.fill();
+        g.strokeStyle = "#2a2420"; g.lineWidth = px; g.stroke();
+        if (moving) { g.fillStyle = "rgba(255,240,180,.18)"; g.beginPath(); g.arc(p[0], p[1], 0.09 * k, 0, TAU); g.fill(); }
+      }
+      if (spec.bullbar) {
+        const a = P3(u + 0.06, hcy - hd * 0.45, hz0 + hh * 0.2), b2 = P3(u + 0.06, hcy + hd * 0.45, hz0 + hh * 0.2);
+        const a2 = P3(u + 0.06, hcy - hd * 0.45, hz0 + hh * 1.3), b3 = P3(u + 0.06, hcy + hd * 0.45, hz0 + hh * 1.3);
+        g.strokeStyle = "#3a3634"; g.lineWidth = px * 2.4;
+        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a2[0], a2[1]); g.lineTo(b3[0], b3[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+        for (let j = 1; j < 4; j++) { const p0 = [a[0] + (b2[0] - a[0]) * (j / 4), a[1] + (b2[1] - a[1]) * (j / 4)], p1 = [a2[0] + (b3[0] - a2[0]) * (j / 4), a2[1] + (b3[1] - a2[1]) * (j / 4)]; line(p0, p1, "#4a4644", px * 1.4); }
+      }
+    }
+    // The roof: a flashing amber beacon, or a light bar.
+    const roof = P3(cx, cy, z0 + h);
+    if (spec.beacon) {
+      const on = Math.sin(t * 8 + e.id) > 0;
+      g.fillStyle = on ? "#ffb020" : "#7a4a10"; g.beginPath(); g.arc(roof[0], roof[1] - 0.03 * k, 0.04 * k, 0, TAU); g.fill();
+      if (on) { g.fillStyle = "rgba(255,170,40,.25)"; g.beginPath(); g.arc(roof[0], roof[1] - 0.03 * k, 0.12 * k, 0, TAU); g.fill(); }
+    }
+    if (spec.lightbar) {
+      for (let j = 0; j < 4; j++) {
+        const p = P3(cx + w * 0.3, cy - d * 0.36 + (d * 0.72 * j) / 3, z0 + h + 0.03);
+        const on = (Math.floor(t * 6) + j) % 4 === 0;
+        g.fillStyle = on ? "#fff4b0" : "#5a5040"; g.fillRect(p[0] - 0.025 * k, p[1] - 0.02 * k, 0.05 * k, 0.04 * k);
+      }
+    }
+    // A whip antenna that sways with the motion, a pennant in the faction trim flapping off it.
+    const base = P3(cx - w * 0.4, cy - d * 0.35, z0 + h);
+    const sway = (moving ? 0.12 : 0.04) * Math.sin(t * (moving ? 7 : 2) + e.id);
+    const tip = [base[0] - SKEW * 0.7 * k + sway * k, base[1] - 0.7 * k];
+    g.strokeStyle = "#2a2624"; g.lineWidth = px * 1.1; g.beginPath(); g.moveTo(base[0], base[1]); g.quadraticCurveTo(base[0] - SKEW * 0.35 * k, base[1] - 0.35 * k, tip[0], tip[1]); g.stroke();
+    const fl = Math.sin(t * 12 + e.id) * 0.03 * k;
+    fill(g, [tip, [tip[0] - 0.16 * k, tip[1] + 0.03 * k + fl], [tip[0], tip[1] + 0.09 * k]], css(F.trim));
+  }
+  // A spare tyre on the tail.
+  if (spec.spare && back) {
+    const [hcx, hcy, hw, , hz0, hh] = hull, p = P3(hcx - hw / 2 - 0.02, hcy, hz0 + hh + 0.1);
+    g.fillStyle = "#16120e"; g.beginPath(); g.ellipse(p[0], p[1], 0.1 * k, 0.11 * k, 0, 0, TAU); g.fill();
+    g.fillStyle = "#6a6460"; g.beginPath(); g.ellipse(p[0], p[1], 0.04 * k, 0.045 * k, 0, 0, TAU); g.fill();
   }
 }
 

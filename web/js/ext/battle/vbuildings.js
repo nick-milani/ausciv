@@ -480,13 +480,13 @@ export function drawBuildingV(g, px, t, type, x, y, w, h, F, A = {}) {
       g.fillRect(x + r * w, bottom - (bottom - top) * ease + rnd(Math.floor(t * 20), k + 11) * 0.2, px * 2, px * 2);
     }
   } else {
-    if (hit < 0.12) g.filter = "brightness(3) saturate(0.2)";
+    // A hit flashes it white; no power dims it (the building itself, not a box around it).
+    g.filter = hit < 0.12 ? "brightness(3) saturate(0.2)" : A.powered === false ? "brightness(0.7) saturate(0.6)" : "none";
     art(g, px, t, x, y, F, A);
     g.filter = "none";
   }
   if (A.powered === false) {
-    // No power: a dark wash and a flashing bolt.
-    g.fillStyle = "rgba(8,10,20,.35)"; g.fillRect(x - 0.2, y - 1.6, w + 0.4, h + 1.8);
+    // No power: a flashing bolt over the roof.
     if (Math.floor(t * 2) % 2) {
       const c = add([x + w / 2, y + h / 2], O(1.1));
       g.fillStyle = "#ffd23a"; g.beginPath(); g.moveTo(c[0] + 0.05, c[1] - 0.16); g.lineTo(c[0] - 0.07, c[1] + 0.02); g.lineTo(c[0], c[1] + 0.02); g.lineTo(c[0] - 0.05, c[1] + 0.16); g.lineTo(c[0] + 0.08, c[1] - 0.03); g.lineTo(c[0] + 0.01, c[1] - 0.03); g.closePath(); g.fill();
