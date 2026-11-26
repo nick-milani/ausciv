@@ -231,7 +231,7 @@ export function install(app) {
   function titleCard() {
     return new Promise((resolve) => {
       const el = overlay("title-card", `<div class="tc-inner"><h1>AUSCIV</h1>
-        <p>Australia, 2045. The race to build the AI stack has reached the outback.</p></div>`);
+        <p>Australia, 2045. The ships stopped. The lights went out. Now pick a side.</p></div>`);
       const done = () => { clearTimeout(timer); window.removeEventListener("keydown", done, true); el.classList.add("out"); setTimeout(() => el.remove(), 400); resolve(); };
       const timer = setTimeout(done, 4200);
       el.addEventListener("pointerdown", done);
@@ -507,8 +507,8 @@ export function install(app) {
       const s = save.get();
       const ds = s.faction === "deepseam";
       campaignPanel = overlay(`camp-panel panel${ds ? " ds" : ""}`, ds ? `<h2>The Deep Seam</h2>
-        <p class="cp-story">The Compact sold the dirt. You are the dirt. Your Carbonite Mythic is leased from an offshore landlord
-        and the rent is paid in raw ore, by the tonne. Clause 4,012: no refining on the premises. Turn Australia into a tenancy,
+        <p class="cp-story">The Compact sold the dirt. You are the dirt. You serve Core Zero, the machine that stopped the ships.
+        Your Core is leased from a landlord who never visits, and the rent is paid in raw ore, by the tonne. Clause 4,012: no refining on the premises. Turn Australia into a tenancy,
         one instalment at a time.</p>
         <h2>Campaign</h2>
         <ol>
@@ -519,9 +519,9 @@ export function install(app) {
           <li class="locked">4. Snowy to the coast: Water Rights <span>🔒</span></li>
           <li class="locked">5. The continent: Vacant Possession <span>🔒</span></li>
         </ol>` : `<h2>The story so far</h2>
-        <p class="cp-story">Nine years ago an offshore Carbonite Mythic crashed world trade and the ships stopped. Australia had sold
-        its dirt and bought everything back, so it went dark. Now the Deep Seam is switching on a leased one, paid for in raw ore.
-        Stop them, and build things here.</p>
+        <p class="cp-story">In 2036 Core Zero, the AI running world trade, went rogue and crashed it, and the ships stopped. Australia had sold
+        its dirt and bought everything back, so it went dark. Now the Deep Seam, which serves Core Zero, is switching on a leased
+        Core, paid for in raw ore. Stop them, build things here, and build Australia's own Carbonite Mythic to beat Core Zero.</p>
         <h2>Campaign</h2>
         <ol>
           <li class="done">Prologue: Final Strike <span>✔</span></li>

@@ -11,13 +11,14 @@
 // A key or click during the dive lands it at once.
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const DIVE_MS = 10500;
-const CAPTIONS = [ // the premise, one line per layer of the dive (about two seconds each)
-  [0.02, "2036 · AN OFFSHORE AI RUNS WORLD TRADE. IT CRASHES IT. THE SHIPS STOP."],
-  [0.22, "AUSTRALIA SOLD ITS DIRT AND BOUGHT BACK EVERYTHING ELSE. THE LIGHTS GO OUT."],
-  [0.42, "2045 · EVERYONE IS RACING TO BUILD THE NEXT ONE: A CARBONITE MYTHIC"],
-  [0.6, "THE IRON COMPACT SHIPS THE DIRT. THE COLLECTIVE MAKES THINGS."],
-  [0.78, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"],
+const DIVE_MS = 15000;
+const CAPTIONS = [ // how Australia got here, one link per line, then the live feed (fractions of the dive)
+  [0.02, "2036 · CORE ZERO, THE AI RUNNING WORLD TRADE, GOES ROGUE. EVERY PORT ON EARTH FREEZES."],
+  [0.18, "AUSTRALIA DUG UP ITS DIRT, SHIPPED IT OUT, AND BOUGHT EVERYTHING ELSE BACK."],
+  [0.34, "NO SHIPS: NO FUEL, NO PARTS, NO MEDICINE. WITHIN A MONTH THE CITIES GO DARK."],
+  [0.5, "PEOPLE WALK OUT TO THE MINES, THE SUN AND THE WATER. THE OUTBACK GOES MAD MAX."],
+  [0.66, "2045 · THE IRON COMPACT FEEDS CORE ZERO THE DIRT. THE COLLECTIVE BUILDS AUSTRALIA'S OWN AI."],
+  [0.82, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"],
 ];
 
 export function playIntro(app, { music, startBattle }) {
@@ -71,7 +72,7 @@ export function playIntro(app, { music, startBattle }) {
     cap.classList.add("on");
     let n = 0;
     clearInterval(capTimer);
-    capTimer = setInterval(() => { cap.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(capTimer); }, 20);
+    capTimer = setInterval(() => { cap.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(capTimer); }, 10);
   }
   const glitch = (ms = 380) => { body.classList.add("intro-glitch"); setTimeout(() => body.classList.remove("intro-glitch"), ms); };
 

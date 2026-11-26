@@ -443,7 +443,7 @@
           "image": "assets/cutscenes/twist-4.jpg",
           "dur": 8.381818181818183,
           "speaker": "THE FOREMAN",
-          "line": "You beat the Compact. I'm what was under it: the Deep Seam. I've leased the machine that stopped the ships.",
+          "line": "You beat the Compact? Amateurs: they only sold the dirt. Meet my new faction, the Deep Seam. We don't sell to Core Zero. We serve it, body and soul.",
           "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a fluoro-orange hi-vis vest with reflective silver strips, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing, hologram scanlines rolling across his face, lit from below in ember orange, one gloved finger raised, the cockatoo's crest raised beside his ear; behind him, out of focus, the glowing crocodile tank of his flooded mine-pit lair.",
           "cast": "FOREMAN",
           "from": [
@@ -491,19 +491,19 @@
   },
   "choice": {
     "prompt": "Choose your side",
-    "detail": "Australia, 2045. Two sides left, and one Carbonite Mythic to build.",
+    "detail": "Australia, 2045. Serve Core Zero, or build a Carbonite Mythic of our own to beat it.",
     "left": {
       "side": "good",
       "faction": "collective",
       "label": "The Collective",
-      "text": "Build it here: dig, refine, make and own the whole stack, right after a short consensus circle.",
+      "text": "Beat Core Zero: dig, refine and make Australia's own Carbonite Mythic, right after a short consensus circle.",
       "emblem": "assets/ui/emblem-collective.jpg"
     },
     "right": {
       "side": "bad",
       "faction": "deepseam",
       "label": "The Deep Seam",
-      "text": "Rent the future: ship the dirt raw, pay the offshore landlord, and run Australia on a lease.",
+      "text": "Serve Core Zero: ship the dirt raw, pay the landlord, and run Australia on a lease.",
       "emblem": "assets/ui/emblem-deepseam.jpg"
     }
   },
