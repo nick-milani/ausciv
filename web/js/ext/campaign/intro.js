@@ -38,7 +38,7 @@ export function playIntro(app, { music, startBattle }) {
   body.append(black);
   // The bait has its own music: a calm, pleasant board-game map theme (the strike kills it with a tape-stop).
   music?.setLevel?.(undefined, 0); // full level again (a New game comes here with the battle's lower level still set)
-  music?.restart("calm", { fadeIn: 2 });
+  music?.stop?.({ fadeOut: 0.3 }); // free roam is silent: the score starts with the click on the target
   app.home();
   const c = app.cam;
   if (c.flight) { c.x = c.flight.x1; c.y = c.flight.y1; c.scale = c.flight.s1; c.stop(); }
@@ -133,7 +133,6 @@ export function playIntro(app, { music, startBattle }) {
     await sleep(1450);
     // The hit.
     hitAt = performance.now();
-    music?.tapeStop?.(0.9);
     music?.cine?.("impact");
     setTimeout(() => music?.cine?.("emp"), 180);
     const flash = document.createElement("div");
@@ -229,6 +228,7 @@ export function playIntro(app, { music, startBattle }) {
     // The strike: from here on the intro owns the screen. Back to the whole continent, then the lock and the hit.
     stage = "strike";
     music?.ensure?.();
+    music?.restart("intro", { fadeIn: 0.4 }); // the click is the cue: the dramatic score from its top, through the dive
     app.panels?.close?.();
     app.selectCity?.(null);
     const c0 = app.cam, from = { x: c0.x, y: c0.y, s: c0.scale };
@@ -242,7 +242,6 @@ export function playIntro(app, { music, startBattle }) {
     // The switch.
     stage = "dive";
     glitch(650);
-    music?.restart("intro", { fadeIn: 3.5 }); // the song from its top, every time
     await sleep(320);
     body.classList.remove("intro-fake");
     if (brand) brand.innerHTML = brandHTML;

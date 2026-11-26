@@ -551,7 +551,7 @@ export function install(app) {
       p.y = e.clientY;
       p.moved += Math.abs(dx) + Math.abs(dy);
       const pan = p.button === 1 || p.button === 2 || p.touch;
-      if (pan && p.moved > 4 && !B.demo) {
+      if (pan && p.moved > 4) {
         app.cam.panBy(dx, dy);
         app.moved();
         app.requestDraw();
@@ -628,7 +628,7 @@ export function install(app) {
           if (foe && p.button === 0) { if (!e.shiftKey) select([], { quiet: true }); B.inspect = foe.id; showSel(); }
           else if (!e.shiftKey) { B.inspect = null; select([]); }
           // A double click on open ground centres the view there (the camera glides; the zoom stays).
-          if (!foe && !B.demo && p.button === 0 && B.lastGround && now - B.lastGround.t < 350 && Math.hypot(x - B.lastGround.x, y - B.lastGround.y) < 12 / app.cam.scale) {
+          if (!foe && p.button === 0 && B.lastGround && now - B.lastGround.t < 350 && Math.hypot(x - B.lastGround.x, y - B.lastGround.y) < 12 / app.cam.scale) {
             centreOn(x, y, 300);
             B.lastGround = null;
           } else if (!foe && p.button === 0) B.lastGround = { t: now, x, y };
@@ -1070,6 +1070,19 @@ export function install(app) {
       if (B.selected.some((id) => !live.has(id))) select(B.selected.filter((id) => live.has(id)));
     }
     app.requestDraw();
+    // Idle moments (the camera still): paint the terrain tiles around the view, so scrolling lands on painted ground.
+    if (!B.warmQueued && !app.cam.moving && !app.cam.flight && !B.cinematic && now - (B.warmAt || 0) > 400) {
+      B.warmQueued = true;
+      const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 4 }), 30));
+      idle((dl) => {
+        if (!B) return;
+        B.warmQueued = false;
+        B.warmAt = performance.now();
+        if (app.cam.moving) return;
+        const done = B.terrain.warmAround(app.cam.view(), app.cam.scale, Math.max(1, Math.min(6, dl.timeRemaining() - 1)));
+        if (done) B.warmAt = performance.now() + 2000; // all painted: look again in a couple of seconds
+      });
+    }
     B.raf = requestAnimationFrame(loop);
   }
 
@@ -1089,7 +1102,7 @@ export function install(app) {
     app.cam.bounds = B.terrain.bounds;
     app.cam.limits = { min: fitScale(), max: MAX_SCALE };
     app.cam.insets = { right: SIDEBAR_W };
-    app.setMapChrome({ labels: false, banners: false });
+    app.setMapChrome({ labels: false, banners: false, base: false }); // the battle covers the map: don't paint it underneath
     document.body.classList.add("in-battle");
     app.setPixelRatioCap(+localStorage.getItem(RES_KEY) || Infinity);
   }
@@ -1146,6 +1159,7 @@ export function install(app) {
       mission, demo: sim.players[me].autopilot === true, paused: false, tip: 0, tipsFrom: performance.now(), ordered: false, trained: 0, lossesFrom: 0, rogue: false,
       log,
     };
+    B.terrain.onPaint = () => app.invalidate(); // a queued terrain tile is in: refresh the cached view
     B.restored = restored ? !!restored.ok : null; // a loaded game: did the replay land on the saved state exactly?
     if (restored) { // a loaded game: no tutorial replay, the player has command
       B.tip = restored.tip ?? 0;
@@ -1171,7 +1185,7 @@ export function install(app) {
     demoEl.hidden = !B.demo || B.cinematic;
     missionSig = "";
     setSpeed(1);
-    app.lockCamera?.(!B.hidden && !!(B.demo || B.cinematic)); // the cold open's demo is part of the intro (a hidden battle leaves the map free)
+    app.lockCamera?.(!B.hidden && !!B.cinematic); // the intro's flight owns the camera; once it lands (the demo) it is the player's
     showSel();
     if (!B.cinematic) {
       app.cam.stop();
@@ -1255,7 +1269,7 @@ export function install(app) {
     get cinematic() { return !!B?.cinematic; },
     get startView() { return B ? startView() : null; },
     get terrain() { return B?.terrain || null; },
-    show() { if (B) { B.hidden = false; app.lockCamera?.(!!(B.demo || B.cinematic)); app.invalidate(); } },
+    show() { if (B) { B.hidden = false; app.lockCamera?.(!!B.cinematic); app.invalidate(); } },
     endCinematic() {
       if (!B?.cinematic) return;
       B.cinematic = false;
@@ -1265,7 +1279,7 @@ export function install(app) {
       demoEl.hidden = !B.demo;
       hud.hidden = B.demo;
       if (!B.demo) sidebar.show(B);
-      app.lockCamera?.(!!B.demo);
+      app.lockCamera?.(false); // landed: look around freely, then click the war rig to take command
       app.invalidate();
     },
     command: (x, y) => B && command(x, y),
