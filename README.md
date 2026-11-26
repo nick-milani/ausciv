@@ -82,7 +82,8 @@ node tools/check-page.mjs
 
 The code is MIT-licensed (see [LICENSE](LICENSE)); usaciv's copyright notice is kept alongside ours. AUSCIV is
 satire: every character and faction is a fictional archetype. The look is inspired by classic real-time strategy
-games, but every glyph, icon and texture is original and drawn in code. This project is not affiliated with or
+games, but all the art is original: the maps, terrain, glyphs and icons are drawn in code, and the battle buildings
+and units are sprites generated for this game with [PixelLab](https://www.pixellab.ai/) (`web/assets/sprites/`). This project is not affiliated with or
 endorsed by any game publisher.
 
 Relief: ETOPO1, NOAA National Centers for Environmental Information. Coastlines, lakes and rivers: Natural Earth

@@ -26,6 +26,7 @@ import { createFog } from "./fog.js";
 import { drawUnit, drawSelection } from "./units.js";
 import { drawBuilding, drawOre, drawGhost } from "./buildings.js";
 import { createSidebar, SIDEBAR_W } from "./sidebar.js";
+import { loadSprites, setQuantizer } from "./sprites.js";
 
 const MAX_SCALE = 56; // css px per km at full zoom: a 1 km cell is big enough to see and click
 const DEFAULT_SCENARIO = "m4-test";
@@ -367,11 +368,13 @@ export function install(app) {
       }
       // Buildings and units back to front, so a unit behind a building is hidden by it.
       const sel = new Set(B.selected);
+      const q = app.retro?.on ? quantize : null; // cached sprites are keyed on it, so P re-snaps them
+      setQuantizer(q);
       const ents = [...B.sim.entities].sort((p, q) => (p.kind === "building" ? p.y + p.h / 2 : p.y) - (q.kind === "building" ? q.y + q.h / 2 : q.y));
       for (const e of ents) {
         // Enemy units show only while in sight; enemy buildings stay on the map once scouted.
         if (e.owner !== B.me && !(e.kind === "building" ? f.explored : f.visible)[g.cellAt(e.x, e.y)]) continue;
-        if (e.kind === "building") drawBuilding(ctx, e, g, B.factionOf[e.owner], cam.scale, { quantize });
+        if (e.kind === "building") drawBuilding(ctx, e, g, B.factionOf[e.owner], cam.scale, { quantize: q });
         else {
           const x = e.px + (e.x - e.px) * a, y = e.py + (e.y - e.py) * a;
           drawUnit(ctx, e, x, y, B.factionOf[e.owner], px, now / 1000);
@@ -481,6 +484,7 @@ export function install(app) {
     const scenario = await getJSON(`data/scenarios/${id}.json`);
     const [map, unitTypes, techtree] = await Promise.all([
       getJSON(`data/tactical/${scenario.map}.json`), getJSON("data/units.json"), getJSON("data/techtree.json"),
+      loadSprites(),
     ]);
     if (app.mode !== "battle") return; // left while loading
     const sim = createSim({ map, unitTypes, scenario, seed: scenario.seed ?? 1, techtree });

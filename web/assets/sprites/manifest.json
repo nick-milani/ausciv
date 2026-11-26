@@ -1,0 +1,254 @@
+{
+ "version": 1,
+ "credit": "Building and unit sprites generated with PixelLab (pixellab.ai) for AUSCIV.",
+ "facings": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "buildings": {
+  "battery_fab": "buildings/battery_fab.png",
+  "billboard": "buildings/billboard.png",
+  "compact_hq": "buildings/compact_hq.png",
+  "data_centre": "buildings/data_centre.png",
+  "export_terminal": "buildings/export_terminal.png",
+  "gas_plant": "buildings/gas_plant.png",
+  "gun_tower": "buildings/gun_tower.png",
+  "machine_shop": "buildings/machine_shop.png",
+  "motor_pool": "buildings/motor_pool.png",
+  "ore_processor": "buildings/ore_processor.png",
+  "rd_lab": "buildings/rd_lab.png",
+  "security_office": "buildings/security_office.png",
+  "site_office": "buildings/site_office.png",
+  "solar_farm": "buildings/solar_farm.png",
+  "turret": "buildings/turret.png",
+  "workers_camp": "buildings/workers_camp.png"
+ },
+ "units": {
+  "armoured_truck": {
+   "dirs": [
+    "units/armoured_truck/south.png",
+    "units/armoured_truck/south-east.png",
+    "units/armoured_truck/east.png",
+    "units/armoured_truck/north-east.png",
+    "units/armoured_truck/north.png",
+    "units/armoured_truck/north-west.png",
+    "units/armoured_truck/west.png",
+    "units/armoured_truck/south-west.png"
+   ]
+  },
+  "branded_drone": {
+   "dirs": [
+    "units/branded_drone/south.png",
+    "units/branded_drone/south-east.png",
+    "units/branded_drone/east.png",
+    "units/branded_drone/north-east.png",
+    "units/branded_drone/north.png",
+    "units/branded_drone/north-west.png",
+    "units/branded_drone/west.png",
+    "units/branded_drone/south-west.png"
+   ]
+  },
+  "drill_tank": {
+   "dirs": [
+    "units/drill_tank/south.png",
+    "units/drill_tank/south-east.png",
+    "units/drill_tank/east.png",
+    "units/drill_tank/north-east.png",
+    "units/drill_tank/north.png",
+    "units/drill_tank/north-west.png",
+    "units/drill_tank/west.png",
+    "units/drill_tank/south-west.png"
+   ]
+  },
+  "haul_crawler": {
+   "dirs": [
+    "units/haul_crawler/south.png",
+    "units/haul_crawler/south-east.png",
+    "units/haul_crawler/east.png",
+    "units/haul_crawler/north-east.png",
+    "units/haul_crawler/north.png",
+    "units/haul_crawler/north-west.png",
+    "units/haul_crawler/west.png",
+    "units/haul_crawler/south-west.png"
+   ]
+  },
+  "heavy_infantry": {
+   "variants": [
+    [
+     "units/heavy_infantry/0/south.png",
+     "units/heavy_infantry/0/south-east.png",
+     "units/heavy_infantry/0/east.png",
+     "units/heavy_infantry/0/north-east.png",
+     "units/heavy_infantry/0/north.png",
+     "units/heavy_infantry/0/north-west.png",
+     "units/heavy_infantry/0/west.png",
+     "units/heavy_infantry/0/south-west.png"
+    ],
+    [
+     "units/heavy_infantry/1/south.png",
+     "units/heavy_infantry/1/south-east.png",
+     "units/heavy_infantry/1/east.png",
+     "units/heavy_infantry/1/north-east.png",
+     "units/heavy_infantry/1/north.png",
+     "units/heavy_infantry/1/north-west.png",
+     "units/heavy_infantry/1/west.png",
+     "units/heavy_infantry/1/south-west.png"
+    ],
+    [
+     "units/heavy_infantry/2/south.png",
+     "units/heavy_infantry/2/south-east.png",
+     "units/heavy_infantry/2/east.png",
+     "units/heavy_infantry/2/north-east.png",
+     "units/heavy_infantry/2/north.png",
+     "units/heavy_infantry/2/north-west.png",
+     "units/heavy_infantry/2/west.png",
+     "units/heavy_infantry/2/south-west.png"
+    ]
+   ]
+  },
+  "lobbyist": {
+   "variants": [
+    [
+     "units/lobbyist/0/south.png",
+     "units/lobbyist/0/south-east.png",
+     "units/lobbyist/0/east.png",
+     "units/lobbyist/0/north-east.png",
+     "units/lobbyist/0/north.png",
+     "units/lobbyist/0/north-west.png",
+     "units/lobbyist/0/west.png",
+     "units/lobbyist/0/south-west.png"
+    ],
+    [
+     "units/lobbyist/1/south.png",
+     "units/lobbyist/1/south-east.png",
+     "units/lobbyist/1/east.png",
+     "units/lobbyist/1/north-east.png",
+     "units/lobbyist/1/north.png",
+     "units/lobbyist/1/north-west.png",
+     "units/lobbyist/1/west.png",
+     "units/lobbyist/1/south-west.png"
+    ],
+    [
+     "units/lobbyist/2/south.png",
+     "units/lobbyist/2/south-east.png",
+     "units/lobbyist/2/east.png",
+     "units/lobbyist/2/north-east.png",
+     "units/lobbyist/2/north.png",
+     "units/lobbyist/2/north-west.png",
+     "units/lobbyist/2/west.png",
+     "units/lobbyist/2/south-west.png"
+    ]
+   ]
+  },
+  "mobile_camp": {
+   "dirs": [
+    "units/mobile_camp/south.png",
+    "units/mobile_camp/south-east.png",
+    "units/mobile_camp/east.png",
+    "units/mobile_camp/north-east.png",
+    "units/mobile_camp/north.png",
+    "units/mobile_camp/north-west.png",
+    "units/mobile_camp/west.png",
+    "units/mobile_camp/south-west.png"
+   ]
+  },
+  "private_security": {
+   "variants": [
+    [
+     "units/private_security/0/south.png",
+     "units/private_security/0/south-east.png",
+     "units/private_security/0/east.png",
+     "units/private_security/0/north-east.png",
+     "units/private_security/0/north.png",
+     "units/private_security/0/north-west.png",
+     "units/private_security/0/west.png",
+     "units/private_security/0/south-west.png"
+    ],
+    [
+     "units/private_security/1/south.png",
+     "units/private_security/1/south-east.png",
+     "units/private_security/1/east.png",
+     "units/private_security/1/north-east.png",
+     "units/private_security/1/north.png",
+     "units/private_security/1/north-west.png",
+     "units/private_security/1/west.png",
+     "units/private_security/1/south-west.png"
+    ],
+    [
+     "units/private_security/2/south.png",
+     "units/private_security/2/south-east.png",
+     "units/private_security/2/east.png",
+     "units/private_security/2/north-east.png",
+     "units/private_security/2/north.png",
+     "units/private_security/2/north-west.png",
+     "units/private_security/2/west.png",
+     "units/private_security/2/south-west.png"
+    ]
+   ]
+  },
+  "security_crew": {
+   "variants": [
+    [
+     "units/security_crew/0/south.png",
+     "units/security_crew/0/south-east.png",
+     "units/security_crew/0/east.png",
+     "units/security_crew/0/north-east.png",
+     "units/security_crew/0/north.png",
+     "units/security_crew/0/north-west.png",
+     "units/security_crew/0/west.png",
+     "units/security_crew/0/south-west.png"
+    ],
+    [
+     "units/security_crew/1/south.png",
+     "units/security_crew/1/south-east.png",
+     "units/security_crew/1/east.png",
+     "units/security_crew/1/north-east.png",
+     "units/security_crew/1/north.png",
+     "units/security_crew/1/north-west.png",
+     "units/security_crew/1/west.png",
+     "units/security_crew/1/south-west.png"
+    ],
+    [
+     "units/security_crew/2/south.png",
+     "units/security_crew/2/south-east.png",
+     "units/security_crew/2/east.png",
+     "units/security_crew/2/north-east.png",
+     "units/security_crew/2/north.png",
+     "units/security_crew/2/north-west.png",
+     "units/security_crew/2/west.png",
+     "units/security_crew/2/south-west.png"
+    ]
+   ]
+  },
+  "ute": {
+   "dirs": [
+    "units/ute/south.png",
+    "units/ute/south-east.png",
+    "units/ute/east.png",
+    "units/ute/north-east.png",
+    "units/ute/north.png",
+    "units/ute/north-west.png",
+    "units/ute/west.png",
+    "units/ute/south-west.png"
+   ]
+  },
+  "war_rig": {
+   "dirs": [
+    "units/war_rig/south.png",
+    "units/war_rig/south-east.png",
+    "units/war_rig/east.png",
+    "units/war_rig/north-east.png",
+    "units/war_rig/north.png",
+    "units/war_rig/north-west.png",
+    "units/war_rig/west.png",
+    "units/war_rig/south-west.png"
+   ]
+  }
+ }
+}

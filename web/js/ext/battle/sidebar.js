@@ -4,6 +4,7 @@
 // finished building flashes READY until it is placed. Left click = build / place; right click = cancel and refund.
 import { buildingIcon } from "./buildings.js";
 import { drawUnit } from "./units.js";
+import { unitSprite } from "./sprites.js";
 
 export const SIDEBAR_W = 264;
 const TABS = [["buildings", "Build"], ["defences", "Defend"], ["infantry", "Crew"], ["vehicles", "Vehicles"], ["research", "Research"]];
@@ -20,6 +21,16 @@ function unitIcon(type, faction, px = 64, quantize = null) {
   sky.addColorStop(1, "#8a6a4a");
   g.fillStyle = sky;
   g.fillRect(0, 0, cv.width, cv.height);
+  const pic = unitSprite(type, Math.PI / 4, 0.5, faction); // facing south-east, the middle skin variant
+  if (pic) {
+    const [x0, y0, x1, y1] = pic.bbox;
+    const k = Math.min((cv.width - 6) / (x1 - x0), (cv.height - 6) / (y1 - y0));
+    const dw = (x1 - x0) * k, dh = (y1 - y0) * k;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(pic.img, x0, y0, x1 - x0, y1 - y0, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+    if (quantize) quantize(cv);
+    return cv;
+  }
   g.translate(cv.width / 2, cv.height * 0.62);
   const k = px / 1.4;
   g.scale(k, k);

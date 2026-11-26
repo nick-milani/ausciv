@@ -21,8 +21,9 @@ const DEFAULT_WAVES = [{ at: 150, size: 4 }, { at: 300, size: 7 }, { at: 450, si
 const ARMY = {
   collective: { infantry: ["security_crew", "security_crew", "heavy_infantry"], vehicles: ["war_rig", "ute"] },
   compact: { infantry: ["private_security", "private_security", "lobbyist"], vehicles: ["branded_drone"] },
+  deepseam: { infantry: ["private_security"], vehicles: ["drill_tank", "branded_drone", "drill_tank"] },
 };
-const HARVESTER = { collective: "haul_crawler", compact: "armoured_truck" };
+const HARVESTER = { collective: "haul_crawler", compact: "armoured_truck", deepseam: "armoured_truck" };
 
 export function createAI(sim, owner, opts = {}) {
   const P = sim.players[owner];
@@ -33,7 +34,7 @@ export function createAI(sim, owner, opts = {}) {
   let step = 0, pick = 0, defendAt = -999;
   const typeOf = (role) => Object.keys(sim.tech.buildings).find((k) => {
     const b = sim.tech.buildings[k];
-    return b.role === role && (!b.faction || b.faction === P.faction) && b.buildable !== false;
+    return b.role === role && (!b.faction || [].concat(b.faction).includes(P.faction)) && b.buildable !== false;
   });
   const mine = () => sim.entities.filter((e) => e.owner === owner);
   const hq = () => mine().find((e) => e.kind === "building" && sim.tech.buildings[e.type].role === "hq");

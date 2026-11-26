@@ -9,6 +9,8 @@ export const FACTIONS = {
   collective: { body: "#b8502a", dark: "#6a2a14", light: "#e88a52", trim: "#36e0ff", metal: "#8a8a92" },
   // The Iron Compact: black glass and gold.
   compact: { body: "#26262c", dark: "#0e0e12", light: "#5a5a66", trim: "#e0b040", metal: "#b89a50" },
+  // The Deep Seam: the Compact's hardliners, darker still, with ember-orange trim (bunkers and drill rigs).
+  deepseam: { body: "#16141a", dark: "#060508", light: "#3a3442", trim: "#e0582a", metal: "#6a6058" },
 };
 
 const idHash = (id, s = 0) => {
@@ -16,6 +18,11 @@ const idHash = (id, s = 0) => {
   h = Math.imul(h ^ (h >>> 15), 2246822519);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
+import { unitSprite } from "./sprites.js";
+
+// How big a generated unit picture is drawn: its 128 px canvas spans this many unit radii.
+const SPRITE_SPAN = { infantry: 6, vehicle: 3.4, drone: 4.6 };
+
 export const skinOf = (id) => SKIN_TONES[Math.floor(idHash(id, 3) * SKIN_TONES.length)];
 
 /** Draw one unit at (x, y) facing `dir` (rad). px = one css pixel in km (so outlines stay one pixel wide). */
@@ -30,7 +37,14 @@ export function drawUnit(ctx, e, x, y, faction, px, t) {
   ctx.beginPath();
   ctx.ellipse(r * 0.25, r * 0.35, r * 0.95, r * 0.55, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (e.type === "lobbyist") drawLobbyist(ctx, e, r, F, px, t);
+  const pic = unitSprite(e.type, e.dir ?? 0, idHash(e.id, 3), faction);
+  if (pic) {
+    const span = r * (SPRITE_SPAN[e.kind] || SPRITE_SPAN.vehicle);
+    const hover = e.kind === "drone" ? r * (0.9 + 0.12 * Math.sin(t * 6 + e.id)) : 0;
+    const bob = e.kind === "infantry" && e.moving ? Math.abs(Math.sin(t * 12 + e.id)) * r * 0.08 : 0;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(pic.img, -span / 2, -span / 2 - hover - bob, span, span * (pic.img.height / pic.img.width));
+  } else if (e.type === "lobbyist") drawLobbyist(ctx, e, r, F, px, t);
   else if (e.kind === "infantry") drawSoldier(ctx, e, r, F, px, t);
   else if (e.kind === "drone") drawDrone(ctx, e, r, F, px, t);
   else drawVehicle(ctx, e, r, F, px);
@@ -128,6 +142,23 @@ function drawVehicle(ctx, e, r, F, px) {
       ctx.beginPath();
       ctx.ellipse(-r * L * 0.32, 0, r * L * 0.45 * Math.sqrt(load), r * 0.32 * Math.sqrt(load), 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+  } else if (e.type === "drill_tank") {
+    // The drill-tank: a tracked hull with a big rotating drill head out front.
+    ctx.fillStyle = F.metal;
+    ctx.beginPath();
+    ctx.moveTo(r * L * 0.9, -r * 0.35);
+    ctx.lineTo(r * L * 1.55, 0);
+    ctx.lineTo(r * L * 0.9, r * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(20,10,6,.7)";
+    for (let k = 1; k < 4; k++) {
+      ctx.beginPath();
+      ctx.moveTo(r * L * (0.9 + k * 0.15), -r * 0.35 * (1 - k * 0.22));
+      ctx.lineTo(r * L * (0.98 + k * 0.15), r * 0.35 * (1 - k * 0.22));
+      ctx.stroke();
     }
   } else if (e.type === "mobile_camp") {
     // The mobile camp: a long flatbed with the Site Office's folded dome and its mast.

@@ -3,6 +3,7 @@
 // once per type, faction and zoom bucket into offscreen canvases (snapped to the 90s palette when it is on) and
 // blitted every frame. Units of measure: 1 = 1 km; (0, 0) = the footprint's top-left corner.
 import { FACTIONS } from "./units.js";
+import { buildingSprite } from "./sprites.js";
 
 const BUCKETS = [12, 24, 48, 96]; // sprite px per km
 const OVER = 1.3; // km of art above the footprint (roofs, masts, smoke)
@@ -444,10 +445,16 @@ const ART = {
 /** A cached sprite for (type, faction, powered) at about `scale` css px per km. */
 function sprite(type, size, faction, scale, powered, quantize) {
   const P = BUCKETS.find((b) => b >= scale * (devicePixelRatio || 1)) || BUCKETS[BUCKETS.length - 1];
-  const key = `${type}|${faction}|${P}|${powered ? 1 : 0}|${quantize ? 1 : 0}`;
+  const pic = buildingSprite(type, faction);
+  const key = `${type}|${faction}|${P}|${powered ? 1 : 0}|${quantize ? 1 : 0}|${pic ? 1 : 0}`;
   let s = cache.get(key);
   if (s) return s;
   const [w, h] = size;
+  if (pic) {
+    s = fromPicture(pic, w, h, P, powered, quantize);
+    cache.set(key, s);
+    return s;
+  }
   const cv = document.createElement("canvas");
   cv.width = Math.ceil((w + 2 * PADM + 0.6) * P);
   cv.height = Math.ceil((h + OVER + PADM * 2) * P);
@@ -462,6 +469,29 @@ function sprite(type, size, faction, scale, powered, quantize) {
   s = { cv, P, ox: PADM, oy: OVER };
   cache.set(key, s);
   return s;
+}
+
+/** A generated picture fitted to the footprint: its trimmed width spans the pad, its bottom edge sits on the pad's
+ * front edge, and whatever stands taller rises above the footprint. Unpowered buildings are dimmed. */
+function fromPicture(pic, w, h, P, powered, quantize) {
+  const [bx0, by0, bx1, by1] = pic.bbox;
+  const W = (w + 2 * PADM) * P;
+  const k = W / (bx1 - bx0);
+  const cv = document.createElement("canvas");
+  cv.width = Math.ceil(W);
+  cv.height = Math.ceil((by1 - by0) * k);
+  const g = cv.getContext("2d");
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(pic.img, bx0, by0, bx1 - bx0, by1 - by0, 0, 0, cv.width, cv.height);
+  if (!powered) {
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(10,12,24,.45)";
+    g.fillRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = "source-over";
+  }
+  if (quantize) quantize(cv);
+  return { cv, P, ox: PADM, oy: cv.height / P - (h + PADM) };
 }
 
 /** Draw a building (world units, km). `alpha` < 1 for placement ghosts. */
@@ -559,6 +589,16 @@ export function buildingIcon(type, size, faction, px = 64, quantize = null) {
   sky.addColorStop(1, "#8a6a4a");
   g.fillStyle = sky;
   g.fillRect(0, 0, cv.width, cv.height);
+  const pic = buildingSprite(type, faction);
+  if (pic) {
+    const [bx0, by0, bx1, by1] = pic.bbox;
+    const k = Math.min((cv.width - 4) / (bx1 - bx0), (cv.height - 4) / (by1 - by0));
+    const dw = (bx1 - bx0) * k, dh = (by1 - by0) * k;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(pic.img, bx0, by0, bx1 - bx0, by1 - by0, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+    if (quantize) quantize(cv);
+    return cv;
+  }
   g.save();
   g.translate((cv.width - w * s) / 2, (cv.height - h * s) / 2 + OVER * s * 0.55);
   g.scale(s, s);

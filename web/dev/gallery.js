@@ -21,7 +21,7 @@ import { drawFort, drawWonder, drawPlaque, WONDER_MOTIFS, MOTIF_LABELS } from ".
 import { drawCitizen, citizenSVG, CITIZEN_KINDS, CITIZEN_ROWS } from "../js/render/art/people.js";
 import { createModel, SITE_RULES } from "../js/ext/layers/model.js";
 import { makeLayers } from "../js/ext/layers/layers.js";
-import { drawUnit, SKIN_TONES, FACTIONS } from "../js/ext/battle/units.js";
+import { loadSprites, unitSprite } from "../js/ext/battle/sprites.js";
 import { drawBuilding } from "../js/ext/battle/buildings.js";
 
 const R = 25; // km, as in world.json
@@ -679,48 +679,51 @@ function renderCitizens() {
 
 /** Spec rule "no faction is a race": every infantry type of every faction, across every skin tone. */
 function renderBattleUnits() {
-  const sec = section("battle-units", "Battle units: infantry across skin tones",
-    "Every infantry type of both factions drawn with each of the ten skin tones (<code>ext/battle/units.js SKIN_TONES</code>). " +
-    "In battle each figure gets its tone from its unit id, so every squad on every side is mixed; factions differ by uniform, " +
-    "colours and kit only. Bottom row: the vehicles and the drone.");
-  const rows = [["security_crew", "collective"], ["heavy_infantry", "collective"], ["private_security", "compact"], ["lobbyist", "compact"]];
-  const S = 46, cv = document.createElement("canvas");
-  cv.width = (SKIN_TONES.length + 2) * S * DPR;
-  cv.height = (rows.length + 1) * S * DPR;
+  const sec = section("battle-units", "Battle units: facings and skin tones",
+    "The generated unit sprites (<code>web/assets/sprites/</code>, loaded by <code>ext/battle/sprites.js</code>), before the 90s " +
+    "palette. Each infantry type comes in three people with different skin tones; in battle each figure gets one from its unit id, " +
+    "so every squad on every side is mixed. Factions differ by uniform, colours and kit only. Columns: south, south-east, east, " +
+    "north-east and north-west facings; the last rows are the vehicles and the drone (Deep Seam pictures are the Compact's, recoloured).");
+  const inf = [["security_crew", "collective"], ["heavy_infantry", "collective"], ["private_security", "compact"], ["lobbyist", "compact"]];
+  const veh = [["war_rig", "collective"], ["ute", "collective"], ["haul_crawler", "collective"], ["mobile_camp", "collective"],
+    ["armoured_truck", "compact"], ["branded_drone", "compact"], ["drill_tank", "deepseam"], ["armoured_truck", "deepseam"]];
+  const dirs = [Math.PI / 2, Math.PI / 4, 0, -Math.PI / 4, (-3 * Math.PI) / 4];
+  const S = 64, cols = 15;
+  const rows = inf.length + Math.ceil(veh.length / 3);
+  const cv = document.createElement("canvas");
+  cv.width = (cols * S + 120) * DPR;
+  cv.height = rows * S * DPR;
   cv.style.width = `${cv.width / DPR}px`;
   const g = cv.getContext("2d");
   g.scale(DPR, DPR);
   g.fillStyle = "#b8683a";
   g.fillRect(0, 0, cv.width, cv.height);
   g.font = "11px sans-serif";
-  rows.forEach(([type, faction], r) => {
+  g.imageSmoothingQuality = "high";
+  const put = (pic, x, y) => {
+    if (!pic) return;
+    const [x0, y0, x1, y1] = pic.bbox;
+    const k = Math.min((S - 6) / (x1 - x0), (S - 6) / (y1 - y0));
+    g.drawImage(pic.img, x0, y0, x1 - x0, y1 - y0, x + (S - (x1 - x0) * k) / 2, y + (S - (y1 - y0) * k) / 2, (x1 - x0) * k, (y1 - y0) * k);
+  };
+  inf.forEach(([type, faction], r) => {
     g.fillStyle = "#1a0e08";
     g.fillText(type.replace("_", " "), 4, r * S + S / 2 + 4);
-    SKIN_TONES.forEach((skin, k) => {
-      g.save();
-      g.translate((k + 2) * S + S / 2, r * S + S * 0.72);
-      const kk = S / 1.1;
-      g.scale(kk, kk);
-      drawUnit(g, { id: k + 1, type, kind: "infantry", radius: 0.3, dir: 0, moving: false, skin }, 0, 0, faction, 1 / kk, 0);
-      g.restore();
-    });
+    for (let v = 0; v < 3; v++) dirs.forEach((d, j) => put(unitSprite(type, d, (v + 0.5) / 3, faction), 120 + (v * 5 + j) * S, r * S));
   });
-  ["war_rig", "ute", "haul_crawler", "mobile_camp", "armoured_truck", "branded_drone"].forEach((type, k) => {
-    g.save();
-    g.translate((k * 2 + 1.2) * S + S / 2, rows.length * S + S * 0.6);
-    const kk = S / 1.6;
-    g.scale(kk, kk);
-    drawUnit(g, { id: k + 3, type, kind: type === "branded_drone" ? "drone" : "vehicle", radius: 0.42, dir: -0.3, moving: false, job: type.includes("cr") ? { load: 120 } : null },
-      0, 0, ["armoured_truck", "branded_drone"].includes(type) ? "compact" : "collective", 1 / kk, 0);
-    g.restore();
+  veh.forEach(([type, faction], k) => {
+    const r = inf.length + Math.floor(k / 3), c0 = (k % 3) * 5;
+    g.fillStyle = "#1a0e08";
+    if (k % 3 === 0) g.fillText("vehicles", 4, r * S + S / 2 + 4);
+    dirs.forEach((d, j) => put(unitSprite(type, d, 0, faction), 120 + (c0 + j) * S, r * S));
   });
   sec.appendChild(cv);
 }
 
 function renderBattleBuildings() {
   const sec = section("battle-buildings", "Battle buildings: both factions",
-    "Every building of <code>web/data/techtree.json</code>, drawn by <code>ext/battle/buildings.js</code> on its dirt pad, " +
-    "before the 90s palette (the battle snaps sprites to it).");
+    "Every building of <code>web/data/techtree.json</code>: the generated sprites fitted to their footprints by " +
+    "<code>ext/battle/buildings.js</code>, before the 90s palette (the battle snaps sprites to it).");
   const list = [["site_office", 3, 2], ["solar_farm", 2, 2], ["ore_processor", 3, 2], ["workers_camp", 2, 2], ["machine_shop", 3, 2],
     ["rd_lab", 2, 2], ["battery_fab", 3, 2], ["data_centre", 2, 2], ["turret", 1, 1],
     ["compact_hq", 3, 2], ["gas_plant", 2, 2], ["export_terminal", 3, 2], ["security_office", 2, 2], ["motor_pool", 3, 2],
@@ -753,6 +756,7 @@ async function renderAll() {
   const main = document.getElementById("gallery");
   main.innerHTML = '<p class="muted" id="status">Rendering…</p>';
   const t0 = performance.now();
+  await loadSprites();
   const steps = [renderTerrain, renderScene, renderCities, renderWater, renderBattleUnits, renderBattleBuildings, renderLayers, renderSites, renderCitizens, renderIcons, renderBanners];
   for (const step of steps) {
     try {

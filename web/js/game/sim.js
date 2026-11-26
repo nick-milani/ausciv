@@ -191,7 +191,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   const owned = (owner, type) => entities.some((e) => e.kind === "building" && e.owner === owner && e.type === type);
   const ownsRole = (owner, role) => entities.some((e) => e.kind === "building" && e.owner === owner && tech.buildings[e.type]?.role === role);
   const producerOf = (owner, category) => entities.find((e) => e.kind === "building" && e.owner === owner && tech.buildings[e.type]?.produces === category);
-  const factionOk = (owner, def) => !def.faction || def.faction === player(owner).faction;
+  const factionOk = (owner, def) => !def.faction || [].concat(def.faction).includes(player(owner).faction);
   const defOf = (item) => tech.buildings[item] ? { ...tech.buildings[item], kind: "building" }
     : tech.units[item] ? { ...tech.units[item], kind: "unit" }
       : tech.research[item] ? { ...tech.research[item], category: "research", kind: "research", prereq: ["rd_lab"] } : null;

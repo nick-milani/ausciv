@@ -214,7 +214,10 @@
       "prereq": [],
       "buildable": false,
       "note": "Black glass and gold. Builds everything.",
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     },
     "gas_plant": {
       "name": "Gas Plant",
@@ -231,7 +234,10 @@
       "prereq": [
         "compact_hq"
       ],
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     },
     "export_terminal": {
       "name": "Export Terminal",
@@ -253,7 +259,10 @@
       ],
       "free_unit": "armoured_truck",
       "note": "Ships the dirt raw: pays 1x at once, never more. Mission 1's objective.",
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     },
     "security_office": {
       "name": "Security Office",
@@ -272,7 +281,10 @@
         "gas_plant"
       ],
       "produces": "infantry",
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     },
     "motor_pool": {
       "name": "Motor Pool",
@@ -290,7 +302,10 @@
         "export_terminal"
       ],
       "produces": "vehicles",
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     },
     "billboard": {
       "name": "Propaganda Billboard",
@@ -308,7 +323,10 @@
         "security_office"
       ],
       "note": "DIRT IS FREEDOM. Unlocks lobbyists and drones.",
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     },
     "gun_tower": {
       "name": "Gun Tower",
@@ -339,7 +357,10 @@
         "splash": 0.3
       },
       "note": "Switches off on low power.",
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     }
   },
   "units": {
@@ -407,7 +428,10 @@
       "prereq": [
         "security_office"
       ],
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     },
     "lobbyist": {
       "category": "infantry",
@@ -427,7 +451,10 @@
         "motor_pool",
         "billboard"
       ],
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     },
     "armoured_truck": {
       "category": "vehicles",
@@ -437,7 +464,19 @@
         "motor_pool",
         "export_terminal"
       ],
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
+    },
+    "drill_tank": {
+      "category": "vehicles",
+      "cost": 800,
+      "time": 12,
+      "prereq": [
+        "motor_pool"
+      ],
+      "faction": "deepseam"
     }
   },
   "research": {
@@ -468,6 +507,11 @@
       "name": "The Iron Compact",
       "special": "kickbacks",
       "note": "Kickbacks: selling a building refunds 100% (others get 50%)."
+    },
+    "deepseam": {
+      "name": "The Deep Seam",
+      "special": "core",
+      "note": "The Compact's hardliners, revealed in the prologue: bunkers, drill-tanks, early drones, and a Mega AI already part-built (Mission 1's countdown). Reuses the Compact's buildings in darker colours for v1."
     }
   }
 }
