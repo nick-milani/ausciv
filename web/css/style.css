@@ -1020,3 +1020,8 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .intro-cta .live { margin-right: 10px; padding: 1px 7px; background: #c8102e; color: #fff; font: 700 13px var(--serif); letter-spacing: .12em; }
 .intro-cta b { color: #ff6a5a; }
 @media (prefers-reduced-motion: reduce) { .intro-target i, .intro-target span { animation: none; } }
+
+/* City card links (the nearest capital) */
+.cp-link { padding: 0; border: 0; background: none; color: var(--cyan); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.cp-link:hover { color: #a8f4ff; }
+.panel .cp-facts { grid-template-columns: 9.5em 1fr; } /* every section's facts line up */

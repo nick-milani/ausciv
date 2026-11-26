@@ -539,6 +539,7 @@ async function main() {
   let regions = null;
   const panelCtx = () => ({
     w, nation, states, cities, regions,
+    missions: modes.mode === "campaign", // mission talk only on the campaign map, never in free roam
     onClose: () => clearSelection(),
     onState: (idx) => selectState(idx, { fly: true }),
     onCity: (city) => selectCity(city, { fly: true }),

@@ -49,7 +49,6 @@ export function openStatePanel(idx, ctx) {
       { title: "Ground", html: shareBars(mix) },
       { title: "Towns", html: cityRows },
     ],
-    foot: "Area from the 25 km hex grid; land cover is stylised from published rules.",
     onClose: ctx.onClose,
     wire(panel) {
       panel.querySelectorAll("[data-city]").forEach((b) => {

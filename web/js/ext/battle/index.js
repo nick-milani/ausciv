@@ -444,7 +444,7 @@ export function install(app) {
   /** Search during a battle: a town on this battlefield centres the camera on it; anything else (a town elsewhere, a
    *  state) is out of reach, so say so instead of flying the camera off the map and opening the strategic card. */
   function searchPick(r) {
-    if (!B) return false;
+    if (!B || B.hidden) return false; // free roam before the cold open: the map's own search
     const c = r.city, b = B.terrain.bounds, now = performance.now();
     if (c && c.x >= b.x0 && c.x <= b.x1 && c.y >= b.y0 && c.y <= b.y1) { centreOn(c.x, c.y); say(c.name, now, "", 0); }
     else say(`${r.name || "That place"} is off this battlefield`, now, "warn", 0);
