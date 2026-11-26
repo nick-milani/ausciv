@@ -123,16 +123,29 @@ shallows, 2 beach, 3 tidal flat, 4 red plain, 5 spinifex, 6 creek bed, 7 broken 
 `{"version", "note", "types": {"<type>": {"name", "faction", "kind": "infantry"|"vehicle", "speed" (km per second of
 game time on open ground), "sight" (km), "radius" (km)}}}`. Combat stats arrive in M4; tune here, not in code.
 
+## techtree.json
+
+`{"version", "note", "economy": {start_credits, ore_value, tiers: {raw, refined, manufactured}, truck_capacity,
+harvest_per_second, unload_per_second, refine_per_second, build_radius, low_power_floor}, "buildings": {"<type>":
+{name, category: "buildings"|"defences", cost, time (s), power (MW, + supplies / − draws), size: [w, h] cells, hp,
+prereq: [building types], produces?: "infantry"|"vehicles", free_unit?, compute? (PF per second), buildable?}},
+"units": {"<type>": {category, cost, time, prereq}}, "research": {"<id>": {name, compute (cost), effect: {refine_rate |
+truck_speed: multiplier}}}}`. Balance lives here, not in code.
+
 ## scenarios/<id>.json
 
 ```
 {"version": 1, "id", "name", "map" (a tactical map id), "seed", "players": [{"id", "faction", "name", "human"}],
  "camera": {"cell": [col, row], "scale" (css px per km)},
- "units": [{"type", "owner" (player id), "cell": [col, row] (fractions allowed), "count"?, "dir"?}]}
+ "units": [{"type", "owner" (player id), "cell": [col, row] (fractions allowed), "count"?, "dir"?}],
+ "buildings"?: [{"type", "owner", "cell": [col, row] (top-left)}],
+ "deposits"?: [{"kind": "iron"|"lithium"|"copper"|"rare_earth", "cell": [col, row], "radius" (cells), "richness"}]}
+Players may carry "credits" (else economy.start_credits).
 ```
 
 `#battle=<id>` opens a scenario. The simulation (`web/js/game/sim.js`) is deterministic: a scenario, a seed and a list
-of commands stamped with their tick (`{tick, type: "move"|"stop", ids, x?, y?}`) always replay to the same state.
+of commands stamped with their tick always replay to the same state. Commands: move, stop, harvest, deploy, build,
+cancel, place, rally, export (see the header of `web/js/game/sim.js`).
 
 ## sources.json
 

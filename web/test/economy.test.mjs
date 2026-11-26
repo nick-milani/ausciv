@@ -1,0 +1,213 @@
+// The M3 economy, headless: deploy, prerequisites, placement, the harvest loop, the value tiers, power and a build
+// order replay. The "acceptance" test plays the milestone's acceptance script start to finish.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createSim, TICK_HZ } from "../js/game/sim.js";
+
+const load = (p) => JSON.parse(readFileSync(new URL(`../data/${p}`, import.meta.url), "utf8"));
+const map = load("tactical/pilbara.json");
+const units = load("units.json");
+const techtree = load("techtree.json");
+const scenario = load("scenarios/m3-test.json");
+
+const newSim = (over = {}) => createSim({ map, unitTypes: units, scenario: { ...scenario, ...over }, seed: scenario.seed, techtree });
+const run = (sim, seconds) => { for (let t = 0; t < seconds * TICK_HZ; t++) sim.step(); };
+const mcv = (sim) => sim.entities.find((e) => e.type === "mobile_camp");
+const building = (sim, type) => sim.entities.find((e) => e.kind === "building" && e.type === type);
+
+/** The free spot nearest a building's centre where `item` can go (spiral search over top-left cells). */
+function spot(sim, item, near) {
+  const g = sim.grid;
+  const c0 = Math.floor(near.x - g.ox), r0 = Math.floor(near.y - g.oy);
+  for (let rad = 0; rad < 12; rad++) {
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+        if (sim.canPlace(0, item, c0 + dx, r0 + dy).ok) return [c0 + dx, r0 + dy];
+      }
+    }
+  }
+  throw new Error(`no spot for ${item}`);
+}
+
+/** Build and place a building (waits for it), next to the Site Office. */
+function construct(sim, item) {
+  sim.issue({ type: "build", owner: 0, item });
+  sim.step();
+  const q = sim.players[0].queues[techtree.buildings[item].category];
+  assert.ok(q && q.item === item, `${item} started`);
+  let guard = 0;
+  while (!q.ready && guard++ < 200 * TICK_HZ) sim.step();
+  assert.ok(q.ready, `${item} finished`);
+  const [cx, cy] = spot(sim, item, building(sim, "site_office"));
+  sim.issue({ type: "place", owner: 0, item, cx, cy });
+  sim.step();
+  assert.ok(building(sim, item), `${item} placed`);
+  return building(sim, item);
+}
+
+function deploy(sim) {
+  sim.issue({ type: "deploy", id: mcv(sim).id });
+  sim.step();
+  assert.ok(building(sim, "site_office"), "site office deployed");
+}
+
+test("the mobile camp deploys into a Site Office, which blocks its cells", () => {
+  const sim = newSim();
+  const m = mcv(sim);
+  deploy(sim);
+  assert.equal(mcv(sim), undefined);
+  const so = building(sim, "site_office");
+  assert.ok(Math.hypot(so.x - m.x, so.y - m.y) < 1.5);
+  for (const c of so.cells) assert.equal(sim.grid.passable(c), false);
+});
+
+test("prerequisites lock the tree until their buildings stand", () => {
+  const sim = newSim();
+  const status = (item) => sim.options(0).find((o) => o.item === item).status;
+  assert.equal(status("solar_farm"), "locked");
+  deploy(sim);
+  assert.equal(status("solar_farm"), "available");
+  assert.equal(status("ore_processor"), "locked");
+  sim.issue({ type: "build", owner: 0, item: "ore_processor" });
+  run(sim, 1);
+  assert.equal(sim.players[0].queues.buildings, null, "a locked item does not start");
+  construct(sim, "solar_farm");
+  assert.equal(status("ore_processor"), "available");
+});
+
+test("placement: not on water or rock, not off the base, not on units", () => {
+  const sim = newSim();
+  deploy(sim);
+  const so = building(sim, "site_office");
+  const g = sim.grid;
+  let water = -1;
+  for (let c = 0; c < g.size; c++) if (g.ground[c] === 0) { water = c; break; }
+  assert.equal(sim.canPlace(0, "solar_farm", water % g.W, Math.floor(water / g.W)).reason, "Can't build on water or rock");
+  assert.equal(sim.canPlace(0, "solar_farm", so.cx + 30, so.cy).reason, "Too far from your base");
+  assert.equal(sim.canPlace(0, "solar_farm", so.cx, so.cy).reason, "Blocked by a building");
+});
+
+test("cancel refunds the queue", () => {
+  const sim = newSim();
+  deploy(sim);
+  const before = sim.players[0].credits;
+  sim.issue({ type: "build", owner: 0, item: "solar_farm" });
+  run(sim, 2);
+  assert.equal(sim.players[0].credits, before - 300);
+  sim.issue({ type: "cancel", owner: 0, category: "buildings" });
+  sim.step();
+  assert.equal(sim.players[0].credits, before);
+  assert.equal(sim.players[0].queues.buildings, null);
+});
+
+test("acceptance: camp → Site Office → Solar Farm → Ore Processor; the haul crawler harvests and credits rise", () => {
+  const sim = newSim();
+  deploy(sim);
+  construct(sim, "solar_farm");
+  construct(sim, "ore_processor");
+  const truck = sim.entities.find((e) => e.type === "haul_crawler");
+  assert.ok(truck, "the processor came with a haul crawler");
+  const oreBefore = sim.ore.amount.reduce((a, v) => a + v, 0);
+  const credits0 = sim.players[0].credits;
+  const states = new Set();
+  for (let t = 0; t < 150 * TICK_HZ; t++) { sim.step(); states.add(truck.job.state); }
+  assert.ok(sim.ore.amount.reduce((a, v) => a + v, 0) < oreBefore - 300, "ore was mined");
+  for (const s of ["seek", "goto", "mine", "return", "docking", "unload"]) assert.ok(states.has(s), `truck went through ${s}`);
+  assert.ok(sim.players[0].credits > credits0 + 300, `credits rose (${credits0.toFixed(0)} → ${sim.players[0].credits.toFixed(0)})`);
+});
+
+test("value tiers: export pays 1x now, the processor 3x, a Battery Fab 10x", () => {
+  const sim = newSim({ players: [{ ...scenario.players[0], credits: 20000 }, scenario.players[1]] });
+  deploy(sim);
+  construct(sim, "solar_farm");
+  construct(sim, "solar_farm");
+  const P = sim.players[0];
+  const value = (stock) => {
+    P.stock = stock;
+    const c0 = P.credits;
+    run(sim, 30);
+    return (P.credits - c0) / stock;
+  };
+  construct(sim, "ore_processor");
+  sim.issue({ type: "stop", ids: [sim.entities.find((e) => e.type === "haul_crawler").id] }); // only our stock refines
+  run(sim, 1);
+  assert.ok(Math.abs(value(500) - 3) < 1e-6, "refined: 3x");
+  construct(sim, "solar_farm");
+  construct(sim, "rd_lab");
+  construct(sim, "solar_farm");
+  construct(sim, "battery_fab");
+  assert.ok(Math.abs(value(500) - 10) < 1e-6, "manufactured: 10x");
+  // Export: a crawler unloading pays 1x at once.
+  sim.issue({ type: "export", owner: 0, on: true });
+  sim.step();
+  const truck = sim.entities.find((e) => e.type === "haul_crawler");
+  truck.job.load = 200;
+  truck.job.state = "unload";
+  const c0 = P.credits, s0 = P.stock;
+  run(sim, 3);
+  assert.ok(Math.abs(P.credits - c0 - 200) < 1e-6, "export: 200 ore paid 200 credits at once");
+  assert.equal(P.stock, s0, "nothing went to the processors");
+});
+
+test("power: a shortage slows building and switches turrets off", () => {
+  const sim = newSim({ players: [{ ...scenario.players[0], credits: 20000 }, scenario.players[1]] });
+  deploy(sim);
+  construct(sim, "solar_farm");
+  construct(sim, "workers_camp");
+  construct(sim, "turret");
+  const P = sim.players[0];
+  assert.equal(P.power.ratio, 1);
+  assert.equal(building(sim, "turret").powered, true);
+  const timeToBuild = (item) => {
+    sim.issue({ type: "build", owner: 0, item });
+    sim.step();
+    let t = 0;
+    while (!P.queues[techtree.buildings[item].category]?.ready) { sim.step(); t++; }
+    sim.issue({ type: "cancel", owner: 0, category: techtree.buildings[item].category });
+    sim.step();
+    return t;
+  };
+  const full = timeToBuild("solar_farm");
+  // Site Office 15 + one farm 100 = 115 MW; camp 20 + turret 15 + processor 40 + R&D 40 + machine shop 30 = 145 MW.
+  construct(sim, "ore_processor");
+  construct(sim, "rd_lab");
+  construct(sim, "machine_shop");
+  sim.step();
+  assert.ok(P.power.ratio < 1, `short of power (${P.power.supply}/${P.power.demand})`);
+  assert.equal(building(sim, "turret").powered, false);
+  const slow = timeToBuild("solar_farm");
+  assert.ok(slow > full * 1.2, `slower on low power (${full} → ${slow} ticks)`);
+});
+
+test("research spends Compute from a data centre", () => {
+  const sim = newSim({ players: [{ ...scenario.players[0], credits: 20000 }, scenario.players[1]] });
+  deploy(sim);
+  for (let k = 0; k < 3; k++) construct(sim, "solar_farm");
+  construct(sim, "ore_processor");
+  construct(sim, "rd_lab");
+  construct(sim, "data_centre");
+  const P = sim.players[0];
+  run(sim, 40);
+  assert.ok(P.compute > 60, `compute accrued (${P.compute.toFixed(1)})`);
+  const before = P.compute;
+  sim.issue({ type: "build", owner: 0, item: "smelter_tuning" });
+  run(sim, 20);
+  assert.ok(P.researched.includes("smelter_tuning"));
+  assert.ok(P.compute < before, "compute was spent");
+});
+
+test("replay: the same build order reproduces the same state", () => {
+  const play = () => {
+    const sim = newSim();
+    deploy(sim);
+    construct(sim, "solar_farm");
+    construct(sim, "ore_processor");
+    run(sim, 60);
+    return { hash: sim.hash(), credits: sim.players[0].credits };
+  };
+  const a = play(), b = play();
+  assert.equal(a.hash, b.hash);
+  assert.equal(a.credits, b.credits);
+});

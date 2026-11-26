@@ -14,7 +14,13 @@ five mission regions in `web/data/regions.json`.
 **M2 (the RTS core):** press **Battle** (or open `#battle=m2-test`) for the Pilbara test battle on a 1 km battle map
 built from full-resolution ETOPO1: drag-select units, right-click to move them (they path around water and rock),
 right-drag to scroll, `Ctrl`+`1`–`9` for control groups, `E` / `R` / `G` for Army, Defend base and Stop. The
-simulation is deterministic (`web/js/game/`), tested headless in Node. See [docs/DEV_PLAN.md](docs/DEV_PLAN.md) for the milestones and
+simulation is deterministic (`web/js/game/`), tested headless in Node.
+
+**M3 (economy and base building):** **Battle** now opens `#battle=m3-test`. Deploy the mobile camp into a Site Office,
+build from the sidebar (Solar Farm, Ore Processor, Workers' Camp, Machine Shop, R&D Lab, Battery Fab, Data Centre,
+turrets), place with the ghost, and watch the haul crawler harvest. Ore exported raw pays 1x at once; refined it pays
+3x over time; with a Battery Fab, 10x. Low power slows everything and switches turrets off. Data centres make Compute
+for research. Balance lives in `web/data/techtree.json`. See [docs/DEV_PLAN.md](docs/DEV_PLAN.md) for the milestones and
 [docs/SPEC.md](docs/SPEC.md) for the game. Both are local copies; the online docs are the source of truth.
 
 ## Run it

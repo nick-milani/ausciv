@@ -148,6 +148,18 @@ export function install(app) {
       sync();
     },
     palette: PALETTE,
+    /** Snap a canvas to the palette in place (sprites drawn outside the cached map: buildings, icons). */
+    quantizeCanvas(cv) {
+      if (!st.on) return cv;
+      lut ??= buildLut(PALETTE);
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      const img = g.getImageData(0, 0, cv.width, cv.height);
+      const alpha = Uint8ClampedArray.from(img.data.filter((_, k) => k % 4 === 3));
+      quantize(img, lut);
+      for (let k = 0; k < alpha.length; k++) img.data[k * 4 + 3] = alpha[k]; // keep transparency
+      g.putImageData(img, 0, 0);
+      return cv;
+    },
   };
   sync();
 }

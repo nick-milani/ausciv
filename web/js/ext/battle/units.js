@@ -74,7 +74,7 @@ function drawSoldier(ctx, e, r, F, px, t) {
 }
 
 function drawVehicle(ctx, e, r, F, px) {
-  const L = e.type === "war_rig" || e.type === "haul_crawler" || e.type === "armoured_truck" ? 1.25 : 1.0;
+  const L = e.type === "mobile_camp" ? 1.45 : e.type === "war_rig" || e.type === "haul_crawler" || e.type === "armoured_truck" ? 1.25 : 1.0;
   ctx.rotate(e.dir);
   ctx.lineWidth = px;
   ctx.strokeStyle = "rgba(8,4,2,.95)";
@@ -119,6 +119,30 @@ function drawVehicle(ctx, e, r, F, px) {
     ctx.fillStyle = e.type === "armoured_truck" ? F.trim : F.metal; // the Compact's gold-trimmed ore bin
     ctx.fillRect(-r * L * 0.85, -r * 0.4, r * L * 1.05, r * 0.8);
     ctx.strokeRect(-r * L * 0.85, -r * 0.4, r * L * 1.05, r * 0.8);
+    // The load shows as a heap of ore in the bin, glowing with the kind it carries.
+    const load = e.job ? e.job.load / (e.capacity || 200) : 0;
+    if (load > 0.02) {
+      ctx.fillStyle = "#ff7a3a";
+      ctx.beginPath();
+      ctx.ellipse(-r * L * 0.32, 0, r * L * 0.45 * Math.sqrt(load), r * 0.32 * Math.sqrt(load), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (e.type === "mobile_camp") {
+    // The mobile camp: a long flatbed with the Site Office's folded dome and its mast.
+    ctx.fillStyle = "#c8c4bc";
+    ctx.beginPath();
+    ctx.arc(-r * L * 0.3, 0, r * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(20,10,6,.5)";
+    ctx.beginPath();
+    ctx.moveTo(-r * L * 0.3 - r * 0.5, 0);
+    ctx.lineTo(-r * L * 0.3 + r * 0.5, 0);
+    ctx.moveTo(-r * L * 0.3, -r * 0.5);
+    ctx.lineTo(-r * L * 0.3, r * 0.5);
+    ctx.stroke();
+    ctx.fillStyle = F.trim;
+    ctx.fillRect(r * L * 0.1, -r * 0.08, r * 0.5, r * 0.16);
   }
 }
 

@@ -637,3 +637,49 @@ body.retro .holo-scan { background: repeating-linear-gradient(180deg, rgba(0,0,0
 .battle-exit { margin-left: 8px; }
 body.in-battle #minimap-wrap, body.in-battle #btn-minimap, body.in-battle #lens-area { display: none; }
 body.in-battle #map { cursor: default; }
+
+/* ========== Battle sidebar (ext/battle/sidebar.js): bevelled metal, radar, credits, build icons ========== */
+.battle-sidebar {
+  position: fixed; top: var(--topbar-h); right: 0; bottom: 0; width: 264px; z-index: 13; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px;
+  background: linear-gradient(90deg, #2c2c34 0, #4a4a54 6px, #3a3a42 7px, #2a2a30 100%);
+  border-left: 2px solid; border-color: #706e78; box-shadow: inset 2px 0 0 #9a98a0, -3px 0 0 #141418;
+  font-family: var(--sans); color: #dcf4fa;
+}
+.battle-sidebar .sb-radar { border: 2px solid; border-color: #141418 #9a98a0 #9a98a0 #141418; background: #000; line-height: 0; }
+.battle-sidebar .sb-radar canvas { width: 100%; height: auto; image-rendering: pixelated; cursor: crosshair; }
+.sb-meters { display: grid; gap: 5px; }
+.sb-credits { background: #000; border: 2px solid; border-color: #141418 #706e78 #706e78 #141418; padding: 3px 8px; text-align: right;
+  font: 700 20px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #ffc24a; text-shadow: 0 0 6px rgba(255,180,60,.6); }
+.sb-credits::before { content: "$"; float: left; color: #a87a20; }
+.sb-power { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #c6c4c8; }
+.sb-bar { flex: 1; height: 10px; background: #141418; border: 1px solid #706e78; }
+.sb-bar i { display: block; height: 100%; background: #5dff7a; }
+.sb-bar i.low { background: #ffc24a; }
+.sb-bar i.out { background: #ff4a3a; }
+.sb-compute { font-size: 12px; color: #4ee4ff; }
+.sb-export { font: 700 11px var(--sans); text-transform: uppercase; letter-spacing: .04em; padding: 5px; cursor: pointer;
+  background: #4a4a54; color: #ece8e2; border: 2px solid; border-color: #9a98a0 #141418 #141418 #9a98a0; }
+.sb-export.on { background: #a83a22; color: #fff; border-color: #141418 #e2784c #e2784c #141418; }
+.sb-tabs { display: flex; gap: 2px; }
+.sb-tabs button { flex: 1; font: 700 10px var(--sans); text-transform: uppercase; padding: 5px 0; cursor: pointer; color: #c6c4c8;
+  background: #3a3a42; border: 2px solid; border-color: #706e78 #141418 #141418 #706e78; }
+.sb-tabs button[aria-selected="true"] { background: #0e7ea4; color: #fff; border-color: #141418 #4ee4ff #4ee4ff #141418; }
+.sb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.sb-cameo { position: relative; display: flex; flex-direction: column; padding: 0; cursor: pointer; background: #000; color: #ece8e2;
+  border: 2px solid; border-color: #9a98a0 #141418 #141418 #9a98a0; font: 600 10px var(--sans); text-align: left; overflow: hidden; }
+.sb-cameo img { width: 100%; aspect-ratio: 4 / 3; display: block; image-rendering: pixelated; }
+.sb-cameo .sb-name { padding: 2px 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.sb-cameo .sb-cost { padding: 0 4px 3px; color: #ffc24a; font-family: ui-monospace, Menlo, monospace; }
+.sb-cameo.locked, .sb-cameo.busy, .sb-cameo.poor, .sb-cameo.done { cursor: default; }
+.sb-cameo.locked img, .sb-cameo.busy img, .sb-cameo.done img { filter: grayscale(1) brightness(.45); }
+.sb-cameo.poor img { filter: brightness(.6) sepia(.6) hue-rotate(-30deg); }
+.sb-cameo:hover:not(.locked):not(.busy):not(.poor) { border-color: #4ee4ff #0e7ea4 #0e7ea4 #4ee4ff; }
+.sb-clock { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 4 / 3; background: conic-gradient(transparent var(--p), rgba(0,0,0,.6) var(--p)); }
+.sb-pct { position: absolute; top: 4px; right: 5px; font: 700 12px ui-monospace, Menlo, monospace; color: #fff; text-shadow: 1px 1px 0 #000; }
+.sb-ready { position: absolute; top: 30%; left: 0; right: 0; text-align: center; font: 700 14px var(--serif); color: #7dff9a;
+  text-shadow: 2px 2px 0 #000; animation: holo-blink .8s steps(2, end) infinite; }
+.sb-empty { grid-column: 1 / -1; color: #9a98a0; font-size: 12px; margin: 6px; }
+.sb-info { font-size: 12px; color: #c6c4c8; min-height: 2.6em; }
+.sb-info .warn { color: #ff6a4a; }
+body.in-battle .battle-hud { left: calc((100% - 264px) / 2); }

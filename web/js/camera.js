@@ -25,6 +25,8 @@ export class Camera {
     // view stays inside them; limits {min, max} replace minScale / maxScale.
     this.bounds = null;
     this.limits = null;
+    this.insets = null; // {right: css px}
+
   }
 
   resize(w, h) {
@@ -151,8 +153,10 @@ export class Camera {
     const b = this.bounds;
     if (b) {
       if (this.limits) this.scale = this.clampScale(this.scale);
-      const hw = this.w / 2 / this.scale, hh = this.h / 2 / this.scale;
-      this.x = b.x1 - b.x0 <= 2 * hw ? (b.x0 + b.x1) / 2 : Math.min(b.x1 - hw, Math.max(b.x0 + hw, this.x));
+      // insets.right: css px covered by a panel on the right (a battle sidebar); the map edge can scroll out from under it.
+      const ir = this.insets?.right || 0;
+      const hw = this.w / 2 / this.scale, hh = this.h / 2 / this.scale, hr = (this.w / 2 - ir) / this.scale;
+      this.x = b.x1 - b.x0 <= hw + hr ? (b.x0 + b.x1) / 2 + (hw - hr) / 2 : Math.min(b.x1 - hr, Math.max(b.x0 + hw, this.x));
       this.y = b.y1 - b.y0 <= 2 * hh ? (b.y0 + b.y1) / 2 : Math.min(b.y1 - hh, Math.max(b.y0 + hh, this.y));
       return;
     }

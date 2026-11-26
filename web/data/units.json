@@ -1,13 +1,70 @@
 {
   "version": 1,
-  "note": "M2 movement stats only (speed in km/s of game time on open ground, sight and radius in km). Combat stats, costs and counters arrive in M4. Tune balance here, not in code.",
+  "note": "Movement stats (speed in km per second of game time on open ground, sight and radius in km). Costs and build times are in techtree.json; combat stats arrive in M4.",
   "types": {
-    "security_crew":   {"name": "Security crew",     "faction": "collective", "kind": "infantry", "speed": 0.9, "sight": 5, "radius": 0.18},
-    "heavy_infantry":  {"name": "Leather heavy infantry", "faction": "collective", "kind": "infantry", "speed": 0.75, "sight": 5, "radius": 0.2},
-    "war_rig":         {"name": "Art-car war rig",   "faction": "collective", "kind": "vehicle",  "speed": 1.5, "sight": 6, "radius": 0.42},
-    "ute":             {"name": "Ute",               "faction": "collective", "kind": "vehicle",  "speed": 2.6, "sight": 7, "radius": 0.32},
-    "haul_crawler":    {"name": "Haul crawler",      "faction": "collective", "kind": "vehicle",  "speed": 1.0, "sight": 4, "radius": 0.45},
-    "private_security":{"name": "Private security",  "faction": "compact",    "kind": "infantry", "speed": 0.95, "sight": 5, "radius": 0.18},
-    "armoured_truck":  {"name": "Armoured haul truck","faction": "compact",   "kind": "vehicle",  "speed": 1.3, "sight": 5, "radius": 0.45}
+    "security_crew": {
+      "name": "Security crew",
+      "faction": "collective",
+      "kind": "infantry",
+      "speed": 0.9,
+      "sight": 5,
+      "radius": 0.18
+    },
+    "heavy_infantry": {
+      "name": "Leather heavy infantry",
+      "faction": "collective",
+      "kind": "infantry",
+      "speed": 0.75,
+      "sight": 5,
+      "radius": 0.2
+    },
+    "war_rig": {
+      "name": "Art-car war rig",
+      "faction": "collective",
+      "kind": "vehicle",
+      "speed": 1.5,
+      "sight": 6,
+      "radius": 0.42
+    },
+    "ute": {
+      "name": "Ute",
+      "faction": "collective",
+      "kind": "vehicle",
+      "speed": 2.6,
+      "sight": 7,
+      "radius": 0.32
+    },
+    "haul_crawler": {
+      "name": "Haul crawler",
+      "faction": "collective",
+      "kind": "vehicle",
+      "speed": 1.0,
+      "sight": 4,
+      "radius": 0.45
+    },
+    "private_security": {
+      "name": "Private security",
+      "faction": "compact",
+      "kind": "infantry",
+      "speed": 0.95,
+      "sight": 5,
+      "radius": 0.18
+    },
+    "armoured_truck": {
+      "name": "Armoured haul truck",
+      "faction": "compact",
+      "kind": "vehicle",
+      "speed": 1.3,
+      "sight": 5,
+      "radius": 0.45
+    },
+    "mobile_camp": {
+      "name": "Mobile camp",
+      "faction": "collective",
+      "kind": "vehicle",
+      "speed": 0.9,
+      "sight": 6,
+      "radius": 0.48
+    }
   }
 }

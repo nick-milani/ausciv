@@ -1,26 +1,32 @@
-// Battle mode: a mission's 1 km battle map on the same canvas and camera, with the RTS on top (M2: movement).
+// Battle mode: a mission's 1 km battle map on the same canvas and camera, with the RTS on top.
 //
-//   #battle=<scenario id> opens it (and the "Battle" top-bar button opens the test scenario). Esc clears the
-//   selection; the HUD's Exit button returns to the strategic map.
+//   #battle=<scenario id> opens it; the "Battle" top-bar button opens the base-building test (m3-test). The HUD's
+//   Exit button returns to the strategic map.
 //
 // Controls (spec "Combat: C&C excitement, simple controls"):
-//   left click a unit = select (Shift adds or removes) · left drag = box select · left click ground = deselect
-//   right click = the smart command (move here; on an enemy, move to it: combat arrives in M4)
-//   right or middle drag, arrow keys / WASD, or the minimap = scroll · wheel = zoom
-//   Ctrl+1–9 = set a control group, 1–9 = select it (press twice to centre on it)
-//   E or "Army" = every combat unit · R or "Defend base" = all back to the base · G or "Stop"
+//   left click a unit or building = select (Shift adds or removes) · left drag = box select (units)
+//   right click = the smart command: move here; with haul crawlers over ore, harvest it; with a building selected,
+//     set its rally point; on an enemy, go to it (combat arrives in M4)
+//   right or middle drag, arrow keys / WASD, or the radar = scroll · wheel = zoom
+//   Ctrl+1–9 = set a control group, 1–9 = select it (twice: centre) · E Army · R Defend base · G Stop
+//   Sidebar: click an icon to build, click READY to place (left click on the map; right click or Esc cancels the
+//     placement), right-click an icon to cancel and refund. Deploy: the mobile camp's button (or double-click it).
 //   Touch: tap a unit to select, tap the ground to send the selection there, drag to scroll.
 //
 // The simulation (web/js/game/sim.js) runs at 20 ticks a second in a fixed-step loop; units are drawn every frame,
-// interpolated between ticks. Terrain is a static layer (cached map), so it passes through the 90s palette.
+// interpolated between ticks. Terrain is a static layer (cached map), so it passes through the 90s palette; building
+// sprites and icons are snapped to the palette when they are painted.
 import { createSim, DT } from "../../game/sim.js";
 import { boxSelect, pickUnit, mergeSelection, createGroups } from "../../game/select.js";
+import { setHud } from "../../ui/topbar.js";
 import { createTerrain } from "./terrain.js";
 import { createFog } from "./fog.js";
 import { drawUnit, drawSelection } from "./units.js";
+import { drawBuilding, drawOre, drawGhost } from "./buildings.js";
+import { createSidebar, SIDEBAR_W } from "./sidebar.js";
 
 const MAX_SCALE = 56; // css px per km at full zoom: a 1 km cell is big enough to see and click
-const DEFAULT_SCENARIO = "m2-test";
+const DEFAULT_SCENARIO = "m3-test";
 
 async function getJSON(path) {
   const r = await fetch(path);
@@ -30,6 +36,7 @@ async function getJSON(path) {
 
 export function install(app) {
   let B = null; // the running battle, or null
+  const quantize = (cv) => app.retro?.quantizeCanvas?.(cv) ?? cv;
 
   // --- HUD -----------------------------------------------------------------------------------------------------------
   const hud = document.createElement("div");
@@ -40,6 +47,8 @@ export function install(app) {
     <button class="btn" data-act="army" title="Select every combat unit (E)">Army</button>
     <button class="btn" data-act="home" title="Send the selection, or the army, back to the base (R)">Defend base</button>
     <button class="btn" data-act="stop" title="Stop the selection (G)">Stop</button>
+    <button class="btn" data-act="deploy" title="Unpack the mobile camp into a Site Office here" hidden>Deploy</button>
+    <button class="btn" data-act="harvest" title="Send the selected haul crawlers back to harvesting" hidden>Harvest</button>
     <span class="battle-sel" aria-live="polite"></span>
     <button class="btn battle-exit" data-act="exit" title="Back to the strategic map">Exit battle</button>`;
   document.body.append(hud);
@@ -48,13 +57,23 @@ export function install(app) {
     if (act === "army") army();
     else if (act === "home") defendBase();
     else if (act === "stop") stop();
+    else if (act === "deploy") deploy();
+    else if (act === "harvest") harvestSelected();
     else if (act === "exit") app.setMode(null);
   });
 
+  const selEntities = () => B.sim.entities.filter((e) => B.selected.includes(e.id));
   const showSel = () => {
     if (!B) return;
-    const n = B.selected.length;
-    hud.querySelector(".battle-sel").textContent = n ? `${n} selected` : "";
+    const sel = selEntities();
+    const n = sel.length;
+    hud.querySelector(".battle-sel").textContent = n === 1 ? (B.sim.types[sel[0].type]?.name || B.sim.tech.buildings[sel[0].type]?.name || sel[0].type)
+      : n ? `${n} selected` : "";
+    hud.querySelector('[data-act="deploy"]').hidden = !sel.some((e) => e.type === "mobile_camp");
+    hud.querySelector('[data-act="harvest"]').hidden = !sel.some((e) => e.job);
+    const b = sel.length === 1 && sel[0].kind === "building" ? sel[0] : null;
+    sidebar.info(b ? `<b>${B.sim.tech.buildings[b.type].name}</b>${b.powered ? "" : ' <span class="warn">· no power</span>'}<br>
+      <span class="muted">${B.sim.tech.buildings[b.type].note || ""}${B.sim.tech.buildings[b.type].produces ? " Right-click the map to set its rally point." : ""}</span>` : "");
   };
 
   // --- commands ----------------------------------------------------------------------------------------------------
@@ -66,24 +85,76 @@ export function install(app) {
     app.requestDraw();
   }
   function command(x, y) {
-    if (!B.selected.length) return;
-    // Smart command: on a visible enemy, go to it (attack arrives in M4); anywhere else, move there.
+    const sel = selEntities();
+    if (!sel.length) return;
+    const g = B.sim.grid;
+    // A selected building: right-click sets its rally point.
+    if (sel.length === 1 && sel[0].kind === "building") {
+      B.sim.issue({ type: "rally", id: sel[0].id, x, y });
+      B.marker = { x, y, t0: performance.now() };
+      return;
+    }
+    const units = sel.filter((e) => e.kind !== "building");
     const f = B.sim.fog[B.me];
-    const hit = pickUnit(B.sim.entities.filter((e) => e.owner !== B.me && f.visible[B.sim.grid.cellAt(e.x, e.y)]), x, y, 0.5);
-    const tx = hit ? hit.x : x, ty = hit ? hit.y : y;
-    B.sim.issue({ type: "move", ids: B.selected, x: tx, y: ty });
-    B.marker = { x: tx, y: ty, t0: performance.now(), enemy: !!hit };
+    const enemy = pickUnit(B.sim.entities.filter((e) => e.owner !== B.me && f.visible[g.cellAt(e.x, e.y)]), x, y, 0.5);
+    const cell = g.cellAt(x, y);
+    const crawlers = units.filter((e) => e.job);
+    if (!enemy && crawlers.length && cell >= 0 && B.sim.ore.amount[cell] > 0) {
+      B.sim.issue({ type: "harvest", ids: crawlers.map((e) => e.id), x, y });
+      const rest = units.filter((e) => !e.job);
+      if (rest.length) B.sim.issue({ type: "move", ids: rest.map((e) => e.id), x, y });
+      B.marker = { x, y, t0: performance.now(), ore: true };
+      return;
+    }
+    const tx = enemy ? enemy.x : x, ty = enemy ? enemy.y : y;
+    B.sim.issue({ type: "move", ids: units.map((e) => e.id), x: tx, y: ty });
+    B.marker = { x: tx, y: ty, t0: performance.now(), enemy: !!enemy };
   }
   function army() {
-    select(mine().filter((e) => e.type !== "haul_crawler").map((e) => e.id));
+    select(mine().filter((e) => e.kind !== "building" && !e.job && e.type !== "mobile_camp").map((e) => e.id));
   }
   function defendBase() {
-    const ids = B.selected.length ? B.selected : mine().map((e) => e.id);
-    B.sim.issue({ type: "move", ids, x: B.base[0], y: B.base[1] });
-    B.marker = { x: B.base[0], y: B.base[1], t0: performance.now() };
+    const ids = B.selected.length ? B.selected : mine().filter((e) => e.kind !== "building" && !e.job).map((e) => e.id);
+    const so = B.sim.entities.find((e) => e.owner === B.me && e.type === "site_office");
+    const [x, y] = so ? B.sim.exitPoint(so) : B.base;
+    B.sim.issue({ type: "move", ids, x, y });
+    B.marker = { x, y, t0: performance.now() };
   }
   function stop() {
     if (B.selected.length) B.sim.issue({ type: "stop", ids: B.selected });
+  }
+  function deploy() {
+    for (const e of selEntities()) if (e.type === "mobile_camp") B.sim.issue({ type: "deploy", id: e.id });
+    setTimeout(() => { if (B) { select(B.selected); app.cam.stop(); } }, 120);
+  }
+  function harvestSelected() {
+    const ids = selEntities().filter((e) => e.job).map((e) => e.id);
+    if (ids.length) B.sim.issue({ type: "harvest", ids });
+  }
+
+  // --- sidebar -------------------------------------------------------------------------------------------------------
+  const sidebar = createSidebar(app, {
+    onBuild: (item) => B && B.sim.issue({ type: "build", owner: B.me, item }),
+    onCancel: (category) => { if (!B) return; B.sim.issue({ type: "cancel", owner: B.me, category }); if (B.placing && category === B.sim.tech.buildings[B.placing]?.category) B.placing = null; },
+    onPlace: (item) => { if (B) { B.placing = item; app.ui.toast(`Place the ${B.sim.tech.buildings[item].name}: left click · right click cancels`); } },
+    onExport: () => B && B.sim.issue({ type: "export", owner: B.me, on: !B.sim.players[B.me].exportRaw }),
+    onRadar: (fx, fy) => {
+      if (!B) return;
+      const [x, y] = sidebar.radarToWorld(B, fx, fy);
+      app.cam.stop();
+      app.cam.x = x + SIDEBAR_W / 2 / app.cam.scale;
+      app.cam.y = y;
+      app.cam.clamp();
+      app.moved();
+      app.requestDraw();
+    },
+  });
+
+  /** Top-left cell for a building of `item` centred under the pointer. */
+  function placeCell(item, x, y) {
+    const [w, h] = B.sim.tech.buildings[item].size;
+    const g = B.sim.grid;
+    return [Math.round(x - g.ox - w / 2), Math.round(y - g.oy - h / 2)];
   }
 
   // --- input -------------------------------------------------------------------------------------------------------
@@ -99,10 +170,11 @@ export function install(app) {
       return true;
     }
     if (type === "pointermove") {
+      B.mouse = world(e);
       const p = B.ptr;
       if (!p || p.id !== e.pointerId) {
-        // Hover: a move cursor over open ground while units are selected.
-        canvas.style.cursor = B.selected.length ? "crosshair" : "default";
+        canvas.style.cursor = B.placing ? "copy" : B.selected.length ? "crosshair" : "default";
+        if (B.placing) app.requestDraw();
         return true;
       }
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
@@ -114,7 +186,7 @@ export function install(app) {
         app.cam.panBy(dx, dy);
         app.moved();
         app.requestDraw();
-      } else if (p.button === 0 && p.moved > 5) {
+      } else if (p.button === 0 && p.moved > 5 && !B.placing) {
         B.box = { x0: p.x0, y0: p.y0, x1: p.x, y1: p.y };
         app.requestDraw();
       }
@@ -125,15 +197,31 @@ export function install(app) {
       B.ptr = null;
       if (!p || type === "pointercancel") { B.box = null; return true; }
       const [x, y] = world(e);
+      if (B.placing) {
+        if (p.button === 2 && p.moved <= 4) { B.placing = null; app.requestDraw(); return true; }
+        if (p.button === 0 && p.moved <= 6) {
+          const [cx, cy] = placeCell(B.placing, x, y);
+          const ok = B.sim.canPlace(B.me, B.placing, cx, cy);
+          if (ok.ok) { B.sim.issue({ type: "place", owner: B.me, item: B.placing, cx, cy }); B.placing = null; }
+          else app.ui.toast(ok.reason);
+        }
+        app.requestDraw();
+        return true;
+      }
       if (p.button === 0 && B.box) {
         const [ax, ay] = app.cam.toWorld(B.box.x0, B.box.y0);
         select(mergeSelection(B.selected, boxSelect(B.sim.entities, B.me, ax, ay, x, y), e.shiftKey));
         B.box = null;
       } else if (p.moved <= 4) {
-        const own = pickUnit(mine(), x, y, 0.35 + 6 / app.cam.scale);
+        const own = pickUnit(mine().filter((u) => u.kind !== "building"), x, y, 0.35 + 6 / app.cam.scale)
+          || mine().find((b) => b.kind === "building" && x >= B.sim.grid.ox + b.cx && x < B.sim.grid.ox + b.cx + b.w && y >= B.sim.grid.oy + b.cy && y < B.sim.grid.oy + b.cy + b.h);
+        const now = performance.now();
         if (p.button === 2 && !p.touch) command(x, y);
-        else if (own) select(mergeSelection(B.selected, [own.id], e.shiftKey));
-        else if (p.touch && B.selected.length) command(x, y);
+        else if (own) {
+          if (own.type === "mobile_camp" && B.lastClick?.id === own.id && now - B.lastClick.t < 350) { select([own.id]); deploy(); }
+          else select(mergeSelection(B.selected, [own.id], e.shiftKey));
+          B.lastClick = { id: own.id, t: now };
+        } else if (p.touch && B.selected.length) command(x, y);
         else if (!e.shiftKey) select([]);
       }
       app.requestDraw();
@@ -152,7 +240,7 @@ export function install(app) {
       const n = +k;
       if (e.ctrlKey || e.metaKey) {
         B.groups.set(n, B.selected);
-        app.ui.toast(`Group ${n}: ${B.selected.length} units`);
+        app.ui.toast(`Group ${n}: ${B.selected.length} selected`);
       } else {
         const ids = B.groups.get(n, alive());
         const now = performance.now();
@@ -179,8 +267,8 @@ export function install(app) {
       B.terrain.draw(ctx, vp, o.s);
     },
   };
-  const unitsOverlay = {
-    id: "battle-units",
+  const worldOverlay = {
+    id: "battle-world",
     z: 40,
     draw(ctx, cam) {
       if (!B) return;
@@ -188,28 +276,56 @@ export function install(app) {
       const now = performance.now();
       const a = Math.min(1, B.acc / DT);
       const f = B.sim.fog[B.me];
-      const ents = [...B.sim.entities].sort((p, q) => p.y - q.y);
-      const sel = new Set(B.selected);
-      // Command marker: a shrinking ring where the order went (red on an enemy).
+      const g = B.sim.grid;
+      drawOre(ctx, B.sim, cam.view(), f.explored, now / 1000);
+      // Command marker: a shrinking ring where the order went (red on an enemy, amber on ore).
       if (B.marker) {
         const age = (now - B.marker.t0) / 600;
         if (age < 1) {
-          ctx.strokeStyle = B.marker.enemy ? "rgba(255,60,40,.95)" : "rgba(80,255,120,.95)";
+          ctx.strokeStyle = B.marker.enemy ? "rgba(255,60,40,.95)" : B.marker.ore ? "rgba(255,190,60,.95)" : "rgba(80,255,120,.95)";
           ctx.lineWidth = px * 2;
           ctx.beginPath();
           ctx.arc(B.marker.x, B.marker.y, px * (14 - age * 10), 0, Math.PI * 2);
           ctx.stroke();
         } else B.marker = null;
       }
+      // Buildings and units back to front, so a unit behind a building is hidden by it.
+      const sel = new Set(B.selected);
+      const ents = [...B.sim.entities].sort((p, q) => (p.kind === "building" ? p.y + p.h / 2 : p.y) - (q.kind === "building" ? q.y + q.h / 2 : q.y));
       for (const e of ents) {
-        if (e.owner !== B.me && !f.visible[B.sim.grid.cellAt(e.x, e.y)]) continue;
-        const x = e.px + (e.x - e.px) * a, y = e.py + (e.y - e.py) * a;
-        drawUnit(ctx, e, x, y, B.factionOf[e.owner], px, now / 1000);
+        if (e.owner !== B.me && !f.visible[g.cellAt(e.x, e.y)]) continue;
+        if (e.kind === "building") drawBuilding(ctx, e, g, B.factionOf[e.owner], cam.scale, { quantize });
+        else {
+          const x = e.px + (e.x - e.px) * a, y = e.py + (e.y - e.py) * a;
+          drawUnit(ctx, e, x, y, B.factionOf[e.owner], px, now / 1000);
+        }
       }
       for (const e of ents) {
         if (!sel.has(e.id)) continue;
-        const x = e.px + (e.x - e.px) * a, y = e.py + (e.y - e.py) * a;
-        drawSelection(ctx, e, x, y, px, 1);
+        if (e.kind === "building") {
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = px * 1.5;
+          ctx.setLineDash([px * 6, px * 4]);
+          ctx.strokeRect(g.ox + e.cx - 0.1, g.oy + e.cy - 0.1, e.w + 0.2, e.h + 0.2);
+          ctx.setLineDash([]);
+          if (e.rally) {
+            ctx.strokeStyle = "rgba(120,255,150,.8)";
+            ctx.beginPath();
+            ctx.moveTo(e.x, e.y + e.h / 2);
+            ctx.lineTo(e.rally[0], e.rally[1]);
+            ctx.stroke();
+            ctx.fillStyle = "#7dff9a";
+            ctx.fillRect(e.rally[0] - px * 3, e.rally[1] - px * 3, px * 6, px * 6);
+          }
+        } else {
+          const x = e.px + (e.x - e.px) * a, y = e.py + (e.y - e.py) * a;
+          drawSelection(ctx, e, x, y, px, 1);
+        }
+      }
+      if (B.placing && B.mouse) {
+        const def = B.sim.tech.buildings[B.placing];
+        const [cx, cy] = placeCell(B.placing, B.mouse[0], B.mouse[1]);
+        drawGhost(ctx, g, B.placing, def.size, cx, cy, B.sim.canPlace(B.me, B.placing, cx, cy).ok, B.factionOf[B.me], cam.scale, quantize);
       }
     },
   };
@@ -255,6 +371,19 @@ export function install(app) {
         B.acc -= DT;
       }
     }
+    // The sidebar and meters: five times a second is plenty.
+    if (now - (B.uiAt || 0) > 200) {
+      B.uiAt = now;
+      const P = B.sim.players[B.me];
+      sidebar.update(B);
+      sidebar.drawRadar(B);
+      setHud("credits", Math.floor(P.credits).toLocaleString("en-AU"));
+      setHud("power", `${P.power.supply}/${P.power.demand} MW`);
+      setHud("compute", `${Math.floor(P.compute)} PF`);
+      // Selected units that died or deployed drop out of the selection.
+      const live = alive();
+      if (B.selected.some((id) => !live.has(id))) select(B.selected.filter((id) => live.has(id)));
+    }
     app.requestDraw();
     B.raf = requestAnimationFrame(loop);
   }
@@ -264,38 +393,42 @@ export function install(app) {
   async function enter(params) {
     const id = params?.scenario || DEFAULT_SCENARIO;
     const scenario = await getJSON(`data/scenarios/${id}.json`);
-    const [map, unitTypes] = await Promise.all([getJSON(`data/tactical/${scenario.map}.json`), getJSON("data/units.json")]);
+    const [map, unitTypes, techtree] = await Promise.all([
+      getJSON(`data/tactical/${scenario.map}.json`), getJSON("data/units.json"), getJSON("data/techtree.json"),
+    ]);
     if (app.mode !== "battle") return; // left while loading
-    const sim = createSim({ map, unitTypes, scenario, seed: scenario.seed ?? 1 });
+    const sim = createSim({ map, unitTypes, scenario, seed: scenario.seed ?? 1, techtree });
     const g = sim.grid;
     const me = (scenario.players.find((p) => p.human) || scenario.players[0]).id;
     const start = scenario.camera?.cell || [g.W / 2, g.H / 2];
     B = {
       scenario, sim, me, selected: [], groups: createGroups(), acc: 0, last: 0, box: null, ptr: null, marker: null,
-      terrain: createTerrain(g), fog: createFog(g),
+      placing: null, mouse: null, terrain: createTerrain(g), fog: createFog(g),
       factionOf: Object.fromEntries(scenario.players.map((p) => [p.id, p.faction])),
       base: [g.ox + start[0], g.oy + start[1]],
     };
     const b = B.terrain.bounds;
-    const fit = Math.min(app.cam.w / (b.x1 - b.x0), (app.cam.h - 80) / (b.y1 - b.y0));
+    const fit = Math.min((app.cam.w - SIDEBAR_W) / (b.x1 - b.x0), (app.cam.h - 80) / (b.y1 - b.y0));
     app.cam.bounds = b;
     app.cam.limits = { min: fit, max: MAX_SCALE };
+    app.cam.insets = { right: SIDEBAR_W };
     app.setMapChrome({ labels: false, banners: false });
     document.body.classList.add("in-battle");
     app.panels.close();
     removers = [
       app.registerStaticLayer(terrainLayer),
       app.registerOverlay(fogOverlay),
-      app.registerOverlay(unitsOverlay),
+      app.registerOverlay(worldOverlay),
       app.registerOverlay(boxOverlay),
     ];
     app.setInputHook(onInput);
     hud.hidden = false;
+    sidebar.show(B);
     showSel();
     app.cam.stop();
-    app.cam.x = B.base[0];
-    app.cam.y = B.base[1];
     app.cam.scale = Math.min(MAX_SCALE, Math.max(fit, scenario.camera?.scale || 32));
+    app.cam.x = B.base[0] + SIDEBAR_W / 2 / app.cam.scale;
+    app.cam.y = B.base[1];
     app.cam.clamp();
     app.moved();
     B.raf = requestAnimationFrame(loop);
@@ -309,15 +442,19 @@ export function install(app) {
     app.setInputHook(null);
     app.cam.bounds = null;
     app.cam.limits = null;
+    app.cam.insets = null;
     app.setMapChrome({ labels: true, banners: true });
     document.body.classList.remove("in-battle");
     hud.hidden = true;
+    sidebar.hide();
+    for (const k of ["credits", "power", "compute"]) setHud(k, null);
     app.home();
   }
   app.registerMode("battle", {
     enter: (p) => { enter(p).catch((err) => { console.error("battle failed to start", err); app.ui.toast("Battle failed to load"); app.setMode(null); }); },
     exit,
     onEscape: () => {
+      if (B?.placing) { B.placing = null; app.requestDraw(); return true; }
       if (B?.selected.length) { select([]); return true; } // Esc clears the selection first
       return true; // and otherwise stays in the battle (the main menu arrives in M5)
     },
@@ -330,7 +467,7 @@ export function install(app) {
     },
   });
   app.ui.addTopButton({
-    id: "btn-battle", icon: "⚔", label: "Battle", title: "Open the M2 test battle in the Pilbara",
+    id: "btn-battle", icon: "⚔", label: "Battle", title: "Open the M3 base-building test in the Pilbara",
     onClick: () => app.setMode(app.mode === "battle" ? null : "battle", { scenario: DEFAULT_SCENARIO }),
   });
   window.addEventListener("keydown", onKey);
@@ -339,6 +476,7 @@ export function install(app) {
   app.battle = {
     get sim() { return B?.sim || null; },
     get selected() { return B ? [...B.selected] : []; },
+    get placing() { return B?.placing || null; },
     select: (ids) => B && select(ids),
     command: (x, y) => B && command(x, y),
   };

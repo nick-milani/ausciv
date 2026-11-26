@@ -25,6 +25,8 @@ const ROWS = [
     [["Right-drag"], "Scroll the battle map"],
     [[`${MOD} 1–9`, "1–9"], "Set / select a control group (twice: centre)"],
     [["E", "R", "G"], "Army · Defend base · Stop"],
+    [["Sidebar"], "Click an icon to build, READY to place, right-click to cancel"],
+    [["Double-click"], "Deploy the mobile camp"],
   ]],
   ["Panels", [
     [["?"], "This help"],

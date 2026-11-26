@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "note": "Buildings, units and research for the Collective (M3). Costs in credits, times in seconds of game time, power in MW (+ supplies, - draws), footprints in 1 km cells (w x h). Prerequisites are building types the player must own. Tune balance here, not in code.",
+  "economy": {
+    "start_credits": 3000,
+    "ore_value": 1,
+    "tiers": {"raw": 1, "refined": 3, "manufactured": 10},
+    "truck_capacity": 200,
+    "harvest_per_second": 25,
+    "unload_per_second": 100,
+    "refine_per_second": 40,
+    "build_radius": 4,
+    "low_power_floor": 0.25
+  },
+  "buildings": {
+    "site_office":   {"name": "Site Office",    "category": "buildings", "cost": 0,    "time": 0,  "power": 15,  "size": [3, 2], "hp": 1500, "prereq": [], "buildable": false,
+                      "note": "Deployed from the mobile camp. Builds everything."},
+    "solar_farm":    {"name": "Solar Farm",     "category": "buildings", "cost": 300,  "time": 10, "power": 100, "size": [2, 2], "hp": 400,  "prereq": ["site_office"]},
+    "ore_processor": {"name": "Ore Processor",  "category": "buildings", "cost": 1600, "time": 20, "power": -40, "size": [3, 2], "hp": 900,  "prereq": ["site_office", "solar_farm"],
+                      "free_unit": "haul_crawler", "note": "Refines ore into credits at 3x raw value; comes with a haul crawler."},
+    "workers_camp":  {"name": "Workers' Camp",  "category": "buildings", "cost": 400,  "time": 12, "power": -20, "size": [2, 2], "hp": 600,  "prereq": ["site_office", "solar_farm"], "produces": "infantry"},
+    "machine_shop":  {"name": "Machine Shop",   "category": "buildings", "cost": 1500, "time": 20, "power": -30, "size": [3, 2], "hp": 1000, "prereq": ["ore_processor"], "produces": "vehicles"},
+    "rd_lab":        {"name": "R&D Lab",        "category": "buildings", "cost": 1000, "time": 18, "power": -40, "size": [2, 2], "hp": 600,  "prereq": ["ore_processor"], "note": "Spends Compute on research."},
+    "battery_fab":   {"name": "Battery Fab",    "category": "buildings", "cost": 2000, "time": 25, "power": -60, "size": [3, 2], "hp": 800,  "prereq": ["ore_processor", "rd_lab"],
+                      "note": "Manufacturing tier: while powered, processors pay 10x raw value."},
+    "data_centre":   {"name": "Data Centre",    "category": "buildings", "cost": 2500, "time": 25, "power": -120, "size": [2, 2], "hp": 700, "prereq": ["rd_lab"], "compute": 2,
+                      "note": "Produces Compute (PF): 2 a second at full power."},
+    "turret":        {"name": "Turret",         "category": "defences",  "cost": 600,  "time": 12, "power": -15, "size": [1, 1], "hp": 500,  "prereq": ["workers_camp"], "note": "Switches off on low power. Fires in M4."}
+  },
+  "units": {
+    "security_crew":  {"category": "infantry", "cost": 100, "time": 5,  "prereq": ["workers_camp"]},
+    "heavy_infantry": {"category": "infantry", "cost": 300, "time": 9,  "prereq": ["workers_camp", "rd_lab"]},
+    "ute":            {"category": "vehicles", "cost": 400, "time": 8,  "prereq": ["machine_shop"]},
+    "war_rig":        {"category": "vehicles", "cost": 900, "time": 15, "prereq": ["machine_shop"]},
+    "haul_crawler":   {"category": "vehicles", "cost": 1100, "time": 14, "prereq": ["machine_shop", "ore_processor"]},
+    "mobile_camp":    {"category": "vehicles", "cost": 3000, "time": 30, "prereq": ["machine_shop", "rd_lab"]}
+  },
+  "research": {
+    "smelter_tuning": {"name": "Smelter tuning", "compute": 60, "effect": {"refine_rate": 1.5}, "note": "Processors refine 50% faster."},
+    "haul_routing":   {"name": "Autonomous haul routing", "compute": 90, "effect": {"truck_speed": 1.25}, "note": "Haul crawlers drive 25% faster."}
+  }
+}
