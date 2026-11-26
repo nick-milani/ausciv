@@ -149,7 +149,10 @@ export function playIntro(app, { music, startBattle }) {
     setTimeout(() => remove?.(), 2500); // the rings finish while the dive starts
   }
 
-  /** The red target on the Pilbara (a DOM button that follows the map), a banner, and a promise that resolves on click. */
+  /** The red target on the Pilbara (a DOM button that follows the map), a banner, and a promise that resolves on click.
+   *  Nothing shows at first: the player gets CTA_AFTER ms of what looks like the plain map, then the target fades in,
+   *  and the banner slides up a few seconds after it. */
+  const CTA_AFTER = 18000, BANNER_AFTER = 4000;
   function callToAction([tx, ty]) {
     return new Promise((resolve) => {
       const el = document.createElement("button");
@@ -159,7 +162,11 @@ export function playIntro(app, { music, startBattle }) {
       const banner = document.createElement("div");
       banner.className = "intro-cta";
       banner.innerHTML = `<span class="live">LIVE</span> Something is happening in the Pilbara. <b>Click the red target.</b>`;
+      el.classList.add("waiting");
+      banner.classList.add("waiting");
       body.append(el, banner);
+      const t1 = setTimeout(() => el.classList.remove("waiting"), CTA_AFTER);
+      const t2 = setTimeout(() => banner.classList.remove("waiting"), CTA_AFTER + BANNER_AFTER);
       let raf = 0;
       const follow = () => {
         const [sx, sy] = app.cam.toScreen(tx, ty);
@@ -170,6 +177,7 @@ export function playIntro(app, { music, startBattle }) {
       const go = (e) => {
         e.preventDefault(); e.stopPropagation();
         cancelAnimationFrame(raf);
+        clearTimeout(t1); clearTimeout(t2);
         el.classList.add("hit"); banner.remove();
         setTimeout(() => el.remove(), 400);
         resolve();

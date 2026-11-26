@@ -1025,3 +1025,10 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .cp-link { padding: 0; border: 0; background: none; color: var(--cyan); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .cp-link:hover { color: #a8f4ff; }
 .panel .cp-facts { grid-template-columns: 9.5em 1fr; } /* every section's facts line up */
+
+/* The call to action waits: hidden at first, then the target fades in and the banner slides up (quietly). */
+.intro-target.waiting, .intro-cta.waiting { opacity: 0; pointer-events: none; }
+.intro-target.waiting b, .intro-target.waiting span, .intro-target.waiting i { pointer-events: none; }
+.intro-target { transition: opacity 1.4s ease-in; }
+.intro-cta { transition: opacity .9s ease-out, transform .9s ease-out; font-size: 14px; padding: 8px 14px; bottom: 26px; }
+.intro-cta.waiting { transform: translate(-50%, 24px); }
