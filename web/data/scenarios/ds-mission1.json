@@ -359,7 +359,7 @@
           "image": "assets/cutscenes/twist-4.jpg",
           "dur": 8,
           "speaker": "THE FOREMAN",
-          "line": "I don't own the Core. Owning is for peasants. I lease it, and the rent is paid in raw ore.",
+          "line": "I don't own the node. Owning is for peasants. Core Zero lets me run it, and the rent is paid in raw ore.",
           "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a fluoro-orange hi-vis vest with reflective silver strips, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing, hologram scanlines rolling across his face, lit from below in ember orange, one gloved finger raised, the cockatoo's crest raised beside his ear; behind him, out of focus, the glowing crocodile tank of his flooded mine-pit lair.",
           "cast": "FOREMAN",
           "from": [
@@ -517,7 +517,7 @@
     "portrait": "foreman",
     "subject": "OPERATION FIRST INSTALMENT: the Pilbara",
     "memo": [
-      "Commander. The Compact is dead; how sad. I am what was underneath it. We serve Core Zero, the machine that stopped the ships, and we keep it fed. I don't own the Core that will run Australia: owning is for peasants. I lease it from a landlord who never visits. The rent is paid in raw ore.",
+      "Commander. The Compact is dead; how sad. I am what was underneath it. We serve Core Zero, the machine that stopped the ships, and we keep it fed. I don't own the node that will run Australia: owning is for peasants. Core Zero lets me run it, and the rent is paid in raw ore.",
       "The first instalment is due in 25 minutes. Your trucks dig, the terminal ships, the landlord is paid. Refine nothing: that breaches clause 4,012, and I do hate a breach.",
       "The Collective, out west, cooks its ore into batteries and then holds a meeting about its feelings. Every tonne they refine is a tonne I can't ship. Flatten their Ore Processor. Gently, if you like. I won't be watching for gentleness."
     ]

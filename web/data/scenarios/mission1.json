@@ -260,11 +260,11 @@
       }
     ],
     "countdown": {
-      "label": "Deep Seam Core",
+      "label": "Core Zero node",
       "owner": 1,
       "seconds": 1500,
       "onExpire": "lose",
-      "expireText": "The Deep Seam's Core came online. Nobody in the Pilbara will see what it does next."
+      "expireText": "Core Zero's node is awake. Australia answers to it now."
     },
     "winText": "The export terminal is scrap. The ore stays here, and it gets refined here.",
     "loseText": "The camp is gone. The Deep Seam ships the Pilbara out by the tonne."
@@ -324,7 +324,7 @@
           "image": "assets/cutscenes/briefing-1.jpg",
           "dur": 7,
           "speaker": "DR AURORA QUILL",
-          "line": "Commander. The Deep Seam's leased Core goes live on the coast in twenty-five minutes.",
+          "line": "Commander. Core Zero's node wakes at the Deep Seam's coast terminal in twenty-five minutes.",
           "prompt": "A war room inside a converted road-train trailer with a mirror ball, beanbags and a cyan hologram table made from an upturned spa bath showing a glowing coastline; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised stands at the centre leaning over it, addressing the camera: she is exactly the woman in the reference image, dark brown skin, silver-flecked curls, in her own floor-length patchwork coat of cracked solar-panel cells with a road-sign breastplate, not dressed like the crew, while a ring of Collective commanders {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) stand around her and nod gravely.",
           "cast": "QUILL",
           "from": [
@@ -473,7 +473,7 @@
     "subject": "OPERATION FURNACE: the Pilbara",
     "memo": [
       "Commander. In 2036 Core Zero, the AI running world trade, went rogue and crashed it, and the ships stopped. Australia had only ever dug and shipped dirt, so it went dark.",
-      "Now the Deep Seam, which serves Core Zero, is switching on a leased Core on the Pilbara coast, with the rent paid in raw ore. It goes live in 25 minutes.",
+      "Now the Deep Seam is switching on a node of Core Zero at its Pilbara terminal, fed with raw ore. When it wakes, in 25 minutes, Australia answers to Core Zero.",
       "Plan: set up camp, get power and an ore processor running (refined ore pays three times as much), then destroy their export terminal on the coast. No terminal, no rent, no Core. Then we build Australia's own Carbonite Mythic, and beat Core Zero with it."
     ]
   },

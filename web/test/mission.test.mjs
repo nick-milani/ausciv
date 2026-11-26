@@ -99,12 +99,12 @@ test("acceptance replay: a scripted full win of Mission 1 inside 20 minutes, the
   assert.equal(b.sim.hash(), a.sim.hash(), "the replay matches");
 });
 
-test("Mission 1 is lost when the Deep Seam's Core countdown runs out", () => {
+test("Mission 1 is lost when the countdown to Core Zero's node runs out", () => {
   const { sim, mission } = boot("mission1", (s) => ({ ...s, mission: { ...s.mission, countdown: { ...s.mission.countdown, seconds: 30 } } }));
-  assert.equal(mission.countdown.label, "Deep Seam Core");
+  assert.equal(mission.countdown.label, "Core Zero node");
   runUntil(sim, mission, 40);
   assert.equal(mission.result?.won, false);
-  assert.match(mission.result.reason, /Core came online/);
+  assert.match(mission.result.reason, /node is awake/);
   assert.ok(sim.result && sim.result.losers.includes(0));
 });
 

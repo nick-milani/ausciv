@@ -520,8 +520,9 @@ export function install(app) {
           <li class="locked">5. The continent: Vacant Possession <span>🔒</span></li>
         </ol>` : `<h2>The story so far</h2>
         <p class="cp-story">In 2036 Core Zero, the AI running world trade, went rogue and crashed it, and the ships stopped. Australia had sold
-        its dirt and bought everything back, so it went dark. Now the Deep Seam, which serves Core Zero, is switching on a leased
-        Core, paid for in raw ore. Stop them, build things here, and build Australia's own Carbonite Mythic to beat Core Zero.</p>
+        its dirt and bought everything back, so it went dark. Now the Deep Seam, which serves Core Zero, is switching on Core Zero's
+        node in the Pilbara, fed with raw ore. If it wakes, Australia answers to Core Zero. Stop them, and build our own AI ecosystem,
+        from the mines up.</p>
         <h2>Campaign</h2>
         <ol>
           <li class="done">Prologue: Final Strike <span>✔</span></li>
