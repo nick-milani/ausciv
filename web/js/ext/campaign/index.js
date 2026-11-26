@@ -42,10 +42,58 @@ function createSave() {
   };
 }
 
+/** Saved games: three autosaves (newest first) and five manual slots. Each is {at, label, progress (the campaign save),
+ *  battle (the battle's snapshot, or null on the campaign map)}. Never throws. */
+const SAVES_KEY = "ausciv.saves.v1", AUTO_MAX = 3, SLOTS = 5;
+function createSaves() {
+  let mem;
+  try { mem = JSON.parse(localStorage.getItem(SAVES_KEY) || "null"); } catch { mem = null; }
+  if (!mem || !Array.isArray(mem.auto) || !Array.isArray(mem.slots)) mem = { auto: [], slots: [] };
+  const write = () => { try { localStorage.setItem(SAVES_KEY, JSON.stringify(mem)); return true; } catch { return false; } };
+  return {
+    list: () => mem,
+    any: () => mem.auto.length > 0 || mem.slots.some(Boolean),
+    auto(entry) { mem.auto = [entry, ...mem.auto].slice(0, AUTO_MAX); return write(); },
+    slot(k, entry) { mem.slots[k] = entry; return write(); },
+  };
+}
+
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export function install(app) {
   const save = createSave();
+  const saves = createSaves();
+  /** A save of where the player is now: the campaign progress, and the battle if one is running. */
+  function entryNow(label) {
+    const battle = app.mode === "battle" ? app.battle?.snapshot?.() || null : null;
+    const where = battle ? `${battle.name} · ${fmtTime(battle.tick / 20)}` : app.mode === "campaign" ? "Campaign map" : "Australia";
+    return { at: Date.now(), label: label ? `${label} · ${where}` : where, progress: structuredClone(save.get()), battle };
+  }
+  let autoTick = -1e9, autoScenario = null;
+  function autosave(label) {
+    const e = entryNow(label);
+    if (app.mode === "battle" && !e.battle) return; // the demo, a cinematic, or the battle is over: nothing to restore
+    saves.auto(e);
+    if (e.battle) { autoTick = e.battle.tick; autoScenario = e.battle.scenario; }
+  }
+  // In a campaign battle: an autosave as soon as it is the player's, then every three minutes of game time.
+  setInterval(() => {
+    if (app.mode !== "battle" || !CAMPAIGN.has(app.modeParams?.scenario) || app.battle?.paused) return;
+    const s = app.battle?.snapshot?.();
+    if (!s) return;
+    if (s.scenario !== autoScenario || s.tick - autoTick >= 180 * 20) autosave(s.tick < 200 ? "Mission start" : "Autosave");
+  }, 4000);
+  app.on("objective", ({ scenario }) => { if (CAMPAIGN.has(scenario)) setTimeout(() => autosave("Objective"), 50); });
+  /** Load a save: its campaign progress, then its battle (replayed to the saved moment) or the campaign map. */
+  function loadEntry(e) {
+    closeMenu(false);
+    closeCard();
+    save.clear();
+    save.set(e.progress || {});
+    app.setMode(null);
+    if (e.battle) app.setMode("battle", { scenario: e.battle.scenario, load: e.battle });
+    else app.setMode("campaign");
+  }
 
   // The score (a synthesised placeholder until Nick's tracks; music.js), a mute button, and a pill while the browser
   // still waits for a click before it allows sound.
@@ -265,6 +313,8 @@ export function install(app) {
     const items = [["resume", "Resume"]];
     if (inBattle && id && !app.battle?.demo) items.push(["restart", "Restart mission"]);
     if (save.get().prologueDone && app.mode !== "campaign") items.push(["campaign", "Campaign map"]);
+    if (inBattle && app.battle?.snapshot?.()) items.push(["save", "Save game"]);
+    if (saves.any()) items.push(["load", "Load game"]);
     items.push(["new", "New game"]);
     items.push(["essay", "Read the essay"]);
     return items;
@@ -304,6 +354,26 @@ export function install(app) {
       const id = app.modeParams.scenario;
       if (CAMPAIGN.has(id)) battle(id);
       else { closeMenu(false); closeCard(); app.setMode(null); app.setMode("battle", { scenario: id }); } // a test battle
+    } else if (a === "save" || a === "load") {
+      // The slot list, in a second dialog over the menu (like New game's confirm).
+      const L = saves.list(), when = (e) => new Date(e.at).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      const row = (e, id, empty) => `<button class="btn cs-slot${e ? "" : " empty"}" data-a="${id}" ${!e && a === "load" ? "disabled" : ""}>
+        <b>${e ? esc(e.label) : esc(empty)}</b>${e ? `<span>${when(e)}</span>` : ""}</button>`;
+      const slots = [...Array(SLOTS)].map((_, k) => row(L.slots[k], `${a}-slot:${k}`, `Slot ${k + 1}: empty`)).join("");
+      const autos = a === "load" ? L.auto.map((e, k) => row(e, `load-auto:${k}`, "")).join("") : "";
+      menuEl.querySelector(".cm-confirm")?.remove();
+      menuEl.insertAdjacentHTML("beforeend", `<div class="cm-confirm" role="dialog" aria-label="${a === "save" ? "Save game" : "Load game"}">
+        <div class="cm-inner panel cs-list"><h3>${a === "save" ? "Save game" : "Load game"}</h3>
+          ${autos ? `<p class="cs-head">Autosaves</p>${autos}` : ""}<p class="cs-head">${a === "save" ? "Choose a slot" : "Saved games"}</p>${slots}
+          <nav><button class="btn" data-a="new-cancel">Back</button></nav></div></div>`);
+      menuEl.querySelector(".cm-confirm .btn:not([disabled])")?.focus();
+    } else if (a.startsWith("save-slot:")) {
+      const k = +a.split(":")[1], ok = saves.slot(k, entryNow(""));
+      menuEl.querySelector(".cm-confirm")?.remove();
+      app.ui.toast(ok ? `Saved in slot ${k + 1}` : "Couldn't save: the browser's storage is full");
+    } else if (a.startsWith("load-slot:") || a.startsWith("load-auto:")) {
+      const [kind, k] = a.split(":"), L = saves.list(), e = kind === "load-slot" ? L.slots[+k] : L.auto[+k];
+      if (e) loadEntry(e);
     } else if (a === "new") {
       // A second, smaller dialog over the menu: nothing is wiped until it is confirmed.
       menuEl.querySelector(".cm-confirm")?.remove();
@@ -542,6 +612,7 @@ export function install(app) {
           await new Promise((res) => setTimeout(res, 1500));
           await cutscene("twist");
           await chooseSide();
+          autosave("Side chosen");
           await titleCard();
           app.setMode("campaign");
         } else retryCard("The assault failed", r.reason, "prologue");
@@ -550,6 +621,7 @@ export function install(app) {
           save.set({ mission1Done: true, stats: { mission1: ev.stats } });
           await new Promise((res) => setTimeout(res, 1500));
           await cutscene("m1_outro"); // the end of the mission, then its result
+          saves.auto({ ...entryNow("Mission won"), battle: null }); // a campaign-map save: the next mission is open
           const s = ev.stats;
           showCard("camp-result", `<h2>Mission accomplished</h2><p>${esc(r.reason || "")}</p>
             <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd>
@@ -563,6 +635,7 @@ export function install(app) {
           save.set({ dsMission1Done: true, stats: { dsMission1: ev.stats } });
           await new Promise((res) => setTimeout(res, 1500));
           await cutscene("ds1_outro");
+          saves.auto({ ...entryNow("Mission won"), battle: null });
           const s = ev.stats;
           showCard("camp-result", `<h2>Instalment paid</h2><p>${esc(r.reason || "")}</p>
             <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd>

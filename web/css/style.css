@@ -983,3 +983,21 @@ body.intro-shake { animation: intro-shake .09s linear infinite; }
 .sb-wrench { width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--wrench) center / contain no-repeat; mask: var(--wrench) center / contain no-repeat; }
 :root { --wrench: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z'/%3E%3C/svg%3E"); }
 body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24'%3E%3Cpath fill='%2328c85a' stroke='%23000' stroke-width='1.2' d='M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z'/%3E%3C/svg%3E") 4 4, crosshair; }
+
+/* Loading a saved battle: the orders replay behind this veil. */
+.battle-restore { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(2,6,14,.92); }
+.battle-restore div { display: grid; gap: 12px; justify-items: center; font: 600 16px var(--serif); letter-spacing: .2em; text-transform: uppercase; color: var(--ink); }
+.battle-restore i { display: block; width: 280px; height: 6px; border: 1px solid #1e4a66; border-radius: 3px; overflow: hidden; }
+.battle-restore s { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #0e7ea4, #36e0ff); }
+
+/* Save and load: the slot list (a second dialog over the menu). */
+.cs-list { min-width: 360px; max-height: 80vh; overflow: auto; text-align: left; }
+.cs-list h3 { text-align: center; }
+.cs-list .cs-head { margin: 12px 0 6px; font: 11px var(--serif); letter-spacing: .2em; text-transform: uppercase; color: var(--rust); }
+.cs-list .cs-slot { display: flex; justify-content: space-between; gap: 12px; width: 100%; margin: 0 0 6px; text-transform: none; letter-spacing: .02em; text-align: left; }
+.cs-list .cs-slot span { color: var(--ink-dim); font: 12px var(--sans); white-space: nowrap; }
+.cs-list .cs-slot.empty b { color: var(--ink-dim); font-weight: 400; }
+.cs-list .cs-slot[disabled] { opacity: .45; cursor: default; }
+.cs-list nav { margin-top: 10px; justify-content: center; }
+.cm-confirm .cs-list { border-color: var(--line); box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 22px rgba(54,224,255,.2), 0 12px 32px rgba(0,0,0,.6); }
+.cm-confirm .cs-list h3 { color: #e8fbff; }

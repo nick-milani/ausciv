@@ -23,6 +23,7 @@ import { createAI } from "../../game/ai.js";
 import { createMission } from "../../game/mission.js";
 import { createEffects } from "./effects.js";
 import { withSide } from "../../game/variants.js";
+import { replaySteps } from "../../game/replay.js";
 import { boxSelect, pickUnit, mergeSelection, createGroups } from "../../game/select.js";
 import { setHud } from "../../ui/topbar.js";
 import { createTerrain } from "./terrain.js";
@@ -48,6 +49,7 @@ async function getJSON(path) {
 
 export function install(app) {
   let B = null; // the running battle, or null
+  let stepping = false; // true inside sim.step: orders issued then are the AI's or the mission's, not the player's
   const quantize = (cv) => app.retro?.quantizeCanvas?.(cv) ?? cv;
 
   // --- HUD -----------------------------------------------------------------------------------------------------------
@@ -102,6 +104,33 @@ export function install(app) {
     if (!app.emit("menu", { from: "battle" })) app.setMode(null);
   }
 
+  /** Restore a saved battle: replay its orders on a fresh sim up to the saved tick, a slice at a time behind a
+   *  "Restoring" veil. Returns {ok: hash matches, tip}. */
+  async function replay(sim, issue, save, log) {
+    const veil = document.createElement("div");
+    veil.className = "battle-restore";
+    veil.innerHTML = `<div><b>Restoring your game</b><i><s></s></i></div>`;
+    document.body.append(veil);
+    const bar = veil.querySelector("s");
+    try {
+      let t0 = performance.now();
+      for (const done of replaySteps(sim, issue, save.log, save.tick, (e) => log.push(e), 40)) {
+        if (performance.now() - t0 < 30) continue;
+        bar.style.width = `${Math.round(100 * done)}%`;
+        await new Promise((r) => setTimeout(r, 0));
+        if (app.mode !== "battle") return null;
+        t0 = performance.now();
+      }
+    } finally { veil.remove(); }
+    return { ok: !save.hash || sim.hash() === save.hash, tip: save.tip };
+  }
+  /** What a save needs: the scenario, the tick reached, the player's orders and a hash to check the replay against. */
+  function snapshot() {
+    if (!B || B.demo || B.cinematic || B.over) return null;
+    const P = B.sim.players[B.me];
+    return { kind: "battle", scenario: B.scenario.id, name: B.scenario.name || B.scenario.id, tick: B.sim.tick, log: B.log.slice(),
+      hash: B.sim.hash(), tip: B.tip, credits: Math.floor(P.credits) };
+  }
   /** Repair mode: the wrench cursor; clicks on your buildings toggle their repairs. */
   function setRepairMode(on) {
     if (!B) return;
@@ -999,13 +1028,15 @@ export function install(app) {
     if (!document.hidden && !B.paused) {
       B.acc += dt * (B.speed || 1);
       while (B.acc >= DT && !B.over) {
+        stepping = true;
         B.sim.step();
+        stepping = false;
         B.acc -= DT;
         B.effects.consume(B.sim, B.me, app.cam.view(), now, B.factionOf);
         callouts(B.sim.events, now);
         sounds(B.sim.events);
         for (const ev of B.sim.events) {
-          if (ev.type === "objective") say(`Objective complete: ${ev.text}`, now, "", 0);
+          if (ev.type === "objective") { say(`Objective complete: ${ev.text}`, now, "", 0); app.emit("objective", { scenario: B.scenario.id, text: ev.text }); }
           else if (ev.type === "core-online") { say("WARNING: the Core is online", now, "alarm", 0); B.rogue = true; }
           else if (ev.type === "static") app.emit("battle-static", { scenario: B.scenario.id });
         }
@@ -1094,6 +1125,15 @@ export function install(app) {
     const me = (scenario.players.find((p) => p.human) || scenario.players[0]).id;
     const mission = scenario.mission ? createMission(sim, scenario.mission, { me }) : null;
     if (mission) sim.addController(mission.tick);
+    // Saves: the sim is deterministic, so a save is the player's orders (tick-stamped) and the tick reached. Orders
+    // issued outside sim.step are the player's (the AI's and the mission's come from controllers inside it).
+    const rawIssue = sim.issue.bind(sim), log = [];
+    sim.issue = (cmd) => { const c = rawIssue(cmd); if (!stepping) log.push({ at: sim.tick, cmd: structuredClone(cmd) }); return c; };
+    let restored = null;
+    if (params?.load) {
+      restored = await replay(sim, rawIssue, params.load, log);
+      if (app.mode !== "battle") return;
+    }
     const start = scenario.camera?.cell || [g.W / 2, g.H / 2];
     B = {
       scenario, sim, me, selected: [], groups: createGroups(), acc: 0, last: 0, box: null, ptr: null, marker: null,
@@ -1101,8 +1141,16 @@ export function install(app) {
       factionOf: Object.fromEntries(scenario.players.map((p) => [p.id, p.faction])),
       base: [g.ox + start[0], g.oy + start[1]],
       mission, demo: sim.players[me].autopilot === true, paused: false, tip: 0, tipsFrom: performance.now(), ordered: false, trained: 0, lossesFrom: 0, rogue: false,
+      log,
     };
-    B.cinematic = !!params?.cinematic;
+    B.restored = restored ? !!restored.ok : null; // a loaded game: did the replay land on the saved state exactly?
+    if (restored) { // a loaded game: no tutorial replay, the player has command
+      B.tip = restored.tip ?? 0;
+      B.tipsFrom = -1e9;
+      B.ordered = true;
+      if (!restored.ok) app.ui.toast("This save is from an older version of the game: it may not match exactly");
+    }
+    B.cinematic = !!params?.cinematic && !params?.load;
     B.hidden = !!params?.hidden;
     if (B.cinematic) app.cam.limits = { min: 0.05, max: MAX_SCALE }; // one zoom range, Australia to the war rig
     else frameBattle();
@@ -1191,6 +1239,11 @@ export function install(app) {
     get mission() { return B?.mission || null; },
     get demo() { return !!B?.demo; },
     get paused() { return !!B?.paused; },
+    /** A save of the running battle (null in the demo, a cinematic or once it is over); see snapshot(). */
+    snapshot: () => snapshot(),
+    get tick() { return B?.sim.tick ?? 0; },
+    /** After loading a save: true when the replay matched the saved state exactly, false if not, null if not loaded. */
+    get restored() { return B?.restored ?? null; },
     /** Pause or resume the battle (the main menu pauses it). */
     pause(on) { if (B) setPaused(on); },
     takeOver: () => B && takeOver(commanderUnit()),
