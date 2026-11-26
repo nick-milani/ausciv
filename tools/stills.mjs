@@ -9,6 +9,7 @@
 //   node tools/stills.mjs --recast            # redo the character portraits too
 //   node tools/stills.mjs --cast-only         # just the character portraits (check them before the shots)
 //   node tools/stills.mjs --dry               # list what it would make, no calls
+//   node tools/stills.mjs --heads             # the talking-head frames for the in-game cards (--only QUILL)
 //
 // The key: GEMINI_API_KEY in the environment or in ausciv/.env (gitignored). It is never printed. The model: the
 // newest Gemini image model the key can use (GEMINI_IMAGE_MODEL to pin one).
@@ -65,8 +66,17 @@ async function pickModel(key) {
   throw new Error("this key has no Gemini image model (set GEMINI_IMAGE_MODEL)");
 }
 
-async function generate(model, key, prompt, refs = []) {
+async function generate(model, key, prompt, refs = [], { aspect = "16:9", edit = null } = {}) {
   const parts = [];
+  if (edit) {
+    // An edit of an existing frame: same picture, one change (talking-head frames).
+    parts.push({ inline_data: { mime_type: "image/png", data: readFileSync(join(WEB, edit)).toString("base64") } });
+    parts.push({ text: `Edit this exact image. Change only this: ${prompt}. Keep everything else identical: the framing, pose, head position, lighting, background, costume and colours, so the two images can be flipped between like frames of a video.` });
+    return image(await call(`models/${model}:generateContent`, {
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: aspect } },
+    }, key));
+  }
   for (const ref of refs) {
     parts.push({ inline_data: { mime_type: "image/png", data: readFileSync(join(WEB, ref.path)).toString("base64") } });
     parts.push({ text: `Reference image above: ${ref.name}. Keep this exact character in the new image: the same face, skin tone, hair, build and costume.` });
@@ -74,8 +84,12 @@ async function generate(model, key, prompt, refs = []) {
   parts.push({ text: `${prompt}\n\n${LOOK.style}\n\n${LOOK.setting_rule} ${LOOK.rules}` });
   const res = await call(`models/${model}:generateContent`, {
     contents: [{ role: "user", parts }],
-    generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "16:9" } },
+    generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: aspect } },
   }, key);
+  return image(res);
+}
+
+function image(res) {
   const img = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData || p.inline_data);
   const data = img?.inlineData?.data || img?.inline_data?.data;
   if (!data) throw new Error(`no image returned (${res.candidates?.[0]?.finishReason || res.promptFeedback?.blockReason || "unknown"})`);
@@ -92,6 +106,32 @@ async function main() {
   console.log(`model: ${model}`);
   mkdirSync(join(WEB, OUT, "cast"), { recursive: true });
   const docs = FILES.map((f) => ({ f, d: JSON.parse(readFileSync(join(SCEN, f), "utf8")) }));
+
+  // 0. --heads: the talking-head frames for the in-game cards (web/assets/heads/<name>-<frame>.png).
+  if (flag("--heads")) {
+    const H = LOOK.heads;
+    mkdirSync(join(WEB, "assets", "heads"), { recursive: true });
+    const castRefs = {};
+    for (const { d } of docs) for (const [name, c] of Object.entries(d.cast || {})) if (c.ref) castRefs[name] = { name: c.description.split(":")[0], path: c.ref };
+    for (const [name, h] of Object.entries(H.chars)) {
+      if (only && only !== name) continue;
+      const base = `assets/heads/${name.toLowerCase()}-base.png`;
+      const have = (pth) => existsSync(join(WEB, pth)) || existsSync(join(WEB, pth.replace(/\.png$/, ".jpg")));
+      if ((!have(base) || flag("--force")) && !existsSync(join(WEB, base))) {
+        if (have(base) && !flag("--force")) continue;
+        console.log(`head  ${name} base`);
+        if (!flag("--dry")) writeFileSync(join(WEB, base), await generate(model, key, h.prompt, h.cast && castRefs[h.cast] ? [castRefs[h.cast]] : [], { aspect: "1:1" }));
+      }
+      const edits = h.cast ? H.edits : H.core_edits;
+      for (const [fr, change] of Object.entries(edits)) {
+        const path = `assets/heads/${name.toLowerCase()}-${fr}.png`;
+        if (have(path) && !flag("--force")) continue;
+        console.log(`head  ${name} ${fr}`);
+        if (!flag("--dry")) writeFileSync(join(WEB, path), await generate(model, key, change.replace(/\bthe (mouth|eyes|eyebrows)/, `${h.who} $1`), [], { aspect: "1:1", edit: base }));
+      }
+    }
+    return console.log("heads done");
+  }
 
   // 1. The cast: one reference portrait per character, shared by every scenario.
   const cast = {};

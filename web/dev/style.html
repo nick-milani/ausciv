@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AUSCIV · style sample: usaciv's hand, meaner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --ink: #efe4c6; --ink-dim: #b0a084; --rust: #d0662e; --ember: #ff8a3c; --cyan: #36e0ff;
+    --panel: rgba(18, 20, 24, .97); --panel-2: rgba(36, 34, 34, .97); --line: rgba(208, 102, 46, .6);
+    --serif: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0d10; color: var(--ink); font-family: var(--sans); }
+  .panel {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 4px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 8px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,220,180,.08);
+    position: relative;
+  }
+  /* Riveted corners: the meaner touch on usaciv's panels. */
+  .panel::before, .panel::after { content: ""; position: absolute; top: 5px; width: 5px; height: 5px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #c8b8a0, #4a4038); box-shadow: 0 1px 0 #000; }
+  .panel::before { left: 5px; } .panel::after { right: 5px; }
+  /* The top bar, in usaciv's layout: the name in serif caps, then the readouts. */
+  #top { display: flex; align-items: center; gap: 22px; padding: 7px 16px; border-radius: 0; border-width: 0 0 1px; }
+  .brand { font: 700 19px var(--serif); letter-spacing: .14em; text-transform: uppercase; color: #f2dcb0; display: flex; gap: 8px; align-items: center; }
+  .brand i { color: var(--rust); font-style: normal; }
+  .stat { display: flex; align-items: center; gap: 7px; font: 600 17px var(--sans); }
+  .stat b { font: 600 17px var(--sans); }
+  .stat small { font: 11px var(--serif); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+  .ico { width: 18px; height: 18px; display: inline-block; }
+  .credits b { color: #f2c060; } .power b { color: #8ee06a; } .compute b { color: var(--cyan); } .core b { color: #ff6ad0; }
+  main { display: grid; grid-template-columns: 1fr 300px; gap: 14px; padding: 14px; }
+  .views { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .view { position: relative; }
+  .view canvas { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid #2a2622; }
+  .tag { position: absolute; left: 10px; top: 8px; font: 12px var(--serif); letter-spacing: .16em; text-transform: uppercase;
+    color: #f2dcb0; background: rgba(10,10,12,.7); padding: 3px 8px; border: 1px solid var(--line); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  aside { display: flex; flex-direction: column; gap: 14px; }
+  .card { padding: 14px 16px; }
+  .kicker { font: 11px var(--serif); letter-spacing: .2em; text-transform: uppercase; color: var(--rust); }
+  .card h2 { margin: 2px 0 6px; font: 600 24px var(--serif); letter-spacing: .06em; text-transform: uppercase; color: #f2dcb0; }
+  .card h3 { margin: 14px 0 8px; font: 12px var(--serif); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-dim);
+    display: flex; align-items: center; gap: 8px; }
+  .card h3::after { content: ""; flex: 1; height: 1px; background: rgba(208,102,46,.35); }
+  .builds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .b { position: relative; border: 1px solid #3a322c; background: linear-gradient(180deg, #24201e, #141212); border-radius: 3px; padding: 4px 4px 6px; cursor: pointer; }
+  .b:hover { border-color: var(--rust); }
+  .b canvas { width: 100%; height: 76px; display: block; }
+  .b .n { font: 600 13px var(--serif); letter-spacing: .04em; text-transform: uppercase; color: #f2dcb0; margin-top: 3px; }
+  .b .c { font: 600 13px var(--sans); color: #f2c060; }
+  .b .q { position: absolute; top: 4px; left: 4px; background: var(--ember); color: #1a0e06; font: 700 12px var(--sans); padding: 0 6px; border-radius: 2px; }
+  .b .prog { position: absolute; left: 4px; right: 4px; bottom: 2px; height: 3px; background: #2a2420; }
+  .b .prog i { display: block; height: 100%; width: 62%; background: linear-gradient(90deg, var(--rust), var(--ember)); box-shadow: 0 0 6px var(--ember); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+  .tabs span { flex: 1; text-align: center; font: 12px var(--serif); letter-spacing: .12em; text-transform: uppercase; padding: 5px 0;
+    border: 1px solid #3a322c; color: var(--ink-dim); border-radius: 2px; }
+  .tabs span.on { color: #1a0e06; background: linear-gradient(180deg, #e08a50, #b85a26); border-color: #e08a50; }
+  .stats { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; font-size: 14px; }
+  .stats b { font-weight: 600; text-align: right; }
+  .orders { display: flex; gap: 6px; flex-wrap: wrap; }
+  .orders span { font: 13px var(--serif); letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px; border: 1px solid #4a3e34;
+    border-radius: 2px; background: linear-gradient(180deg, #2e2824, #1a1614); }
+  .orders span.hot { border-color: var(--rust); color: #ffd2b0; box-shadow: inset 0 0 0 1px rgba(255,138,60,.25); }
+  .orders kbd { font: 11px var(--sans); color: var(--ink-dim); margin-left: 4px; }
+  .note { font: 13px/1.5 var(--sans); color: var(--ink-dim); padding: 0 14px 14px; max-width: 1100px; }
+</style>
+</head>
+<body>
+<header id="top" class="panel">
+  <div class="brand"><i>◈</i>AUSCIV</div>
+  <div class="stat credits"><svg class="ico" viewBox="0 0 20 20"><ellipse cx="10" cy="5" rx="7" ry="3" fill="#f2c060"/><path d="M3 5v4c0 1.7 3.1 3 7 3s7-1.3 7-3V5" fill="#c8962e"/><path d="M3 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4" fill="#a87a20"/></svg><b>3,500</b><small>credits</small></div>
+  <div class="stat power"><svg class="ico" viewBox="0 0 20 20"><path d="M11 1 3 12h6l-1 7 8-11h-6z" fill="#8ee06a"/></svg><b>115 / 105</b><small>MW</small></div>
+  <div class="stat compute"><svg class="ico" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="2" fill="none" stroke="#36e0ff" stroke-width="2"/><rect x="7" y="7" width="6" height="6" fill="#36e0ff"/></svg><b>12</b><small>PF</small></div>
+  <div class="stat core"><svg class="ico" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="#ff6ad0" stroke-width="2"/><circle cx="10" cy="10" r="3" fill="#ff6ad0"/></svg><b>24:51</b><small>Deep Seam Core</small></div>
+</header>
+<main>
+  <section class="views">
+    <div class="view"><canvas id="v1"></canvas><span class="tag">Base · 72 px per km</span></div>
+    <div class="row2">
+      <div class="view"><canvas id="v2"></canvas><span class="tag">Zoomed in · 150 px per km</span></div>
+      <div class="view"><canvas id="v3"></canvas><span class="tag">Close · 360 px per km</span></div>
+    </div>
+  </section>
+  <aside>
+    <div class="card panel">
+      <div class="kicker">The Collective · build</div>
+      <div class="tabs"><span class="on">Base</span><span>Defend</span><span>Crew</span><span>Vehicles</span></div>
+      <div class="builds" id="builds"></div>
+    </div>
+    <div class="card panel">
+      <div class="kicker">Selected</div>
+      <h2>War rig</h2>
+      <div class="stats"><span>Armour</span><b>heavy · 620 / 700</b><span>Weapon</span><b>roof gun · 3.5 km</b><span>Speed</span><b>fast</b></div>
+      <h3>Orders</h3>
+      <div class="orders"><span class="hot">Attack<kbd>T</kbd></span><span>Army<kbd>E</kbd></span><span>Defend base<kbd>R</kbd></span><span>Stop<kbd>G</kbd></span></div>
+    </div>
+  </aside>
+</main>
+<p class="note">Style sample: the battle art drawn in code in usaciv's hand, made meaner (scorched rust, soot, welded plate, hazard
+stripes, razor wire, glowing vents). Everything on the map is vector, so the same drawing is crisp at every zoom, and it
+animates: the crew march, the rig's wheels roll and its turret tracks, the tower swings its guns and searchlight, the
+furnace glows, smoke rises, the flag flaps, the solar panels glint. The panels are usaciv's, in gunmetal with rust and
+riveted corners.</p>
+<script type="module" src="style.js"></script>
+</body>
+</html>

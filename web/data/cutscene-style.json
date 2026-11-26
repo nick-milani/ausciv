@@ -3,5 +3,41 @@
   "note": "The look of every cutscene still (Nick's brief, verbatim), added to each shot prompt by tools/stills.mjs. setting_rule follows it so the outback scenes keep their own setting.",
   "style": "MEDIUM: photographed live-action film still, real actors, 35mm; never drawn, inked, outlined or painted. Look: cyberpunk-psychedelic through 1980s Cannon Films sci-fi. Style is 1980s Cannon Films sci-fi aesthetic — gritty futurism with heavy atmosphere and analog texture. Hard geometry over curves: brutalist concrete, angular slabs, wedge silhouettes, sharp creases — never rounded white plastic. Machines the frame already holds read as 1980s hardware made future — CRT glass, toggle switches, chunky casings; the style never adds a machine to a table, a hand or a room. Over-saturated blues, magentas, and deep reds. Sparks and lens flares. VHS grain, soft focus, slight film jitter. Low-budget grandeur: practical sets, fog-filled soundstages, exaggerated contrasts. Chrome reflections and analog-era practical effects. Synthwave energy, melodramatic framing, and long dolly zooms through haze. Everything feels raw, lurid, and larger-than-life — a future imagined through 1990/2000s hardware, caught on film. Far-future megacity, dystopian and overbuilt — brutalist concrete arcology slabs, stepped ziggurats, skybridges, drone lanes — never a flat present-day documentary look, a present-day street, or generic stock photo. Machines and vehicles are angular wedges: flat planes, hard creases, unpainted steel and smoked glass, never showroom curves. Heavy chromatic aberration on high-contrast edges, acid-trip palettes bleeding into hard-edged tech geometry. Color grade: Blade Runner 2049 teal-orange shadows crossed with 1970s psychedelic poster saturation. Mood: a bad trip inside a beautiful machine — gorgeous, unsettling, emotionally specific",
   "setting_rule": "The scene described above sets the place: when it is the Australian outback, a desert camp, a mine, a shed or a bunker, keep that setting and let the megacity appear only as a distant skyline or not at all.",
-  "rules": "Fictional characters, not real people. Cast of mixed skin tones. No captions, subtitles, logos or watermarks unless the scene asks for on-screen text."
+  "rules": "Fictional characters, not real people. Cast of mixed skin tones. No captions, subtitles, logos or watermarks unless the scene asks for on-screen text.",
+  "heads": {
+    "note": "Talking-head frames for the in-game cards (tools/stills.mjs --heads): one square base portrait per character, then edits of that exact image. Shown at a few frames a second through the VHS filter.",
+    "frames": [
+      "base",
+      "talk1",
+      "talk2",
+      "blink"
+    ],
+    "chars": {
+      "QUILL": {
+        "cast": "QUILL",
+        "who": "her",
+        "prompt": "Tight head-and-shoulders portrait of the character in the reference: the crop runs from just above the top of her head to just below her shoulders, her face filling the upper half of the frame, facing the camera straight on and centred, on a smoky dark set lit by a cyan gel from the left and an ember rim light from the right. Goggles and the top of the solar-cell coat visible. Absolutely no text, letters, captions or interface graphics anywhere in the image."
+      },
+      "FOREMAN": {
+        "cast": "FOREMAN",
+        "who": "his",
+        "prompt": "Tight head-and-shoulders portrait of the character in the reference: the crop runs from just above the drill rig on his hard hat to just below his shoulders, his face filling the upper half of the frame, facing the camera straight on and centred, on a smoky dark set lit by an ember-orange gel from below and a magenta rim light. Monocle and braided beard visible. Absolutely no text, letters, captions or interface graphics anywhere in the image."
+      },
+      "CORE": {
+        "cast": null,
+        "who": "its",
+        "prompt": "Extreme close-up of a colossal glowing magenta machine eye made of stacked satellite dishes and black glass rings, centred and filling the frame, on black; an obvious practical miniature lit with coloured gels and smoke. Absolutely no text, letters, captions or interface graphics anywhere in the image."
+      }
+    },
+    "edits": {
+      "talk1": "the mouth half open mid-word",
+      "talk2": "the mouth wide open mid-sentence, eyebrows raised",
+      "blink": "the eyes closed in a blink"
+    },
+    "core_edits": {
+      "talk1": "the iris contracted to a bright pinpoint, glowing hotter",
+      "talk2": "the iris wide open and the rings rotated a little",
+      "blink": "a black metal shutter half closed across the eye"
+    }
+  }
 }
