@@ -269,12 +269,14 @@ export function install(app) {
     menuEl.hidden = false;
     wasPaused = !!app.battle?.paused;
     app.battle?.pause?.(true);
+    music.setHeld(true); // the menu is a pause everywhere: on the map and the briefing too, not just in a battle
     menuEl.querySelector("button")?.focus();
   }
   function closeMenu(resume = true) {
     if (menuEl.hidden) return;
     menuEl.hidden = true;
     if (resume && !card && !wasPaused) app.battle?.pause?.(false);
+    music.setHeld(!!app.battle?.paused); // back on unless a battle stays paused
   }
   /** Esc / Menu: back out of the New game confirm first, then open or close the menu. */
   function toggleMenu() {
