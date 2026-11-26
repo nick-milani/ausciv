@@ -37,7 +37,7 @@ import { loadSprites, setQuantizer } from "./sprites.js";
 
 const MAX_SCALE = 140; // css px per km at full zoom: the art is vector, so it stays crisp all the way in
 const DEFAULT_SCENARIO = "m4-test";
-const RES_KEY = "ausciv.res"; // the battle's learned pixel-ratio cap (adaptive resolution)
+const RES_KEY = "ausciv.res2"; // the battle's learned pixel-ratio cap (adaptive resolution; v2 forgets caps learned under a 30 fps limit)
 const TIPS_FOR = 6 * 60 * 1000; // tutorial prompts run for the first minutes (spec: the first five), then stop
 
 async function getJSON(path) {
@@ -1017,7 +1017,8 @@ export function install(app) {
     app.setPixelRatioCap(+localStorage.getItem(RES_KEY) || Infinity);
   }
   /** Adaptive resolution: if frames run slow (mean over ~2 s above 24 ms), drop the canvas from Retina 2x to 1.5x,
-   *  then 1x; the step is remembered for the next battle. Throttled or hidden frames (> 250 ms) don't count. */
+   *  then 1x; the step is remembered for the next battle. Throttled or hidden frames (> 250 ms) don't count, and nor
+   *  does a steady 30 fps: that is the browser's cap (Chrome's Energy Saver on battery), which resolution can't help. */
   function pace(now) {
     const d = now - (B.paceLast || now);
     B.paceLast = now;
@@ -1025,7 +1026,9 @@ export function install(app) {
     (B.frames ||= []).push(d);
     if (B.frames.length < 120) return;
     const mean = B.frames.reduce((a, b) => a + b, 0) / B.frames.length; // the mean, so stutter counts too
+    const sorted = B.frames.sort((a, b) => a - b), med = sorted[sorted.length >> 1], p90 = sorted[Math.floor(sorted.length * 0.9)];
     B.frames = [];
+    if (Math.abs(med - 1000 / 30) < 2.5 && p90 - med < 4) return; // capped at a steady 30 fps: not our slowness
     const r = app.pixelRatio();
     if (mean > 24 && r > 1) {
       const next = r > 1.5 ? 1.5 : 1;
