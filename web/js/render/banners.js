@@ -604,7 +604,10 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     const city = pinned ? sel : cities[k];
     if (!pinned) {
       if (city === sel) continue; // already placed
-      if (city.population < minPop || shown >= budget) break; // cities are sorted by population
+      if (shown >= budget) break;
+      // Cities are sorted by population; below the zoom's floor only the capitals (national and state) still show,
+      // so the whole-continent view names every major city.
+      if (city.population < minPop && !(city.capital || city.state_capital)) continue;
     }
     if (city.cell == null) continue;
     const [sx, sy] = cam.toScreen(grid.cx(city.cell), grid.cy(city.cell));

@@ -25,7 +25,8 @@ import { withSide } from "../../game/variants.js";
 const SAVE_KEY = "ausciv.save.v1";
 const COLD_KEY = "ausciv.coldopen"; // sessionStorage: this tab is in the cold open (a reload replays it)
 const CAMPAIGN = new Set(["prologue", "mission1", "ending", "ds-mission1"]);
-const CUTSCENES = { twist: "prologue", briefing: "mission1", ending: "ending", ds_briefing: "ds-mission1" }; // cutscene → scenario file
+const CUTSCENES = { twist: "prologue", briefing: "mission1", ending: "ending", ds_briefing: "ds-mission1", // cutscene → scenario file
+  m1_outro: ["mission1", "outro"], ds1_outro: ["ds-mission1", "outro"] }; // or [scenario file, its cutscene key] // cutscene → scenario file
 
 /** Saved progress: {prologueDone, mission1Done, endingSeen, stats: {mission1, ending}}. Never throws. */
 function createSave() {
@@ -161,8 +162,9 @@ export function install(app) {
 
   // --- cutscenes, the title card, static -----------------------------------------------------------------------------
   async function cutscene(id) {
-    const sc = await scenarioFile(CUTSCENES[id]);
-    const scene = sc?.cutscenes?.[id];
+    const [file, key] = [].concat(CUTSCENES[id], id); // "twist" → prologue.json's "twist"; m1_outro → mission1.json's "outro"
+    const sc = await scenarioFile(file);
+    const scene = sc?.cutscenes?.[key];
     if (!scene) return;
     playing = id;
     app.hash.soon();
@@ -546,6 +548,8 @@ export function install(app) {
       } else if (ev.scenario === "mission1") {
         if (r.won) {
           save.set({ mission1Done: true, stats: { mission1: ev.stats } });
+          await new Promise((res) => setTimeout(res, 1500));
+          await cutscene("m1_outro"); // the end of the mission, then its result
           const s = ev.stats;
           showCard("camp-result", `<h2>Mission accomplished</h2><p>${esc(r.reason || "")}</p>
             <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd>
@@ -557,6 +561,8 @@ export function install(app) {
       } else if (ev.scenario === "ds-mission1") {
         if (r.won) {
           save.set({ dsMission1Done: true, stats: { dsMission1: ev.stats } });
+          await new Promise((res) => setTimeout(res, 1500));
+          await cutscene("ds1_outro");
           const s = ev.stats;
           showCard("camp-result", `<h2>Instalment paid</h2><p>${esc(r.reason || "")}</p>
             <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd>
