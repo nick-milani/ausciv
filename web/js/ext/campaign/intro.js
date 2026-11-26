@@ -31,7 +31,18 @@ export function playIntro(app, { music, startBattle }) {
   if (brand) brand.innerHTML = '<span class="brand-emblem" aria-hidden="true">★</span><span class="brand-text">Australia</span>';
   app.ui.setMapToggle("hologram", false);
   app.ui.setMapToggle("retro", false);
+  // Every time: from black, on the whole continent at the furthest zoom (no flight out from wherever we were), with
+  // the music silenced until the glitch brings the song in again from its top.
+  const black = document.createElement("div");
+  black.className = "intro-black";
+  body.append(black);
+  music?.stop({ fadeOut: 0.4 });
   app.home();
+  const c = app.cam;
+  if (c.flight) { c.x = c.flight.x1; c.y = c.flight.y1; c.scale = c.flight.s1; c.stop(); }
+  app.requestDraw();
+  requestAnimationFrame(() => requestAnimationFrame(() => black.classList.add("out")));
+  setTimeout(() => black.remove(), 2600);
 
   const cap = document.createElement("div");
   cap.className = "intro-caption";
@@ -83,7 +94,7 @@ export function playIntro(app, { music, startBattle }) {
     // The switch.
     stage = "dive";
     glitch(650);
-    music?.start({ fadeIn: 3.5 });
+    music?.restart("intro", { fadeIn: 3.5 }); // the song from its top, every time
     await sleep(320);
     body.classList.remove("intro-fake");
     if (brand) brand.innerHTML = brandHTML;

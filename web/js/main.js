@@ -1046,7 +1046,15 @@ async function main() {
   });
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
-    const delta = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+    // A trackpad's two-finger swipe pans (a pinch arrives with ctrlKey and zooms); a mouse wheel's notches zoom.
+    const notch = Math.abs(e.wheelDeltaY || 0) >= 120 && (e.wheelDeltaY % 120 === 0) && !e.deltaX;
+    if (!e.ctrlKey && !notch && e.deltaMode === 0) {
+      cam.panBy(-e.deltaX, -e.deltaY);
+      moved();
+      requestDraw();
+      return;
+    }
+    const delta = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY * (e.ctrlKey ? 4 : 1);
     cam.zoomBy(e.clientX, e.clientY, Math.exp(-Math.max(-300, Math.min(300, delta)) * 0.0022));
     moved();
     requestDraw();

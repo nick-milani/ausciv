@@ -834,3 +834,6 @@ body.retro .panel, body.retro .camp-card, body.retro .cm-inner { text-shadow: 1p
 .bm-tip b { color: #ffc24a; }
 #btn-sfx.muted { opacity: .55; text-decoration: line-through; }
 .sb-info b.enemy { color: #ff6a5a; }
+/* The intro opens from black, every time. */
+.intro-black { position: fixed; inset: 0; z-index: 70; background: #000; opacity: 1; pointer-events: none; transition: opacity 2.2s ease-out; }
+.intro-black.out { opacity: 0; }

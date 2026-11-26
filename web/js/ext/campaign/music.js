@@ -26,12 +26,12 @@ const RIFF = [
 ];
 const INTRO_BARS = 2;
 const MUTE_KEY = "ausciv.music-muted";
-// The real score (Gemini Lyria tracks Nick picked), two per part of the game, played in turn (Nick's first picks
-// from 0:16). The synth riff below is only the fallback if a file will not load.
+// The real score (Gemini Lyria tracks Nick picked): one song per part of the game, looped (Nick: "each level should
+// only have one song"). The synth riff below is only the fallback if a file will not load.
 const TRACKS = {
-  intro: [{ src: "assets/music/black-ridge.mp3", start: 16 }, { src: "assets/music/black-ridge-2.mp3", start: 0 }],
-  battle: [{ src: "assets/music/iron-march.mp3", start: 16 }, { src: "assets/music/iron-march-2.mp3", start: 0 }],
-  core: [{ src: "assets/music/neon-foundry.mp3", start: 0 }, { src: "assets/music/neon-foundry-2.mp3", start: 0 }],
+  intro: [{ src: "assets/music/black-ridge.mp3", start: 16 }], // the cold open, the menus, the prologue
+  battle: [{ src: "assets/music/iron-march.mp3", start: 16 }], // Mission 1
+  core: [{ src: "assets/music/neon-foundry.mp3", start: 0 }], // the ending
 };
 const SFX_KEY = "ausciv.sfx-muted";
 
@@ -390,6 +390,27 @@ export function createMusic() {
       api.onchange?.();
     },
     setLevel(v, secs = 1) { level = v; applyGain(secs); },
+    /** Start a part's song again from its top, fading in from silence (the intro does this every time it plays). */
+    restart(name = track, { fadeIn = 3 } = {}) {
+      if (!TRACKS[name]) return;
+      if (!ctx) build();
+      track = name;
+      turn[name] = 0;
+      synth = false;
+      clearInterval(timer);
+      if (trackNode) { try { trackNode.stop(); } catch { /* done */ } trackNode = null; }
+      playing = true;
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(0, now);
+      playTrack(name, 0.05);
+      if (ctx.state !== "running") {
+        ctx.resume().catch(() => {});
+        if (ctx.state !== "running") waitForGesture(fadeIn);
+      }
+      applyGain(fadeIn);
+      api.onchange?.();
+    },
     /** Switch the score: "intro" (menus, the cold open, the prologue), "battle" (the missions), "core" (the ending). */
     setTrack(name) {
       if (!TRACKS[name] || name === track) return;
