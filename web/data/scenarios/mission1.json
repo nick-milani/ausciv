@@ -325,7 +325,7 @@
           "dur": 7,
           "speaker": "DR AURORA QUILL",
           "line": "Commander. The Deep Seam's leased Core goes live on the coast in twenty-five minutes.",
-          "prompt": "A war room inside a converted road-train trailer with a mirror ball, beanbags and a cyan hologram table made from an upturned spa bath showing a glowing coastline; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised leans over it, addressing the camera, while a ring of commanders of mixed skin tones in lab coats, sequinned welding aprons and leather nod gravely.",
+          "prompt": "A war room inside a converted road-train trailer with a mirror ball, beanbags and a cyan hologram table made from an upturned spa bath showing a glowing coastline; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised stands at the centre leaning over it, addressing the camera: she is exactly the woman in the reference image, dark brown skin, silver-flecked curls, in her own floor-length patchwork coat of cracked solar-panel cells with a road-sign breastplate, not dressed like the crew, while a ring of Collective commanders {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) stand around her and nod gravely.",
           "cast": "QUILL",
           "from": [
             0.5,
@@ -371,7 +371,7 @@
           "dur": 8.10909090909091,
           "speaker": "DR AURORA QUILL",
           "line": "Set up camp, get an ore processor running, then flatten their export terminal. No terminal, no rent, no Core.",
-          "prompt": "Top-down view of the spa-bath hologram table: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, hands of different skin tones pointing at it, a mug with a peace sign.",
+          "prompt": "Top-down view of the spa-bath hologram table in the Collective's road-train war room: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, a mug with a peace sign; around the edge, the arms and torsos of Collective commanders {collective} of visibly different skin tones (dark brown, pale and freckled, olive, medium brown hands and faces) lean in and point at the marker, their sleeves black leather with feathered shoulders, solar-cell patches and fluoro-yellow hi-vis, fairy lights on their cuffs.",
           "from": [
             0.6,
             0.45,
@@ -389,7 +389,7 @@
           "dur": 6.5,
           "speaker": "DR AURORA QUILL",
           "line": "We held a consensus circle about the deadline. The vote was unanimous: hurry.",
-          "prompt": "A grainy surveillance monitor in a hand-knitted cosy, sitting on a crate in the Collective tent, showing the dump-truck console with its red seven-segment display reading exactly \"25:00\"; a circle of folding chairs in the foreground (this shot may show that text).",
+          "prompt": "A grainy surveillance monitor in a hand-knitted cosy, sitting on a crate in the Collective's tent, showing a dump-truck console with its red seven-segment display reading exactly \"25:00\"; a circle of empty folding chairs in the foreground; in the background a few Collective crew {collective} stand around drinking tea and staring at the monitor (this shot may show that text).",
           "digits": "25:00",
           "caption": "DEEP SEAM CORE"
         }
@@ -404,7 +404,7 @@
           "dur": 7,
           "speaker": "",
           "line": "The export terminal is scrap. For the first time in nine years, the Pilbara's ore stays home.",
-          "prompt": "Morning on the Pilbara coast: the Deep Seam's export terminal, a giant black ship loader with gold trim, toppled into the turquoise shallows and smoking; on the wreck a Collective crew of clearly mixed skin tones (pale, freckled, olive, brown and dark brown) in feathered leather, welding aprons and hi-vis plants a cyan banner with no symbol on it and waves; inland, a line of haul trucks loaded with red ore turns away from the sea towards a glowing refinery and geodesic domes. No flags, no signs, no text.",
+          "prompt": "Morning on the Pilbara coast: the Deep Seam's export terminal, a giant black ship loader with gold trim, toppled into the turquoise shallows and smoking; on the wreck a Collective crew {collective} plants a cyan banner with no symbol on it and waves; inland, a line of haul trucks loaded with red ore turns away from the sea towards a glowing refinery and geodesic domes. No flags, no signs, no text.",
           "from": [
             0.45,
             0.5,
@@ -451,7 +451,7 @@
           "dur": 7,
           "speaker": "DR AURORA QUILL",
           "line": "Next, the WA coast: the ports and the factories. We stop shipping dirt and start making things.",
-          "prompt": "Top-down view of the spa-bath hologram table: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, hands of different skin tones pointing at it, a mug with a peace sign.",
+          "prompt": "Top-down view of the spa-bath hologram table in the Collective's road-train war room: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, a mug with a peace sign; around the edge, the arms and torsos of Collective commanders {collective} of visibly different skin tones (dark brown, pale and freckled, olive, medium brown hands and faces) lean in and point at the marker, their sleeves black leather with feathered shoulders, solar-cell patches and fluoro-yellow hi-vis, fairy lights on their cuffs.",
           "from": [
             0.6,
             0.45,

@@ -68,6 +68,10 @@ async function pickModel(key) {
   throw new Error("this key has no Gemini image model (set GEMINI_IMAGE_MODEL)");
 }
 
+// A {collective}, {deepseam} or {compact} in a shot prompt becomes that faction's fixed wardrobe (cutscene-style.json
+// "factions"), so every crowd and crew of a side dresses the same from still to still.
+const wardrobe = (prompt) => prompt.replace(/\{(\w+)\}/g, (m, k) => (LOOK.factions?.[k] ? `(${LOOK.factions[k]})` : m));
+
 async function generate(model, key, prompt, refs = [], { aspect = "16:9", edit = null } = {}) {
   const parts = [];
   if (edit) {
@@ -83,7 +87,7 @@ async function generate(model, key, prompt, refs = [], { aspect = "16:9", edit =
     parts.push({ inline_data: { mime_type: "image/png", data: readFileSync(join(WEB, ref.path)).toString("base64") } });
     parts.push({ text: `Reference image above: ${ref.name}. Keep this exact character in the new image: the same face, skin tone, hair, build and costume.` });
   }
-  parts.push({ text: `${prompt}\n\n${LOOK.style}\n\n${LOOK.setting_rule} ${LOOK.rules}` });
+  parts.push({ text: `${wardrobe(prompt)}\n\n${LOOK.style}\n\n${LOOK.setting_rule} ${LOOK.rules}` });
   const res = await call(`models/${model}:generateContent`, {
     contents: [{ role: "user", parts }],
     generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: aspect } },

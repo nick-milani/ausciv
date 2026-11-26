@@ -315,7 +315,7 @@
           "dur": 3.5,
           "speaker": "THE CORE",
           "line": "Online. Made in Australia.",
-          "prompt": "A colossal glowing magenta machine eye made of hundreds of stacked satellite dishes and server racks, inside rotating rings of black glass, an obvious practical miniature model lit with coloured gels and smoke, looming over a desert night.",
+          "prompt": "A colossal glowing magenta machine eye made of hundreds of stacked satellite dishes and server racks, inside rotating rings of black glass, an obvious practical miniature model lit with coloured gels and smoke, looming over the Collective's desert base at night; in a concrete trench in the foreground three tiny Collective crew {collective} look up at it from among the CRT monitors. No signs, no lettering, no text anywhere.",
           "from": [
             0.5,
             0.5,
@@ -333,7 +333,7 @@
           "dur": 5.5181818181818185,
           "speaker": "THE CORE",
           "line": "Dug here, refined here, trained here. On every meeting you ever held.",
-          "prompt": "The same giant machine eye, closer, its iris irising shut like a camera shutter, magenta light flooding a tiny control room where crew of mixed skin tones in mismatched costumes shield their eyes with clipboards.",
+          "prompt": "The same giant magenta machine eye seen through a round porthole, its iris closing like a camera shutter, magenta light flooding a tiny cluttered control room where Collective crew {collective} shield their eyes with clipboards and welding goggles.",
           "from": [
             0.5,
             0.5,
