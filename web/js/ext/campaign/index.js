@@ -20,6 +20,7 @@ import { createMusic } from "./music.js";
 import { staticNoise } from "./vhs.js";
 import { ESSAY_URL, USACIV_URL } from "../../app/links.js";
 import { esc } from "../../format.js";
+import { withSide } from "../../game/variants.js";
 
 const SAVE_KEY = "ausciv.save.v1";
 const COLD_KEY = "ausciv.coldopen"; // sessionStorage: this tab is in the cold open (a reload replays it)
@@ -93,7 +94,7 @@ export function install(app) {
   const files = new Map();
   const scenarioFile = (id) => {
     if (!files.has(id)) files.set(id, fetch(`data/scenarios/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
-    return files.get(id);
+    return files.get(id).then((sc) => (sc ? withSide(sc, save.get().side) : sc)); // the chosen side's story text
   };
   let playing = null; // the cutscene id on screen
   let card = null; // the overlay card on screen
@@ -167,6 +168,7 @@ export function install(app) {
     app.hash.soon();
     if (id === "twist") music.restart("twist", { fadeIn: 0.8 }); // the vault: its own thriller cue, from the top
     app.battle?.pause?.(true);
+    music.setHeld(false); // the battle pauses under the scene, but the scene has its own music
     try { await playCutscene(scene); } finally {
       playing = null;
       app.hash.soon();
@@ -181,6 +183,47 @@ export function install(app) {
       const timer = setTimeout(done, 4200);
       el.addEventListener("pointerdown", done);
       window.addEventListener("keydown", done, true);
+    });
+  }
+  /** The choice: a full-screen split, left = good, right = bad (prologue.json "choice"; a placeholder until the story
+   *  has its own). Click a half, or ←/→ (A/D) then Enter. Saves save.side and resolves with it. */
+  const PLACEHOLDER_CHOICE = {
+    prompt: "The vault is open. What do you do with what's inside?",
+    detail: "Whoever holds the Core's blueprints decides who builds the next Carbonite Mythic.",
+    left: { side: "good", label: "Share it", text: "Open-source the blueprints so no one owns the stack." },
+    right: { side: "bad", label: "Keep it", text: "Build the Core yourself, and own everything it touches." },
+  };
+  async function chooseSide() {
+    const sc = await scenarioFile("prologue");
+    const C = sc?.choice?.left && sc?.choice?.right ? sc.choice : PLACEHOLDER_CHOICE;
+    app.battle?.pause?.(true);
+    music.setHeld(false);
+    return new Promise((resolve) => {
+      const half = (k, o) => `<button class="ch-side ch-${o.side}" data-k="${k}"><span class="ch-arrow">${k === "left" ? "←" : "→"}</span>
+        <b>${esc(o.label)}</b><span class="ch-tag">${o.side === "bad" ? "The bad way" : "The good way"}</span><p>${esc(o.text)}</p></button>`;
+      const el = overlay("camp-choice", `<div class="ch-head"><h2>${esc(C.prompt)}</h2>${C.detail ? `<p>${esc(C.detail)}</p>` : ""}</div>
+        <div class="ch-sides">${half("left", C.left)}${half("right", C.right)}</div><p class="ch-hint">Click a side, or ← → and Enter</p>`);
+      el.setAttribute("role", "dialog");
+      el.setAttribute("aria-label", C.prompt);
+      let pick = null;
+      const focus = (k) => { pick = k; el.querySelector(`[data-k="${k}"]`).focus(); };
+      const choose = (k) => {
+        const side = C[k].side === "bad" ? "bad" : "good";
+        save.set({ side });
+        window.removeEventListener("keydown", onKey, true);
+        el.classList.add("out");
+        setTimeout(() => el.remove(), 350);
+        resolve(side);
+      };
+      const onKey = (e) => {
+        e.preventDefault(); e.stopPropagation(); // nothing behind the choice reacts (no menu, no skip)
+        if (e.repeat) return;
+        if (e.key === "ArrowLeft" || e.key === "a") focus("left");
+        else if (e.key === "ArrowRight" || e.key === "d") focus("right");
+        else if ((e.key === "Enter" || e.key === " ") && pick) choose(pick);
+      };
+      window.addEventListener("keydown", onKey, true);
+      el.addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) choose(b.dataset.k); });
     });
   }
   function staticScreen(ms = 1600) {
@@ -472,6 +515,7 @@ export function install(app) {
           save.set({ prologueDone: true });
           await new Promise((res) => setTimeout(res, 1500));
           await cutscene("twist");
+          await chooseSide();
           await titleCard();
           app.setMode("campaign");
         } else retryCard("The assault failed", r.reason, "prologue");
@@ -538,5 +582,5 @@ export function install(app) {
     });
   }
 
-  app.campaign = { mountHead, sayTime, music, save, cutscene, briefing, endCard, openMenu, closeMenu, titleCard };
+  app.campaign = { side: () => save.get().side, chooseSide, mountHead, sayTime, music, save, cutscene, briefing, endCard, openMenu, closeMenu, titleCard };
 }

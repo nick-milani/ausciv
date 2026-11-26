@@ -22,6 +22,7 @@ import { createSim, DT } from "../../game/sim.js";
 import { createAI } from "../../game/ai.js";
 import { createMission } from "../../game/mission.js";
 import { createEffects } from "./effects.js";
+import { withSide } from "../../game/variants.js";
 import { boxSelect, pickUnit, mergeSelection, createGroups } from "../../game/select.js";
 import { setHud } from "../../ui/topbar.js";
 import { createTerrain } from "./terrain.js";
@@ -63,6 +64,7 @@ export function install(app) {
     <button class="btn" data-act="harvest" title="Send the selected haul crawlers back to harvesting" hidden>Harvest</button>
     <button class="btn" data-act="sell" title="Sell this building (50% back)" hidden>Sell</button>
     <span class="battle-sel" aria-live="polite"></span>
+    <button class="btn battle-speed" data-act="speed" title="Game speed: 1x, 2x, 4x (F)"><span class="bs-icon">▶</span> <b>1×</b> <kbd>F</kbd></button>
     <button class="btn battle-exit" data-act="exit" title="The main menu (Esc)">Menu</button>`;
   document.body.append(hud);
   hud.addEventListener("click", (e) => {
@@ -75,7 +77,24 @@ export function install(app) {
     else if (act === "harvest") harvestSelected();
     else if (act === "sell") sellSelected();
     else if (act === "exit") openMenu();
+    else if (act === "speed") cycleSpeed();
   });
+  // --- game speed: F (or the HUD button) cycles 1x → 2x → 4x; the sim runs that many fixed steps per real tick ---------
+  const SPEEDS = [1, 2, 4];
+  function setSpeed(v) {
+    if (!B) return;
+    B.speed = SPEEDS.includes(v) ? v : 1;
+    const btn = hud.querySelector(".battle-speed");
+    btn.querySelector("b").textContent = `${B.speed}×`;
+    btn.querySelector(".bs-icon").textContent = B.speed > 1 ? "▶▶" : "▶";
+    btn.classList.toggle("fast", B.speed > 1);
+    btn.setAttribute("aria-pressed", String(B.speed > 1));
+  }
+  function cycleSpeed() {
+    if (!B || B.demo) return;
+    setSpeed(SPEEDS[(SPEEDS.indexOf(B.speed || 1) + 1) % SPEEDS.length]);
+    say(B.speed > 1 ? `Fast forward ${B.speed}×` : "Normal speed", performance.now(), "", 0);
+  }
   /** Esc / the Menu button: the campaign's main menu if it is installed, else back to the strategic map. */
   function openMenu() {
     if (!app.emit("menu", { from: "battle" })) app.setMode(null);
@@ -598,6 +617,7 @@ export function install(app) {
     else if (k === "t") attackEnemy();
     else if (k === "r") defendBase();
     else if (k === "g") stop();
+    else if (k === "f") cycleSpeed();
     else if (k === "h" || k === "Home") goHome();
     else if (k === " ") { e.preventDefault(); if (B.alertAt) centreOn(B.alertAt[0], B.alertAt[1]); }
     else if (k === "q") selectSameType(new Set(selEntities().filter((u) => u.kind !== "building").map((u) => u.type)));
@@ -867,7 +887,7 @@ export function install(app) {
     const dt = Math.min(0.25, (now - (B.last || now)) / 1000);
     B.last = now;
     if (!document.hidden && !B.paused) {
-      B.acc += dt;
+      B.acc += dt * (B.speed || 1);
       while (B.acc >= DT && !B.over) {
         B.sim.step();
         B.acc -= DT;
@@ -948,7 +968,8 @@ export function install(app) {
   }
   async function enter(params) {
     const id = params?.scenario || DEFAULT_SCENARIO;
-    const scenario = await getJSON(`data/scenarios/${id}.json`);
+    // Story text follows the side the player chose (save.side; the campaign extension knows it): "_bad" variants.
+    const scenario = withSide(await getJSON(`data/scenarios/${id}.json`), app.campaign?.side?.());
     const [map, unitTypes, techtree] = await Promise.all([
       getJSON(`data/tactical/${scenario.map}.json`), getJSON("data/units.json"), getJSON("data/techtree.json"),
       loadSprites(),
@@ -985,6 +1006,7 @@ export function install(app) {
     if (!B.demo && !B.cinematic) sidebar.show(B);
     demoEl.hidden = !B.demo || B.cinematic;
     missionSig = "";
+    setSpeed(1);
     showSel();
     if (!B.cinematic) {
       app.cam.stop();

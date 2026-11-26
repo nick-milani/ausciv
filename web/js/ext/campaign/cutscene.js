@@ -1,7 +1,8 @@
 // The cutscene player (spec "Cutscenes": cheesy 90s FMV from stills). A scene is a list of shots; each shot holds a
 // still (an image file made with Gemini by tools/stills.mjs, else a placeholder drawn in code), a slow pan and zoom, a speaker and a
 // subtitle. Frames are 320×200, run through the VHS filter (vhs.js), and scaled up with hard pixels; scan lines,
-// the screen curve and flicker are CSS. Any key or tap skips the whole scene.
+// the screen curve and flicker are CSS. Any key or tap skips the whole scene, after a short grace (a click left over
+// from the battle that just ended must not throw the scene away).
 //
 //   await playCutscene(scene)      scene = {title?, shots: [{still, image?, dur, from?, to?, speaker?, line, prompt}]}
 //   from / to: [cx, cy, zoom] in 0..1 of the still (zoom 1 = the whole still), eased between over the shot.
@@ -61,13 +62,17 @@ export function playCutscene(scene, { onShot } = {}) {
       setTimeout(() => el.remove(), 250);
       resolve();
     }
+    const born = performance.now(), GRACE = 1500;
+    const early = () => performance.now() - born < GRACE;
+    const hint = el.querySelector(".cs-skip");
+    if (hint) { hint.style.visibility = "hidden"; setTimeout(() => { hint.style.visibility = ""; }, GRACE); }
     function onKey(e) {
       e.preventDefault();
       e.stopPropagation(); // Esc skips the scene; it must not also open the menu
-      finish();
+      if (!early() && !e.repeat) finish();
     }
     window.addEventListener("keydown", onKey, true);
-    el.addEventListener("pointerdown", (e) => { e.preventDefault(); finish(); });
+    el.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!early()) finish(); });
 
     async function next() {
       k++;
