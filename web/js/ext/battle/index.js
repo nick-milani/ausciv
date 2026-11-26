@@ -425,6 +425,7 @@ export function install(app) {
   function takeOver(unit) {
     if (!B?.demo) return;
     B.demo = false;
+    app.lockCamera?.(false); // the player has command: the camera is theirs
     B.sim.issue({ type: "autopilot", owner: B.me, on: false });
     B.tipsFrom = performance.now();
     B.lossesFrom = B.sim.players[B.me].losses;
@@ -521,7 +522,7 @@ export function install(app) {
       p.y = e.clientY;
       p.moved += Math.abs(dx) + Math.abs(dy);
       const pan = p.button === 1 || p.button === 2 || p.touch;
-      if (pan && p.moved > 4) {
+      if (pan && p.moved > 4 && !B.demo) {
         app.cam.panBy(dx, dy);
         app.moved();
         app.requestDraw();
@@ -598,7 +599,7 @@ export function install(app) {
           if (foe && p.button === 0) { if (!e.shiftKey) select([], { quiet: true }); B.inspect = foe.id; showSel(); }
           else if (!e.shiftKey) { B.inspect = null; select([]); }
           // A double click on open ground centres the view there (the camera glides; the zoom stays).
-          if (!foe && p.button === 0 && B.lastGround && now - B.lastGround.t < 350 && Math.hypot(x - B.lastGround.x, y - B.lastGround.y) < 12 / app.cam.scale) {
+          if (!foe && !B.demo && p.button === 0 && B.lastGround && now - B.lastGround.t < 350 && Math.hypot(x - B.lastGround.x, y - B.lastGround.y) < 12 / app.cam.scale) {
             centreOn(x, y, 300);
             B.lastGround = null;
           } else if (!foe && p.button === 0) B.lastGround = { t: now, x, y };
@@ -1082,6 +1083,7 @@ export function install(app) {
     demoEl.hidden = !B.demo || B.cinematic;
     missionSig = "";
     setSpeed(1);
+    app.lockCamera?.(!!(B.demo || B.cinematic)); // the cold open's demo is part of the intro: the camera is not the player's yet
     showSel();
     if (!B.cinematic) {
       app.cam.stop();
@@ -1097,6 +1099,7 @@ export function install(app) {
   }
   function exit() {
     if (B) cancelAnimationFrame(B.raf);
+    app.lockCamera?.(false);
     if (B?.paused) app.emit("pause", { on: false });
     B = null;
     for (const r of removers) r?.();
@@ -1169,6 +1172,7 @@ export function install(app) {
       demoEl.hidden = !B.demo;
       hud.hidden = B.demo;
       if (!B.demo) sidebar.show(B);
+      app.lockCamera?.(!!B.demo);
       app.invalidate();
     },
     command: (x, y) => B && command(x, y),

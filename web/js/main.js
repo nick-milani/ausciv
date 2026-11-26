@@ -80,6 +80,7 @@ async function main() {
   const ctx = canvas.getContext("2d");
   const cam = new Camera(world.width, world.height);
   let dpr = 1;
+  let camLocked = false; // app.lockCamera: an intro or cutscene owns the camera; no player input moves it
   let pixelCap = Infinity; // app.setPixelRatioCap: a slow machine renders below the screen's full Retina resolution
   let hits = [];
   let queued = false;
@@ -950,6 +951,7 @@ async function main() {
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX;
     p.y = e.clientY;
+    if (camLocked) return;
     if (pinch && pointers.size >= 2) {
       // Two pointers: zoom about their midpoint and pan with it.
       const [a, b] = [...pointers.values()];
@@ -984,7 +986,7 @@ async function main() {
     if (!wasTap) return;
     const mx = e.clientX, my = e.clientY;
     const now = performance.now();
-    if (!inputHook && lastTap && now - lastTap.t < DOUBLE_MS && Math.hypot(mx - lastTap.x, my - lastTap.y) < 12) {
+    if (!inputHook && !camLocked && lastTap && now - lastTap.t < DOUBLE_MS && Math.hypot(mx - lastTap.x, my - lastTap.y) < 12) {
       // Double click / double tap: zoom in, never select (on the strategic map only: a battle handles its own clicks).
       clearTimeout(pendingTap);
       lastTap = null;
@@ -1048,6 +1050,7 @@ async function main() {
   });
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
+    if (camLocked) return;
     // Trackpad: two fingers up/down zoom, sideways pan; a pinch (ctrlKey) zooms; mouse wheel notches zoom. Zoom follows
     // the system's scroll direction (as maps do), so macOS's "Natural scrolling" setting decides which way is in.
     const notch = Math.abs(e.wheelDeltaY || 0) >= 120 && (e.wheelDeltaY % 120 === 0) && !e.deltaX;
@@ -1108,6 +1111,8 @@ async function main() {
     if (k === "/") {
       e.preventDefault();
       search.focus();
+    } else if (camLocked && (PAN_KEYS[k] || "+=-_".includes(k))) {
+      e.preventDefault();
     } else if (PAN_KEYS[k] && !(k.startsWith("Arrow") && ownsArrows(e.target))) {
       e.preventDefault();
       held.add(k);
@@ -1191,6 +1196,8 @@ async function main() {
     },
     setHighlight(h) { state.highlight = h || null; requestDraw(); },
     setInputHook(fn) { inputHook = typeof fn === "function" ? fn : null; },
+    /** Lock the camera against the player (wheel, pinch, drag, keys, double click); scripted flights still move it. */
+    lockCamera(on) { camLocked = !!on; if (on) { held.clear(); updatePan(); } },
     /** Cap the map canvas's pixel ratio (Infinity = the screen's own); the canvas and caches resize to match. */
     setPixelRatioCap(cap) { const c = cap > 0 ? cap : Infinity; if (c !== pixelCap) { pixelCap = c; resize(); } },
     pixelRatio() { return dpr; },
