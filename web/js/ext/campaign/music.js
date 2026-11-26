@@ -198,21 +198,42 @@ export function createMusic() {
     if (s === 0 && r % 4 === 0) crash(t);
   }
 
+  // Seamless loop points per track (tools/loops.mjs → web/data/music-loops.json): the buffer is cut at loopEnd with
+  // its last 0.12 s crossfaded (equal power) into the audio just before loopStart, then looped sample-accurately, so
+  // there is no audible top or end.
+  const loops = fetch("data/music-loops.json").then((r) => (r.ok ? r.json() : null)).then((j) => j?.tracks || {}).catch(() => ({}));
+  const seamless = (buf, L) => {
+    const sr = buf.sampleRate, a = Math.round(L.loopStart * sr), b = Math.min(buf.length, Math.round(L.loopEnd * sr));
+    const X = Math.round(0.12 * sr);
+    if (!(a > X && b - a > sr * 4)) return { buf, loop: null };
+    const out = ctx.createBuffer(buf.numberOfChannels, b, sr);
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const x = buf.getChannelData(c), y = out.getChannelData(c);
+      y.set(x.subarray(0, b));
+      for (let i = 0; i < X; i++) {
+        const t = ((i + 0.5) / X) * (Math.PI / 2);
+        y[b - X + i] = x[b - X + i] * Math.cos(t) + x[a - X + i] * Math.sin(t);
+      }
+    }
+    return { buf: out, loop: [a / sr, b / sr] };
+  };
   const loadTrack = (src) => {
     if (!trackBufs.has(src)) {
-      trackBufs.set(src, fetch(src).then((r) => (r.ok ? r.arrayBuffer() : null))
-        .then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null));
+      trackBufs.set(src, Promise.all([fetch(src).then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null), loops])
+        .then(([buf, L]) => (buf ? (L[src] ? seamless(buf, L[src]) : { buf, loop: null }) : null)));
     }
     return trackBufs.get(src);
   };
-  /** Crossfade to the next track of part `name`; when it ends, the part's other track follows. Falls back to the
-   * synth riff if the file will not load. */
+  /** Crossfade to part `name`'s song and loop it seamlessly for as long as the part lasts (a part with several takes,
+   * the map, plays the next take each time it comes back). Falls back to the synth riff if the file will not load. */
   async function playTrack(name, fade = 2) {
     const list = TRACKS[name] || TRACKS.intro, k = turn[name] || 0, T = list[k % list.length];
     turn[name] = k + 1;
-    const buf = await loadTrack(T.src);
+    const got = await loadTrack(T.src);
     if (!playing || name !== track) return;
-    if (!buf) { startSynth(); return; }
+    if (!got) { startSynth(); return; }
+    const { buf, loop } = got;
     const now = ctx.currentTime;
     if (trackNode) {
       const old = trackNode, og = trackGain;
@@ -225,11 +246,17 @@ export function createMusic() {
     g.gain.setValueAtTime(0, now);
     g.gain.linearRampToValueAtTime(1, now + fade);
     src.connect(g).connect(master);
-    src.start(now, from);
-    // Near the end, crossfade into the part's next track.
-    const left = buf.duration - from;
-    const next = setTimeout(() => { if (playing && track === name && trackNode === src) playTrack(name, 2); }, Math.max(1, left - 2) * 1000);
-    src.onended = () => clearTimeout(next);
+    if (loop) {
+      src.loop = true;
+      src.loopStart = loop[0];
+      src.loopEnd = loop[1];
+      src.start(now, from);
+    } else {
+      // No loop points: crossfade into the part's next take near the end.
+      src.start(now, from);
+      const next = setTimeout(() => { if (playing && track === name && trackNode === src) playTrack(name, 2); }, Math.max(1, buf.duration - from - 2) * 1000);
+      src.onended = () => clearTimeout(next);
+    }
     trackNode = src;
     trackGain = g;
   }
@@ -303,6 +330,19 @@ export function createMusic() {
     s.start(t, Math.random() * 0.5);
     s.stop(t + dur + 0.02);
   }
+  /** A struck piece of steel: inharmonic partials with a fast decay. */
+  function clank(t, f, gain = 0.15, dur = 0.25) {
+    for (const [r, k] of [[1, 1], [2.76, 0.5], [5.4, 0.25]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.value = f * r;
+      g.gain.setValueAtTime(gain * k, t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + dur / r ** 0.3);
+      o.connect(g).connect(sfxBus);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    hiss(t, { freq: 4000, dur: 0.02, gain: gain * 0.8 });
+  }
   // --- the cold open's strike (cinematic, full fidelity) -----------------------------------------------------------------
   function bell(t, f, dur, gain) {
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -375,6 +415,36 @@ export function createMusic() {
     ready: (t) => [523, 659, 784].forEach((f, k) => sweep(t + k * 0.07, f, f, 0.09, { gain: 0.12, index: 0.5 })),
     unit: (t) => [659, 880].forEach((f, k) => sweep(t + k * 0.08, f, f, 0.08, { gain: 0.11, index: 0.5 })),
     place: (t) => { sweep(t, 220, 110, 0.15, { type: "square", gain: 0.15 }); hiss(t, { freq: 700, dur: 0.1, gain: 0.15, rate: 0.5 }); },
+    // A building going up (its 1.6 s rise in scaffolding): a hydraulic hiss, rivet-gun bursts, steel clanks, a welding
+    // fizz, then the structure locks down with a heavy thunk and a chime.
+    construct: (t, v) => {
+      sweep(t, 70, 55, 0.35, { type: "sine", gain: 0.5 * v, index: 2 }); // the pad slams down
+      hiss(t, { freq: 400, type: "lowpass", dur: 0.3, gain: 0.35 * v, rate: 0.4 });
+      hiss(t + 0.08, { freq: 2200, to: 900, type: "bandpass", dur: 0.5, gain: 0.25 * v, rate: 0.6 }); // hydraulics
+      for (const [b0, n] of [[0.25, 7], [0.75, 5], [1.15, 6]]) { // rivet guns
+        for (let k = 0; k < n; k++) hiss(t + b0 + k * 0.035, { freq: 3200, type: "bandpass", dur: 0.018, gain: 0.32 * v, rate: 1.2 });
+      }
+      [[0.45, 330], [0.62, 247], [0.95, 392], [1.32, 294]].forEach(([d, f]) => clank(t + d, f * (0.95 + Math.random() * 0.1), 0.13 * v));
+      for (let k = 0; k < 10; k++) hiss(t + 0.5 + Math.random() * 0.9, { freq: 6000 + Math.random() * 3000, type: "highpass", dur: 0.015 + Math.random() * 0.03, gain: 0.12 * v }); // weld sparks
+      sweep(t + 0.3, 180, 420, 1.1, { type: "sawtooth", gain: 0.05 * v }); // the crane winding up
+      sweep(t + 1.6, 95, 40, 0.4, { type: "sine", gain: 0.6 * v, index: 3 }); // locked down
+      clank(t + 1.6, 196, 0.18 * v, 0.5);
+      [784, 1047].forEach((f, k) => sweep(t + 1.75 + k * 0.09, f, f, 0.12, { gain: 0.08 * v, index: 0.5 }));
+    },
+    // A building sold: power-down whine, the crane winding down, bolts popping, the frame folding with a groan and a
+    // rumble of dust, then the till.
+    deconstruct: (t, v) => {
+      sweep(t, 900, 60, 0.7, { type: "sawtooth", gain: 0.08 * v, index: 1 }); // power down
+      sweep(t + 0.1, 420, 150, 1.0, { type: "sawtooth", gain: 0.05 * v }); // the crane winding down
+      for (let k = 0; k < 6; k++) hiss(t + 0.2 + k * 0.09 + Math.random() * 0.03, { freq: 2800, type: "bandpass", dur: 0.03, gain: 0.3 * v, rate: 1.1 }); // bolts out
+      sweep(t + 0.55, 140, 85, 0.6, { type: "triangle", gain: 0.12 * v, index: 4 }); // the frame groans
+      [[0.6, 262], [0.8, 349], [0.98, 220], [1.12, 294]].forEach(([d, f]) => clank(t + d, f * (0.95 + Math.random() * 0.1), 0.12 * v, 0.3));
+      sweep(t + 1.0, 110, 30, 0.9, { type: "sine", gain: 0.55 * v, index: 3 }); // it folds into the pad
+      hiss(t + 1.0, { freq: 1200, to: 120, type: "lowpass", dur: 1.0, gain: 0.4 * v, rate: 0.35 }); // dust
+      // The till: a bell and the drawer.
+      hiss(t + 1.75, { freq: 2500, dur: 0.05, gain: 0.2 * v });
+      [1319, 1760].forEach((f, k) => sweep(t + 1.8 + k * 0.07, f, f * 0.995, 0.35, { type: "triangle", gain: 0.1 * v }));
+    },
     alarm: (t) => { for (let k = 0; k < 4; k++) sweep(t + k * 0.22, k % 2 ? 620 : 880, k % 2 ? 620 : 880, 0.2, { gain: 0.14, index: 1 }); },
     zap: (t, v) => sweep(t, 2400, 120, 0.45, { type: "sawtooth", gain: 0.3 * v, index: 2 }),
     surge: (t) => sweep(t, 200, 1600, 0.6, { type: "square", gain: 0.2, index: 1.5 }),

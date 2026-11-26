@@ -279,7 +279,13 @@ export function install(app) {
       else if (B.demo || B.rogue) continue;
       else if (ev.type === "ready" && mineEv) audio.sfx("ready");
       else if (ev.type === "unit" && mineEv) audio.sfx("unit");
-      else if (ev.type === "built" && mineEv && B.sim.tick > 1) audio.sfx("place");
+      else if (ev.type === "built" && B.sim.tick > 1) { // construction: yours in full, theirs if it is on screen
+        const at = B.sim.entities.find((e) => e.id === ev.id), k = mineEv ? 1 : at ? near(at) * 0.6 : 0;
+        if (k > 0.05) audio.sfx("construct", k);
+      } else if (ev.type === "sold") {
+        const k = mineEv ? 1 : ev.x != null ? near(ev) * 0.6 : 0;
+        if (k > 0.05) audio.sfx("deconstruct", k);
+      }
       else if (ev.type === "surge" && mineEv) audio.sfx("surge");
       else if (ev.type === "attacked" && mineEv && performance.now() - (B.alarmAt || 0) > 12000) { B.alarmAt = performance.now(); audio.sfx("alarm"); }
     }
