@@ -19,6 +19,11 @@
     "assets/voices/security_crew-attack-2.m4a",
     "assets/voices/security_crew-attack-3.m4a",
     "assets/voices/security_crew-attack-4.m4a"
+   ],
+   "death": [
+    "assets/voices/security_crew-death-1.m4a",
+    "assets/voices/security_crew-death-2.m4a",
+    "assets/voices/security_crew-death-3.m4a"
    ]
   },
   "heavy_infantry": {
@@ -36,6 +41,11 @@
     "assets/voices/heavy_infantry-attack-1.m4a",
     "assets/voices/heavy_infantry-attack-2.m4a",
     "assets/voices/heavy_infantry-attack-3.m4a"
+   ],
+   "death": [
+    "assets/voices/heavy_infantry-death-1.m4a",
+    "assets/voices/heavy_infantry-death-2.m4a",
+    "assets/voices/heavy_infantry-death-3.m4a"
    ]
   },
   "war_rig": {
@@ -108,6 +118,11 @@
     "assets/voices/private_security-attack-1.m4a",
     "assets/voices/private_security-attack-2.m4a",
     "assets/voices/private_security-attack-3.m4a"
+   ],
+   "death": [
+    "assets/voices/private_security-death-1.m4a",
+    "assets/voices/private_security-death-2.m4a",
+    "assets/voices/private_security-death-3.m4a"
    ]
   },
   "lobbyist": {
@@ -122,6 +137,11 @@
    "attack": [
     "assets/voices/lobbyist-attack-1.m4a",
     "assets/voices/lobbyist-attack-2.m4a"
+   ],
+   "death": [
+    "assets/voices/lobbyist-death-1.m4a",
+    "assets/voices/lobbyist-death-2.m4a",
+    "assets/voices/lobbyist-death-3.m4a"
    ]
   },
   "armoured_truck": {
@@ -163,6 +183,29 @@
    "attack": [
     "assets/voices/drill_tank-attack-1.m4a",
     "assets/voices/drill_tank-attack-2.m4a"
+   ]
+  }
+ },
+ "announcers": {
+  "collective": {
+   "ready": [
+    "assets/voices/announcer-collective-ready-1.m4a",
+    "assets/voices/announcer-collective-ready-2.m4a",
+    "assets/voices/announcer-collective-ready-3.m4a"
+   ]
+  },
+  "compact": {
+   "ready": [
+    "assets/voices/announcer-compact-ready-1.m4a",
+    "assets/voices/announcer-compact-ready-2.m4a",
+    "assets/voices/announcer-compact-ready-3.m4a"
+   ]
+  },
+  "deepseam": {
+   "ready": [
+    "assets/voices/announcer-deepseam-ready-1.m4a",
+    "assets/voices/announcer-deepseam-ready-2.m4a",
+    "assets/voices/announcer-deepseam-ready-3.m4a"
    ]
   }
  }

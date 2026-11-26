@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Unit acknowledgements, voiced with Gemini text-to-speech by tools/voices.mjs into web/assets/voices/. Each unit type has voices (Gemini prebuilt voice names, rotated line by line so a squad sounds like several people), an acting direction, and lines for select (clicked), move (ordered to move) and attack (ordered to attack). All lines are original; accents are Australian or corporate, never tied to a faction's ethnicity.",
+  "note": "Unit acknowledgements, voiced with Gemini text-to-speech by tools/voices.mjs into web/assets/voices/. Each unit type has voices (Gemini prebuilt voice names, rotated line by line so a squad sounds like several people), an acting direction, and lines for select (clicked), move (ordered to move) and attack (ordered to attack), and for infantry death (a comic cry when cut down). All lines are original; accents are Australian or corporate, never tied to a faction's ethnicity. Announcers: one voice per faction for its base's announcements (ready = construction complete, a building waiting to be placed).",
   "model": "gemini-3.8-flash-tts",
   "units": {
     "security_crew": {
@@ -28,6 +28,11 @@
         "Righto, get stuck in!",
         "Let's have 'em!",
         "Fair cop, here we come!"
+      ],
+      "death": [
+        "Ah, strewth!",
+        "Tell me mum!",
+        "Not on a Friday!"
       ]
     },
     "heavy_infantry": {
@@ -51,6 +56,11 @@
         "Showtime!",
         "Bring the house down!",
         "Encore? Encore!"
+      ],
+      "death": [
+        "My final scene!",
+        "Remember me fabulous!",
+        "Not the costume!"
       ]
     },
     "war_rig": {
@@ -148,6 +158,11 @@
         "Escalating to force.",
         "Trespass confirmed.",
         "Removing the obstruction."
+      ],
+      "death": [
+        "This will be reported!",
+        "I need a form!",
+        "Not covered by the policy!"
       ]
     },
     "lobbyist": {
@@ -167,6 +182,11 @@
       "attack": [
         "I'll have my people call their people.",
         "Let's make this a win-win. For me."
+      ],
+      "death": [
+        "My portfolio!",
+        "I'll circle back!",
+        "This is not a win-win!"
       ]
     },
     "armoured_truck": {
@@ -220,6 +240,41 @@
       "attack": [
         "Dig.",
         "Through you."
+      ]
+    }
+  },
+  "announcers": {
+    "collective": {
+      "voices": [
+        "Aoede"
+      ],
+      "direction": "a warm, laid-back Australian festival MC on a crackly PA, chuffed and a bit cheeky",
+      "ready": [
+        "Construction complete, legends!",
+        "She's built! Construction complete.",
+        "Build's done. Ripper."
+      ]
+    },
+    "compact": {
+      "voices": [
+        "Despina"
+      ],
+      "direction": "a smooth, smiling corporate voice assistant, polished and faintly sinister",
+      "ready": [
+        "Construction complete. Thank you for your loyalty.",
+        "Your asset is ready. Terms and conditions apply.",
+        "Construction complete. Synergy achieved."
+      ]
+    },
+    "deepseam": {
+      "voices": [
+        "Algieba"
+      ],
+      "direction": "a slow, deep, grinding machine monotone, like a drill rig that learned to talk",
+      "ready": [
+        "Structure complete.",
+        "Construction complete. Dig deeper.",
+        "Built. Now dig."
       ]
     }
   }

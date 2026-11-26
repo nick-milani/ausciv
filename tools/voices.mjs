@@ -68,7 +68,8 @@ async function main() {
   for (const [unit, u] of Object.entries(V.units)) {
     manifest.units[unit] = {};
     let n = 0;
-    for (const ev of ["select", "move", "attack"]) {
+    for (const ev of ["select", "move", "attack", "death"]) {
+      if (!u[ev]?.length) continue;
       manifest.units[unit][ev] = [];
       for (const [k, line] of (u[ev] || []).entries()) {
         const name = `${unit}-${ev}-${k + 1}.m4a`;
@@ -80,10 +81,39 @@ async function main() {
         if (flag("--dry")) continue;
         try {
           const tmp = path.replace(/\.m4a$/, ".wav");
-          writeFileSync(tmp, await speak(key, V.model, voice, u.direction, line));
+          const dir = ev === "death" ? `${u.direction}, cut down in battle: a short, comic, over-the-top cartoon death cry` : u.direction;
+          writeFileSync(tmp, await speak(key, V.model, voice, dir, line));
           execFileSync("afconvert", ["-f", "m4af", "-d", "aac", "-b", "64000", tmp, path]);
           rmSync(tmp);
           manifest.units[unit][ev].push(`assets/voices/${name}`);
+          made++;
+        } catch (e) {
+          failed++;
+          console.log(`      failed: ${e.message}`);
+        }
+      }
+    }
+  }
+  // Faction announcers: one voice per faction, files announcer-<faction>-<event>-<n>.m4a.
+  manifest.announcers = {};
+  for (const [fac, u] of Object.entries(V.announcers || {})) {
+    manifest.announcers[fac] = {};
+    let n = 0;
+    for (const ev of ["ready"]) {
+      if (!u[ev]?.length) continue;
+      manifest.announcers[fac][ev] = [];
+      for (const [k, line] of u[ev].entries()) {
+        const name = `announcer-${fac}-${ev}-${k + 1}.m4a`, path = join(OUT, name), voice = u.voices[n++ % u.voices.length];
+        if (existsSync(path) && !(flag("--force") && (!only || only === fac))) { manifest.announcers[fac][ev].push(`assets/voices/${name}`); continue; }
+        if (only && only !== fac) continue;
+        console.log(`announcer ${fac} ${ev} ${k + 1}: ${voice} "${line}"`);
+        if (flag("--dry")) continue;
+        try {
+          const tmp = path.replace(/\.m4a$/, ".wav");
+          writeFileSync(tmp, await speak(key, V.model, voice, u.direction, line));
+          execFileSync("afconvert", ["-f", "m4af", "-d", "aac", "-b", "64000", tmp, path]);
+          rmSync(tmp);
+          manifest.announcers[fac][ev].push(`assets/voices/${name}`);
           made++;
         } catch (e) {
           failed++;

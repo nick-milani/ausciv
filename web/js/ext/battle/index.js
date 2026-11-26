@@ -134,7 +134,8 @@ export function install(app) {
 
   // --- voices: units answer the radio when clicked and ordered (web/assets/voices, made by tools/voices.mjs) ---------
   let voiceLines = null;
-  fetch("assets/voices/manifest.json").then((r) => (r.ok ? r.json() : null)).then((m) => { voiceLines = m?.units || null; }).catch(() => {});
+  let announcer = null; // faction → {ready: [urls]}: the base's announcer ("Construction complete")
+  fetch("assets/voices/manifest.json").then((r) => (r.ok ? r.json() : null)).then((m) => { voiceLines = m?.units || null; announcer = m?.announcers || null; }).catch(() => {});
   const voiceTurn = new Map(); // "type:event" → next line, so lines rotate
   function voice(units, event) {
     const audio = app.campaign?.music;
@@ -148,6 +149,14 @@ export function install(app) {
     const key = `${type}:${event}`, k = voiceTurn.get(key) || 0;
     voiceTurn.set(key, k + 1);
     audio.voice(lines[k % lines.length], { cut: event !== "select" });
+  }
+  /** A dying soldier's cry (voices "death" lines), at most one every 1.5 s so a massacre is not a choir. */
+  let yelpAt = 0;
+  function yelp(type) {
+    const audio = app.campaign?.music, lines = voiceLines?.[type]?.death;
+    if (!audio?.voice || !lines?.length || performance.now() - yelpAt < 1500) return;
+    yelpAt = performance.now();
+    audio.voice(lines[Math.floor(Math.random() * lines.length)], { cut: true });
   }
 
   // --- commands ----------------------------------------------------------------------------------------------------
@@ -299,11 +308,24 @@ export function install(app) {
     for (const ev of events) {
       const mineEv = ev.owner === B.me;
       if (ev.type === "shot") { const k = near(ev); if (k > 0) audio.sfx(ev.kind === "bullet" ? "bullet" : ev.kind, k * 0.8); }
-      else if (ev.type === "death") { const k = near(ev); if (k > 0) audio.sfx(ev.kind === "building" ? "bigboom" : ev.kind === "infantry" ? "hit" : "boom", k); }
+      else if (ev.type === "death") {
+        const k = near(ev);
+        if (k <= 0) continue;
+        const pan = ev.x == null ? 0 : Math.max(-1, Math.min(1, (ev.x - cx) / ((v.x1 - v.x0) / 2))) * 0.7;
+        const kind = ev.kind === "building" ? "building" : ev.kind === "infantry" ? "infantry" : ev.item === "branded_drone" ? "drone" : "vehicle";
+        if (audio.destroy) audio.destroy(kind, { v: k, pan });
+        else audio.sfx(ev.kind === "building" ? "bigboom" : "boom", k);
+        if (ev.kind === "infantry" && k > 0.35) yelp(ev.item); // the comic death cry, if one is near enough
+      }
       else if (ev.type === "zap") audio.sfx("zap", Math.max(0.4, near(ev)));
-      else if (ev.type === "core-online") audio.sfx("bigboom", 1);
+      else if (ev.type === "core-online") (audio.destroy ? audio.destroy("building", { v: 1 }) : audio.sfx("bigboom", 1));
       else if (B.demo || B.rogue) continue;
-      else if (ev.type === "ready" && mineEv) audio.sfx("ready");
+      else if (ev.type === "ready" && mineEv) {
+        audio.sfx("ready");
+        // Your faction's announcer: "Construction complete", in its own voice (lines rotate).
+        const lines = announcer?.[B.sim.players[B.me]?.faction]?.ready;
+        if (lines?.length && audio.voice) { B.annTurn = (B.annTurn || 0) + 1; audio.voice(lines[B.annTurn % lines.length], { cut: true }); }
+      }
       else if (ev.type === "unit" && mineEv) audio.sfx("unit");
       else if (ev.type === "built" && B.sim.tick > 1) { // construction: yours in full, theirs if it is on screen
         const at = B.sim.entities.find((e) => e.id === ev.id), k = mineEv ? 1 : at ? near(at) * 0.6 : 0;

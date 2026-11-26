@@ -28,6 +28,8 @@ const INTRO_BARS = 2;
 const MUTE_KEY = "ausciv.music-muted";
 // The real score (Gemini Lyria tracks Nick picked): one song per part of the game, looped (Nick: "each level should
 // only have one song"). The synth riff below is only the fallback if a file will not load.
+import { createFx } from "./fx.js";
+
 const TRACKS = {
   calm: [{ src: "assets/music/calm-map.mp3", start: 0 }], // the cold open's bait only: the lullaby joke
   // The campaign map and the menus: the Bourne-style thriller takes, in turn (the vault cutscene keeps violas take 2).
@@ -56,6 +58,7 @@ export function createMusic() {
   try { sfxMuted = localStorage.getItem(SFX_KEY) === "1"; } catch { /* fine */ }
   let gestureWait = null;
   let voiceBus = null, voiceOn = null, cineBus = null;
+  let fx = null, fxOut = null; // battle destruction sounds (fx.js): full fidelity, their own limiter
   const voiceBuffers = new Map(); // url → Promise<AudioBuffer|null>
 
   function shaper(fn, n = 4096) {
@@ -92,6 +95,14 @@ export function createMusic() {
     cineBus = ctx.createGain();
     cineBus.gain.value = sfxMuted ? 0 : 1;
     cineBus.connect(lim).connect(ctx.destination);
+    // Destruction (fx.js): explosions need their crack and air, so not the 9-bit DAC either: a limiter, then a soft
+    // clip so a pile-up of blasts saturates instead of clipping.
+    const fxLim = ctx.createDynamicsCompressor();
+    fxLim.threshold.value = -10; fxLim.knee.value = 4; fxLim.ratio.value = 20; fxLim.attack.value = 0.001; fxLim.release.value = 0.2;
+    fxOut = ctx.createGain();
+    fxOut.gain.value = sfxMuted ? 0 : 1;
+    fxOut.connect(fxLim).connect(shaper((x) => Math.tanh(x * 1.2) / Math.tanh(1.2))).connect(ctx.destination);
+    fx = createFx(ctx, fxOut);
     // Voices: a field radio. Band-limited to 300 Hz–3.2 kHz, lightly overdriven, a touch of hiss; straight out (not
     // through the 9-bit DAC: words must stay clear).
     const vhp = ctx.createBiquadFilter(); vhp.type = "highpass"; vhp.frequency.value = 300;
@@ -469,6 +480,15 @@ export function createMusic() {
       if (++sfxCount > 14) return;
       SFX[kind](now + 0.005, Math.min(1, Math.max(0.05, v)));
     },
+    /** Something destroyed (fx.js): kind "vehicle" | "drone" | "building" | "infantry" | "blast"; v = nearness 0..1,
+     * pan -1..1. Shares the effects' rate cap. */
+    destroy(kind, { v = 1, pan = 0 } = {}) {
+      if (!ctx || ctx.state !== "running" || sfxMuted || !fx) return;
+      const now = ctx.currentTime;
+      if (now - sfxWindow > 0.1) { sfxWindow = now; sfxCount = 0; }
+      if ((sfxCount += 2) > 14) return;
+      fx.play(kind, now + 0.005, { v: Math.min(1, Math.max(0.05, v)), pan });
+    },
     /** A cinematic effect (the cold open's strike: lockon, heartbeat, impact, emp, siren), full fidelity. */
     cine(kind) {
       if (!ctx || ctx.state !== "running" || sfxMuted || !CINE[kind]) return;
@@ -507,6 +527,7 @@ export function createMusic() {
       if (sfxGain) sfxGain.gain.value = sfxMuted ? 0 : 0.8;
       if (voiceBus) voiceBus.gain.value = sfxMuted ? 0 : 1.1;
       if (cineBus) cineBus.gain.value = sfxMuted ? 0 : 1;
+      if (fxOut) fxOut.gain.value = sfxMuted ? 0 : 1;
       if (!sfxMuted && ctx && ctx.state !== "running") ctx.resume().catch(() => {});
       api.onchange?.();
     },
