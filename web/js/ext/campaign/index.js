@@ -15,6 +15,7 @@
 
 import { playCutscene } from "./cutscene.js";
 import { playIntro } from "./intro.js";
+import { createMusic } from "./music.js";
 import { drawPortrait } from "./stills.js";
 import { staticNoise } from "./vhs.js";
 import { ESSAY_URL, USACIV_URL } from "../../app/links.js";
@@ -43,6 +44,19 @@ const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padSt
 
 export function install(app) {
   const save = createSave();
+
+  // The score (a synthesised placeholder until Nick's tracks; music.js), a mute button, and a pill while the browser
+  // still waits for a click before it allows sound.
+  const music = createMusic();
+  const pill = overlay("sound-pill", "🔇 Click anywhere for sound");
+  pill.hidden = true;
+  const muteBtn = app.ui.addTopButton({ id: "btn-music", icon: "♪", label: "Music", title: "Music on or off", onClick: () => music.setMuted(!music.muted) });
+  music.onchange = () => {
+    pill.hidden = !(music.playing && !music.muted && music.needsGesture);
+    muteBtn?.setAttribute("aria-pressed", String(!music.muted));
+    muteBtn?.classList.toggle("muted", music.muted);
+  };
+  music.onchange();
   const files = new Map();
   const scenarioFile = (id) => {
     if (!files.has(id)) files.set(id, fetch(`data/scenarios/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
@@ -400,35 +414,21 @@ export function install(app) {
     else coldOpen();
   }
 
-  /** The cold open: the usaciv bait, the engine tech demo (intro.js), then the prologue's live battle. */
+  /** The cold open: the usaciv bait, the glitch and the metal, one dive into the prologue's live battle (intro.js). */
   async function coldOpen() {
     closeMenu(false);
     closeCard();
     try { sessionStorage.setItem(COLD_KEY, "1"); } catch { /* fine */ }
     if (location.hash) history.replaceState(null, "", location.pathname + location.search); // start from a clean link
-    const sc = await scenarioFile("prologue");
-    const map = sc ? await fetch(`data/tactical/${sc.map}.json`).then((r) => r.json()).catch(() => null) : null;
+    if (app.mode) app.setMode(null);
     await playIntro(app, {
-      battleCell: sc?.camera?.cell, origin: map?.origin,
-      // Into the battle without a jump: start from where the dive ended and fly down to the battle's own view.
-      onBattle: () => new Promise((resolve) => {
-        const c = app.cam, from = { x: c.x, y: c.y };
-        const off = app.on("battle", () => {
-          off();
-          const to = { x: c.x, y: c.y, s: c.scale };
-          c.stop();
-          c.scale = c.limits?.min ?? c.scale;
-          c.x = from.x;
-          c.y = from.y;
-          c.clamp();
-          c.flyTo(to.x, to.y, to.s, 1800);
-          app.moved();
-          resolve();
-        });
-        app.setMode("battle", { scenario: "prologue" });
+      music,
+      startBattle: () => new Promise((resolve) => {
+        const off = app.on("battle", () => { off(); resolve(); });
+        app.setMode("battle", { scenario: "prologue", cinematic: true, hidden: true });
       }),
     });
   }
 
-  app.campaign = { save, cutscene, briefing, endCard, openMenu, closeMenu, titleCard };
+  app.campaign = { music, save, cutscene, briefing, endCard, openMenu, closeMenu, titleCard };
 }

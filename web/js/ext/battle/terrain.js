@@ -206,5 +206,20 @@ export function createTerrain(grid) {
     }
   }
 
-  return { draw, tiles, bounds: { x0: ox, y0: oy, x1: ox + W, y1: oy + H } };
+  /** Paint missing tiles for up to `ms` of time (both LODs, the coarse one first); true once every tile exists.
+   * The cold open warms the whole map before its dive, so no tile is painted mid-flight. */
+  let warmAt = 0;
+  function warm(ms = 8) {
+    const t0 = performance.now();
+    const n = TX * TY;
+    while (warmAt < n * LODS.length) {
+      const lod = Math.floor(warmAt / n), k = warmAt % n;
+      tile(lod, k % TX, Math.floor(k / TX));
+      warmAt++;
+      if (performance.now() - t0 > ms) break;
+    }
+    return warmAt >= n * LODS.length;
+  }
+
+  return { draw, tiles, warm, bounds: { x0: ox, y0: oy, x1: ox + W, y1: oy + H } };
 }

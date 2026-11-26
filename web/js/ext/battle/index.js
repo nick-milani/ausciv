@@ -310,7 +310,8 @@ export function install(app) {
   // --- input -------------------------------------------------------------------------------------------------------
   const world = (e) => app.cam.toWorld(e.clientX, e.clientY);
   function onInput(type, e) {
-    if (!B) return false;
+    if (!B || B.hidden) return false; // the cold open's bait: the map is usaciv's until the battle shows
+    if (B.cinematic) return true; // mid-dive: the intro owns the input
     const canvas = e.target;
     if (type === "contextmenu") return true;
     if (type === "pointerdown") {
@@ -424,7 +425,7 @@ export function install(app) {
   const terrainLayer = {
     id: "battle-terrain",
     z: 88, // over the strategic map, under the 90s palette pass (89) and the state names
-    visible: () => !!B,
+    visible: () => !!B && !B.hidden,
     sig: () => (B ? B.scenario.id : ""),
     draw(ctx, vp, w, o) {
       B.terrain.draw(ctx, vp, o.s);
@@ -434,7 +435,7 @@ export function install(app) {
     id: "battle-world",
     z: 40,
     draw(ctx, cam) {
-      if (!B) return;
+      if (!B || B.hidden) return;
       const px = 1 / cam.scale;
       const now = performance.now();
       const a = Math.min(1, B.acc / DT);
@@ -522,7 +523,12 @@ export function install(app) {
     id: "battle-fog",
     z: 60,
     draw(ctx, cam) {
-      if (!B) return;
+      if (!B || B.hidden) return;
+      // The cold open's dive: the shroud and the black beyond the map fade in as the camera closes on the battle.
+      const fade = B.cinematic ? Math.min(1, Math.max(0, Math.log(cam.scale / 1.5) / Math.log(12 / 1.5))) : 1;
+      if (fade <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = fade;
       B.fog.draw(ctx, B.sim.fog[B.me], B.sim.fogVersion);
       // Beyond the battle map: black, as if the shroud ran on.
       const b = B.terrain.bounds, v = cam.view(), m = 1e3;
@@ -531,6 +537,7 @@ export function install(app) {
       ctx.fillRect(b.x1, v.y0 - m, v.x1 - b.x1 + m, v.y1 - v.y0 + 2 * m);
       ctx.fillRect(b.x0, v.y0 - m, b.x1 - b.x0, b.y0 - v.y0 + m);
       ctx.fillRect(b.x0, b.y1, b.x1 - b.x0, v.y1 - b.y1 + m);
+      ctx.restore();
     },
   };
   const boxOverlay = {
@@ -596,6 +603,23 @@ export function install(app) {
 
   // --- the mode ------------------------------------------------------------------------------------------------------
   let removers = [];
+  const fitScale = () => {
+    const b = B.terrain.bounds;
+    return Math.min((app.cam.w - SIDEBAR_W) / (b.x1 - b.x0), (app.cam.h - 80) / (b.y1 - b.y0));
+  };
+  /** The battle's opening view: the scenario's camera cell and zoom, left of the sidebar. */
+  function startView() {
+    const scale = Math.min(MAX_SCALE, Math.max(fitScale(), B.scenario.camera?.scale || 32));
+    return { x: B.base[0] + SIDEBAR_W / 2 / scale, y: B.base[1], scale };
+  }
+  /** Clamp the camera to the battle map and hide the strategic map's chrome. */
+  function frameBattle() {
+    app.cam.bounds = B.terrain.bounds;
+    app.cam.limits = { min: fitScale(), max: MAX_SCALE };
+    app.cam.insets = { right: SIDEBAR_W };
+    app.setMapChrome({ labels: false, banners: false });
+    document.body.classList.add("in-battle");
+  }
   async function enter(params) {
     const id = params?.scenario || DEFAULT_SCENARIO;
     const scenario = await getJSON(`data/scenarios/${id}.json`);
@@ -618,13 +642,10 @@ export function install(app) {
       base: [g.ox + start[0], g.oy + start[1]],
       mission, demo: sim.players[me].autopilot === true, paused: false, tip: 0, tipsFrom: performance.now(), ordered: false, rogue: false,
     };
-    const b = B.terrain.bounds;
-    const fit = Math.min((app.cam.w - SIDEBAR_W) / (b.x1 - b.x0), (app.cam.h - 80) / (b.y1 - b.y0));
-    app.cam.bounds = b;
-    app.cam.limits = { min: fit, max: MAX_SCALE };
-    app.cam.insets = { right: SIDEBAR_W };
-    app.setMapChrome({ labels: false, banners: false });
-    document.body.classList.add("in-battle");
+    B.cinematic = !!params?.cinematic;
+    B.hidden = !!params?.hidden;
+    if (B.cinematic) app.cam.limits = { min: 0.05, max: MAX_SCALE }; // one zoom range, Australia to the war rig
+    else frameBattle();
     app.panels.close();
     removers = [
       app.registerStaticLayer(terrainLayer),
@@ -635,15 +656,18 @@ export function install(app) {
     app.setInputHook(onInput);
     hud.hidden = B.demo;
     if (!B.demo) sidebar.show(B);
-    demoEl.hidden = !B.demo;
+    demoEl.hidden = !B.demo || B.cinematic;
     missionSig = "";
     showSel();
-    app.cam.stop();
-    app.cam.scale = Math.min(MAX_SCALE, Math.max(fit, scenario.camera?.scale || 32));
-    app.cam.x = B.base[0] + SIDEBAR_W / 2 / app.cam.scale;
-    app.cam.y = B.base[1];
-    app.cam.clamp();
-    app.moved();
+    if (!B.cinematic) {
+      app.cam.stop();
+      const v = startView();
+      app.cam.scale = v.scale;
+      app.cam.x = v.x;
+      app.cam.y = v.y;
+      app.cam.clamp();
+      app.moved();
+    }
     B.raf = requestAnimationFrame(loop);
     app.emit("battle", { started: true, scenario: id });
   }
@@ -700,6 +724,21 @@ export function install(app) {
     /** Pause or resume the battle (the main menu pauses it). */
     pause(on) { if (B) { B.paused = !!on; B.last = 0; } },
     takeOver: () => B && takeOver(commanderUnit()),
+    // The cold open (campaign/intro.js): a battle entered with {cinematic, hidden} runs unseen, then shows, while the
+    // camera dives from Australia; endCinematic() hands the camera and the screen to the battle.
+    get cinematic() { return !!B?.cinematic; },
+    get startView() { return B ? startView() : null; },
+    get terrain() { return B?.terrain || null; },
+    show() { if (B) { B.hidden = false; app.invalidate(); } },
+    endCinematic() {
+      if (!B?.cinematic) return;
+      B.cinematic = false;
+      B.hidden = false;
+      frameBattle();
+      app.cam.clamp();
+      demoEl.hidden = !B.demo;
+      app.invalidate();
+    },
     command: (x, y) => B && command(x, y),
   };
 }

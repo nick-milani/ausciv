@@ -1,22 +1,31 @@
-// The cold open's bait and switch (M5). A bare link first looks like plain usaciv, just with Australia: the flat hex
-// map, "★ Australia" in the corner, no hologram, no 90s palette, no game readouts. A few seconds in, the signal
-// glitches, the brand flips to AUSCIV, and the camera dives on the Pilbara as a tech demo of the engine, switching
-// each layer on with a caption (relief and cover, the hologram, the terrain art, the 256-colour palette), down to the
-// 1 km battle grid, where the prologue's battle is already being fought. Then "Click the war rig to take command".
+// The cold open (M5), a bait and switch in one continuous camera move.
 //
-// Touching the map during the fake phase starts the dive at once; a key or click during the dive skips to the battle.
+//   0 s     It looks like plain usaciv with Australia: the whole continent, "★ Australia", no hologram, no 90s
+//           palette, no game readouts. The prologue's battle is already running, unseen (battle mode with
+//           {cinematic, hidden}), and its terrain tiles are painted in idle time, so nothing is painted mid-flight.
+//   4.5 s   (or the first touch) The signal glitches, the brand flips to AUSCIV, the metal fades in, and the camera
+//           flies one smooth path from the continent down to the commander's war rig (the camera's van Wijk zoom
+//           path, no limits on the way), switching the engine's layers on with captions; the battle's shroud fades
+//           in as it closes. On landing the battle takes the camera: "Click the war rig to take command".
+//
+// A key or click during the dive lands it at once.
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const DIVE_MS = 10500;
+const CAPTIONS = [
+  [0.02, "AUSCIV://BOOT  usaciv engine · 25 km hex grid · ETOPO1 relief · rule-based land cover"],
+  [0.22, "HOLOGRAM COMMAND LAYER · ONLINE"],
+  [0.42, "PROCEDURAL TERRAIN · mesas · spinifex · salt pans · always summer"],
+  [0.6, "256-COLOUR DIGITISED PALETTE · 1995 MODE"],
+  [0.78, "1 KM BATTLE GRID · 20 Hz DETERMINISTIC SIM · LIVE FEED: PILBARA"],
+];
 
-export function playIntro(app, { battleCell = [70, 42], origin = [498, 1407], onBattle }) {
-  let stage = "fake", skip = false, wake = null;
+export function playIntro(app, { music, startBattle }) {
   const body = document.body;
   const brand = document.querySelector(".brand");
   const brandHTML = brand?.innerHTML;
   const toggles = Object.fromEntries((app.ui.mapToggles?.() || []).map((t) => [t.id, t.on]));
-  const restoreLayers = () => {
-    for (const id of ["hologram", "retro"]) app.ui.setMapToggle(id, toggles[id] !== false);
-  };
+  let stage = "fake", wake = null, skip = false;
 
   body.classList.add("intro-fake");
   if (brand) brand.innerHTML = '<span class="brand-emblem" aria-hidden="true">★</span><span class="brand-text">Australia</span>';
@@ -35,7 +44,7 @@ export function playIntro(app, { battleCell = [70, 42], origin = [498, 1407], on
 
   function onInput(e) {
     if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
-    if (stage === "fake") { wake?.(); return; } // they took the bait: start the show now
+    if (stage === "fake") { wake?.(); return; } // they took the bait: the show starts now
     if (stage === "dive") {
       skip = true;
       wake?.();
@@ -45,64 +54,77 @@ export function playIntro(app, { battleCell = [70, 42], origin = [498, 1407], on
   window.addEventListener("pointerdown", onInput, true);
   window.addEventListener("wheel", onInput, { capture: true, passive: true });
   window.addEventListener("keydown", onInput, true);
+  const wait = (ms) => new Promise((r) => {
+    const t = setTimeout(() => { wake = null; r(); }, ms);
+    wake = () => { clearTimeout(t); wake = null; r(); };
+  });
 
-  /** Wait up to ms (cut short by input); true if the intro is being skipped. */
-  const beat = (ms) => new Promise((r) => { const t = setTimeout(() => { wake = null; r(skip); }, ms); wake = () => { clearTimeout(t); wake = null; r(skip); }; });
   let capTimer = 0;
   function say(text) {
-    cap.classList.remove("on");
-    void cap.offsetWidth;
-    cap.textContent = "";
     cap.classList.add("on");
     let n = 0;
     clearInterval(capTimer);
-    capTimer = setInterval(() => { cap.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(capTimer); }, 22);
+    capTimer = setInterval(() => { cap.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(capTimer); }, 20);
   }
   const glitch = (ms = 380) => { body.classList.add("intro-glitch"); setTimeout(() => body.classList.remove("intro-glitch"), ms); };
-  const fly = (x, y, s, ms) => app.flyTo(x, y, s, ms);
-
-  const bx = origin[0] + battleCell[0], by = origin[1] + battleCell[1];
-  const home = { s: app.cam.scale };
 
   async function run() {
-    await beat(4800); // the bait: it is just usaciv, with Australia
+    // The battle starts now, unseen; its tiles are painted while the bait is on screen.
+    const ready = startBattle();
+    let warmed = false;
+    ready.then(() => {
+      const step = () => { if (!app.battle?.terrain) return; warmed = app.battle.terrain.warm(10); if (!warmed) setTimeout(step, 16); };
+      step();
+    });
+    await wait(4500);
+    await ready;
+    for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the tiles first
+
+    // The switch.
     stage = "dive";
-    hint.hidden = false;
-    glitch(520);
-    await sleep(260);
+    glitch(650);
+    music?.start({ fadeIn: 3.5 });
+    await sleep(320);
     body.classList.remove("intro-fake");
     if (brand) brand.innerHTML = brandHTML;
-    say("AUSCIV://BOOT  usaciv engine · 25 km hex grid · ETOPO1 relief · rule-based land cover");
-    fly(bx - 120, by - 40, home.s * 3.2, 1800);
-    if (await beat(2300)) return;
-    app.ui.setMapToggle("hologram", true);
-    glitch(200);
-    say("HOLOGRAM COMMAND LAYER · ONLINE");
-    fly(bx - 30, by, Math.min(app.cam.maxScale ?? 6, home.s * 10), 1900);
-    if (await beat(2300)) return;
-    say("PROCEDURAL TERRAIN · mesas · spinifex · salt pans · always summer");
-    fly(bx, by, app.cam.maxScale ?? 6, 1800);
-    if (await beat(2000)) return;
-    app.ui.setMapToggle("retro", true);
-    glitch(260);
-    say("256-COLOUR DIGITISED PALETTE · 1995 MODE");
-    if (await beat(1900)) return;
-    say("1 KM BATTLE GRID · 20 Hz DETERMINISTIC SIM · LIVE FEED: PILBARA");
-    if (await beat(1200)) return;
+    hint.hidden = false;
+    app.battle.show();
+
+    // One flight, the whole way down.
+    const to = app.battle.startView;
+    const cam = app.cam;
+    cam.stop();
+    cam.flyTo(to.x, to.y, to.scale, DIVE_MS);
+    const t0 = performance.now();
+    let next = 0, holo = false, retro = false;
+    while (cam.flight && !skip) {
+      const f = (performance.now() - t0) / DIVE_MS;
+      while (next < CAPTIONS.length && f >= CAPTIONS[next][0]) say(CAPTIONS[next++][1]);
+      if (!holo && f > 0.2) { holo = true; app.ui.setMapToggle("hologram", true); glitch(180); }
+      if (!retro && f > 0.58) { retro = true; app.ui.setMapToggle("retro", true); glitch(220); }
+      app.requestDraw();
+      await sleep(50);
+    }
+    if (skip) {
+      cam.flyTo(to.x, to.y, to.scale, 900);
+      while (cam.flight) await sleep(50);
+    }
   }
 
-  return run().then(async () => {
+  return run().then(() => {
+    stage = "done";
     window.removeEventListener("pointerdown", onInput, true);
     window.removeEventListener("wheel", onInput, { capture: true });
     window.removeEventListener("keydown", onInput, true);
     clearInterval(capTimer);
     body.classList.remove("intro-fake");
     if (brand && brand.innerHTML !== brandHTML) brand.innerHTML = brandHTML;
-    restoreLayers();
+    for (const id of ["hologram", "retro"]) app.ui.setMapToggle(id, toggles[id] !== false);
     hint.remove();
-    glitch(420);
-    await onBattle?.();
-    cap.classList.remove("on");
-    setTimeout(() => cap.remove(), 600);
+    app.battle?.endCinematic();
+    app.moved();
+    music?.setLevel(0.4, 3); // the first mission starts: the score sits under the battle
+    setTimeout(() => cap.classList.remove("on"), 1200);
+    setTimeout(() => cap.remove(), 1800);
   });
 }

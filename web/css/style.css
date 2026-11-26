@@ -805,3 +805,8 @@ body.intro-glitch #map { animation: intro-tear .12s steps(2, end) infinite; }
   0% { transform: translate(-6px, 0); filter: hue-rotate(90deg) saturate(2) contrast(1.4); }
   100% { transform: translate(5px, 2px); filter: hue-rotate(-60deg) brightness(1.5); }
 }
+.sound-pill { position: fixed; top: calc(var(--topbar-h) + 10px); right: 14px; z-index: 31; padding: 6px 12px; pointer-events: none;
+  font: 700 12px var(--serif); letter-spacing: .12em; text-transform: uppercase; color: #ffc24a;
+  background: rgba(20,8,0,.75); border: 1px solid rgba(255,194,74,.6); animation: holo-blink 1.4s steps(2, end) infinite; }
+.sound-pill[hidden] { display: none; }
+#btn-music.muted { opacity: .55; text-decoration: line-through; }
