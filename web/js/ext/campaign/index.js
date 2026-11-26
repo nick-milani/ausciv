@@ -10,7 +10,8 @@
 //   A returning player (progress saved) lands on the campaign map with the menu open.
 //
 // Esc (or the Menu button) opens the main menu at any time and pauses a battle. #cutscene=<id> plays a cutscene
-// (twist, briefing, ending): for testing and sharing. Progress lives in localStorage and fails quietly.
+// (twist, briefing, ending): for testing and sharing; #intro replays the cold open. Progress lives in
+// localStorage and fails quietly.
 
 import { playCutscene } from "./cutscene.js";
 import { playIntro } from "./intro.js";
@@ -20,6 +21,7 @@ import { ESSAY_URL, USACIV_URL } from "../../app/links.js";
 import { esc } from "../../format.js";
 
 const SAVE_KEY = "ausciv.save.v1";
+const COLD_KEY = "ausciv.coldopen"; // sessionStorage: this tab is in the cold open (a reload replays it)
 const CAMPAIGN = new Set(["prologue", "mission1", "ending"]);
 const CUTSCENES = { twist: "prologue", briefing: "mission1", ending: "ending" }; // cutscene → scenario file
 
@@ -121,7 +123,7 @@ export function install(app) {
     if (inBattle && app.battle?.demo) items.push(["takeover", "Take command"]);
     if (inBattle && CAMPAIGN.has(id) && !app.battle?.demo) items.push(["restart", "Restart this battle"]);
     if (s.prologueDone) items.push(["campaign", "Campaign map"]);
-    items.push(["prologue", s.prologueDone ? "Play the prologue again" : "Watch the prologue"]);
+    items.push(["intro", "Watch the intro again"], ["prologue", "Play the prologue"]);
     if (s.prologueDone) items.push(["scene:twist", "Cutscene: the vault"], ["scene:briefing", "Cutscene: Mission 1 briefing"]);
     if (s.endingSeen) items.push(["scene:ending", "Cutscene: the Core"], ["endcard", "The end card"]);
     items.push(["explore", "Explore the map"], ["essay", "Read the essay"], ["credits", "Credits"]);
@@ -154,6 +156,7 @@ export function install(app) {
     else if (a === "restart") battle(app.modeParams.scenario);
     else if (a === "campaign") { closeMenu(false); closeCard(); app.setMode("campaign"); }
     else if (a === "prologue") battle("prologue");
+    else if (a === "intro") { closeMenu(false); closeCard(); app.setMode(null); coldOpen(); }
     else if (a.startsWith("scene:")) { closeMenu(false); await cutscene(a.slice(6)); if (app.mode === "battle" && !card) app.battle.pause(false); }
     else if (a === "endcard") { closeMenu(false); endCard(); }
     else if (a === "explore") { closeMenu(false); closeCard(); app.setMode(null); }
@@ -328,7 +331,10 @@ export function install(app) {
   }
 
   // --- the flow ----------------------------------------------------------------------------------------------------------
-  app.on("takeover", () => save.set({ tookCommand: true }));
+  app.on("takeover", () => {
+    save.set({ tookCommand: true });
+    try { sessionStorage.removeItem(COLD_KEY); } catch { /* fine */ }
+  });
   app.on("battle-static", () => { staticScreen(1800); });
   app.on("mission-end", (ev) => {
     if (!CAMPAIGN.has(ev.scenario)) return false; // test battles keep their own result screen
@@ -381,14 +387,25 @@ export function install(app) {
 
   // --- where a visit starts --------------------------------------------------------------------------------------------
   // Extensions install after the URL was applied: a link that names a battle, a cutscene or a place keeps it.
+  // A reload during the cold open's battle (the URL by then reads #at=…&battle=prologue) plays the cold open again,
+  // as long as the player has not taken command; #intro plays it on request.
   const h = location.hash.replace(/^#/, "");
-  if (!app.mode && !h) {
+  const keys = new URLSearchParams(h);
+  let replay = false;
+  try { replay = sessionStorage.getItem(COLD_KEY) === "1"; } catch { /* no storage: no replay */ }
+  if (keys.has("intro")) { app.setMode(null); coldOpen(); }
+  else if (replay && keys.get("battle") === "prologue" && !save.get().tookCommand) { app.setMode(null); coldOpen(); }
+  else if (!app.mode && !h) {
     if (save.get().prologueDone) { app.setMode("campaign"); openMenu(); }
     else coldOpen();
   }
 
   /** The cold open: the usaciv bait, the engine tech demo (intro.js), then the prologue's live battle. */
   async function coldOpen() {
+    closeMenu(false);
+    closeCard();
+    try { sessionStorage.setItem(COLD_KEY, "1"); } catch { /* fine */ }
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search); // start from a clean link
     const sc = await scenarioFile("prologue");
     const map = sc ? await fetch(`data/tactical/${sc.map}.json`).then((r) => r.json()).catch(() => null) : null;
     await playIntro(app, {
