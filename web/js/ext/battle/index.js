@@ -647,8 +647,14 @@ export function install(app) {
         const tgt = e.target ? byId(e.target) : null;
         const aim = tgt ? Math.atan2(tgt.y - e.y, tgt.x - e.x) : an.aim;
         if (e.kind === "building") {
-          if (!drawBuildingV(ctx, px, tsec, e.type, g.ox + e.cx, g.oy + e.cy, e.w, e.h, F, { ...an, aim: aim ?? -0.4 + Math.sin(tsec * 0.4 + e.id) * 0.8, powered: e.powered }))
+          // Zoomed far out, buildings swell a little (up to 1.25x at 8 px/km, none from 20 up) about their footing,
+          // so the base still reads next to the units' minimum size.
+          const bk = 1 + 0.25 * Math.min(1, Math.max(0, (20 - cam.scale) / 12));
+          const fx = g.ox + e.cx + e.w / 2, fy = g.oy + e.cy + e.h;
+          if (bk > 1) { ctx.save(); ctx.translate(fx, fy); ctx.scale(bk, bk); ctx.translate(-fx, -fy); }
+          if (!drawBuildingV(ctx, px / bk, tsec, e.type, g.ox + e.cx, g.oy + e.cy, e.w, e.h, F, { ...an, aim: aim ?? -0.4 + Math.sin(tsec * 0.4 + e.id) * 0.8, powered: e.powered }))
             drawBuilding(ctx, e, g, B.factionOf[e.owner], cam.scale, { quantize: q });
+          if (bk > 1) ctx.restore();
           continue;
         }
         else {

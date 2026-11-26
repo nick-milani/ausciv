@@ -453,11 +453,15 @@ function teamRing(g, px, x, y, r, F) {
 }
 
 /** Draw a unit. Returns false if this type has no vector art (the caller falls back). */
+/** How much of the minimum on-screen size a unit keeps: all of it from 24 px/km up, easing to 55% at the widest zoom,
+ *  so zoomed far out a truck no longer outgrows the base it came from. */
+const minFrac = (px) => Math.min(1, Math.max(0.55, 1 / (px * 24)));
+
 export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
-  const kind = KIND[e.type];
+  const kind = KIND[e.type], mf = minFrac(px);
   if (kind) {
-    // Never smaller than ~16 px tall on screen, so a squad still reads zoomed out.
-    const k = Math.max(1, (px * 16) / 0.44);
+    // Never smaller than ~16 px tall on screen (less at the widest zoom), so a squad still reads zoomed out.
+    const k = Math.max(1, (px * 16 * mf) / 0.44);
     g.save(); g.translate(x, y); g.scale(k, k);
     g.fillStyle = "rgba(20,10,4,.35)"; g.beginPath(); g.ellipse(0.05, 0.012, 0.09, 0.035, 0, 0, TAU); g.fill();
     teamRing(g, px / k, 0, 0.005, 0.11, F);
@@ -465,11 +469,11 @@ export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
     g.restore();
     return true;
   }
-  if (e.type === "branded_drone") { teamRing(g, px, x, y + 0.06, Math.max(0.3, px * 14), F); drone(g, px, t, e, x, y, F, A, Math.max(0.8, (px * 24) / 0.6)); return true; }
+  if (e.type === "branded_drone") { teamRing(g, px, x, y + 0.06, Math.max(0.3, px * 14), F); drone(g, px, t, e, x, y, F, A, Math.max(0.8, (px * 24 * mf) / 0.6)); return true; }
   const spec = VEH[e.type];
   if (!spec) return false;
   const nominal = ((e.radius || 0.42) * 2.3) / spec.L; // fit the art to the unit's footprint
-  const k = Math.max(nominal, (px * 26) / spec.L); // never shorter than ~26 px on screen
+  const k = Math.max(nominal, (px * 26 * mf) / spec.L); // never shorter than ~26 px on screen (less zoomed far out)
   teamRing(g, px, x, y + 0.04 * k, spec.L * 0.62 * k, F);
   vehicle(g, px, t, e, x, y, F, A, k);
   return true;
@@ -481,7 +485,7 @@ export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
 export function drawDeathV(g, px, t, d, age) {
   const F = d.F || FACTION.collective;
   if (KIND[d.type]) {
-    const k = Math.max(1, (px * 16) / 0.44);
+    const k = Math.max(1, (px * 16 * minFrac(px)) / 0.44);
     const fall = Math.min(1, age / 0.35), fade = age > 1.2 ? Math.max(0, 1 - (age - 1.2) / 0.8) : 1;
     if (fade <= 0) return false;
     const side = Math.cos(d.dir || 0) >= 0 ? -1 : 1; // falls backwards
@@ -504,7 +508,7 @@ export function drawDeathV(g, px, t, d, age) {
   if (!spec && d.type !== "branded_drone") return false;
   if (age > 2.2) return false;
   // Chunks: hull plates, the cab, wheels, flying on arcs and spinning, then gone into the smoke.
-  const k = Math.max(((d.radius || 0.42) * 2.3) / (spec?.L || 1), (px * 26) / (spec?.L || 1));
+  const k = Math.max(((d.radius || 0.42) * 2.3) / (spec?.L || 1), (px * 26 * minFrac(px)) / (spec?.L || 1));
   const n = 9;
   for (let j = 0; j < n; j++) {
     const a = rnd(d.id * 17 + j, 5) * TAU, sp = (0.4 + rnd(d.id + j, 6) * 0.9) * k;
