@@ -837,3 +837,12 @@ body.retro .panel, body.retro .camp-card, body.retro .cm-inner { text-shadow: 1p
 /* The intro opens from black, every time. */
 .intro-black { position: fixed; inset: 0; z-index: 70; background: #000; opacity: 1; pointer-events: none; transition: opacity 2.2s ease-out; }
 .intro-black.out { opacity: 0; }
+
+/* The cold open's strike (campaign/intro.js): a white-out with a magenta burn, and the screen shaking. */
+.intro-flash { position: fixed; inset: 0; z-index: 70; pointer-events: none;
+  background: radial-gradient(ellipse at 30% 40%, #fff 0%, #fff6e0 35%, rgba(255,80,200,.85) 75%, rgba(80,0,60,.7) 100%);
+  animation: intro-flash 1.4s ease-out forwards; }
+@keyframes intro-flash { 0% { opacity: 1; } 12% { opacity: 1; } 100% { opacity: 0; } }
+body.intro-shake { animation: intro-shake .09s linear infinite; }
+@keyframes intro-shake { 0% { transform: translate(9px, -6px); } 25% { transform: translate(-11px, 4px); } 50% { transform: translate(6px, 9px); }
+  75% { transform: translate(-7px, -10px); } 100% { transform: translate(4px, 3px); } }

@@ -79,6 +79,78 @@ export function playIntro(app, { music, startBattle }) {
   }
   const glitch = (ms = 380) => { body.classList.add("intro-glitch"); setTimeout(() => body.classList.remove("intro-glitch"), ms); };
 
+  /** The Mega AI hits Australia: a targeting lock with beeps and a heartbeat, then a white-out, a shockwave across the
+   * continent, the map shaking and tearing, the blast, debris, an EMP crackle and an air-raid siren. */
+  async function strike([tx, ty]) {
+    const t0 = performance.now();
+    let hitAt = Infinity;
+    const overlay = {
+      id: "intro-strike",
+      z: 125,
+      draw(ctx, cam) {
+        const now = performance.now(), px = 1 / cam.scale;
+        const lock = (now - t0) / 1000;
+        if (now < hitAt + 200) {
+          // The reticle: closing brackets, a turning ring, a pulse.
+          const close = Math.min(1, lock / 1.2), R = px * (120 - close * 80);
+          const blink = Math.floor(lock * (4 + lock * 8)) % 2 === 0;
+          ctx.strokeStyle = `rgba(255,40,40,${blink ? 1 : 0.55})`;
+          ctx.lineWidth = px * 3;
+          ctx.beginPath(); ctx.arc(tx, ty, R, lock * 3, lock * 3 + Math.PI * 1.5); ctx.stroke();
+          ctx.lineWidth = px * 4;
+          for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const cx = tx + sx * R * 1.3, cy = ty + sy * R * 1.3, L = R * 0.5;
+            ctx.beginPath(); ctx.moveTo(cx - sx * L, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy - sy * L); ctx.stroke();
+          }
+          ctx.beginPath();
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(tx + dx * R * 0.35, ty + dy * R * 0.35); ctx.lineTo(tx + dx * R * 0.9, ty + dy * R * 0.9); }
+          ctx.stroke();
+          const pulse = (lock * 2) % 1;
+          ctx.strokeStyle = `rgba(255,60,60,${1 - pulse})`; ctx.lineWidth = px * 2;
+          ctx.beginPath(); ctx.arc(tx, ty, R * (0.4 + pulse * 1.6), 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "#ff3030"; ctx.beginPath(); ctx.arc(tx, ty, px * 4, 0, Math.PI * 2); ctx.fill();
+        }
+        if (now >= hitAt) {
+          // The shockwave: two bright rings racing out across the continent, and a scorch at ground zero.
+          const a = (now - hitAt) / 1000;
+          for (const [d, col] of [[0, "255,240,220"], [0.18, "255,90,200"]]) {
+            const k = a - d;
+            if (k <= 0 || k > 1.9) continue;
+            const r = 3200 * (1 - (1 - k / 1.9) ** 3);
+            ctx.strokeStyle = `rgba(${col},${0.9 * (1 - k / 1.9)})`;
+            ctx.lineWidth = Math.max(px * 6, r * 0.03);
+            ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.stroke();
+          }
+          const scorch = ctx.createRadialGradient(tx, ty, 0, tx, ty, 260);
+          scorch.addColorStop(0, `rgba(255,230,180,${Math.max(0, 0.9 - a * 0.4)})`);
+          scorch.addColorStop(0.3, `rgba(255,80,40,${Math.max(0, 0.6 - a * 0.2)})`);
+          scorch.addColorStop(1, "rgba(80,0,40,0)");
+          ctx.fillStyle = scorch; ctx.fillRect(tx - 260, ty - 260, 520, 520);
+        }
+        app.requestDraw();
+      },
+    };
+    const remove = app.registerOverlay(overlay);
+    music?.cine?.("heartbeat");
+    music?.cine?.("lockon");
+    await sleep(1450);
+    // The hit.
+    hitAt = performance.now();
+    music?.cine?.("impact");
+    setTimeout(() => music?.cine?.("emp"), 180);
+    const flash = document.createElement("div");
+    flash.className = "intro-flash";
+    body.append(flash);
+    setTimeout(() => flash.remove(), 1400);
+    body.classList.add("intro-shake");
+    setTimeout(() => body.classList.remove("intro-shake"), 1100);
+    glitch(1100);
+    await sleep(900);
+    music?.cine?.("siren");
+    await sleep(600);
+    setTimeout(() => remove?.(), 2500); // the rings finish while the dive starts
+  }
+
   async function run() {
     // The battle starts now, unseen; its tiles are painted while the bait is on screen.
     const ready = startBattle();
@@ -90,6 +162,12 @@ export function playIntro(app, { music, startBattle }) {
     await wait(4500);
     await ready;
     for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the tiles first
+
+    // The strike: a red lock on the Pilbara, then the hit. (Any key or click before this unlocks the browser's audio.)
+    stage = "strike";
+    music?.ensure?.();
+    const to0 = app.battle.startView, target = [to0.x, to0.y];
+    await strike(target);
 
     // The switch.
     stage = "dive";
