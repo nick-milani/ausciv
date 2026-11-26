@@ -1,26 +1,21 @@
-"""Validate web/data/*.json against docs/DATA_CONTRACTS.md (v2) and report data quality.
+"""Validate web/data/*.json against docs/DATA_CONTRACTS.md (v3, Australia) and report data quality.
 
     uv run python -m pipeline check
 
-Part 1 checks each file's shape: required keys, types, per-cell array lengths
-and value ranges, cross references (state order, city ranks).
-Part 2 is a data-quality report: cities on water or sharing a cell, null yields,
-growth coverage and rivers outside the map.
+Part 1 checks each file's shape: required keys, types, per-cell array lengths and value ranges, and cross
+references (cities on home land in their own state, states in world order, region cells on home land).
+Part 2 is a data-quality report: land with no cover, covers that never appear, cities sharing a cell, rivers
+outside the map.
 
-AUSCIV M0: the US lens, resource, county and source checks were removed with
-their data. world/cities/nation/states are the US files usaciv built; M1
-replaces them (and this contract) for Australia.
-
-Every line is PASS, WARN or FAIL (NOTE for information). The exit code is 1 if
-anything FAILed. WARN thresholds are the constants below.
+Every line is PASS, WARN or FAIL (NOTE for information). The exit code is 1 if anything FAILed.
 
 Part 3 runs builder-level checks: any module in pipeline/build/ may define
 
     def check(web_dir: Path) -> list[tuple[str, str]]   # [(level, message)], level in PASS/NOTE/WARN/FAIL
 
-to validate the files it PRODUCES, so a new builder never has to edit this file. It is discovered
-automatically (see run_builder_checks); a missing output should be reported as a NOTE (or WARN), not a FAIL,
-unless the file is required. A check that raises is reported as a FAIL with the error.
+to validate the files it PRODUCES, so a new builder never has to edit this file. It is discovered automatically
+(see run_builder_checks); a missing output should be reported as a NOTE (or WARN), not a FAIL, unless the file is
+required. A check that raises is reported as a FAIL with the error.
 """
 
 from __future__ import annotations
@@ -28,33 +23,24 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 from .core.paths import INTERIM, WEB_DATA
 
-
+VERSION = 3
 REQUIRED = ["world.json", "cities.json", "states.json", "nation.json"]
+OPTIONAL = ["regions.json"]
 
 WATER_IDS = range(0, 4)
 RELIEF_IDS = range(0, 4)
+# Fixed by docs/DATA_CONTRACTS.md (world.json v3): index = cover id.
 COVER_KEYS = [
-    "none", "forest_deciduous", "forest_evergreen", "forest_mixed", "scrub", "grassland",
-    "pasture", "cropland", "wetland", "urban", "barren", "ice",
+    "none", "rainforest", "eucalypt", "savanna", "spinifex", "red_dunes", "gibber", "salt_lake", "nullarbor",
+    "cropland", "grazing", "urban", "alpine", "wetland",
 ]
-PCT_KEYS = ["forest", "crop", "pasture", "grass", "shrub", "wetland", "developed"]
-YIELD_KEYS = ["food", "production", "gold", "science", "culture"]
 COLOR = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$")
-ECON_NUMBERS = ["population", "employed", "median_income", "median_rent", "home_value", "unemployment", "rent_burden", "gdp"]
-# The economic shape shared by a city, a state and nation.json "nation" (gdp_by_industry is optional).
-ECON_KEYS = ["population", "employed", "yields", "jobs", "median_income", "median_rent", "home_value",
-             "unemployment", "rent_burden", "gdp", "gdp_year", "growth", "growth_years"]
-GROWTH_MAX = 0.25  # the pipeline nulls |growth| above this (see pipeline/build/growth.py)
-CITY_RANK_BASE = ["population", "gdp", "gdp_per_capita", "growth"]
-PEERS = 5
-
-
-# ---------------------------------------------------------------- reporting
+ALBERS_KEYS = ["lat1", "lat2", "lat0", "lon0"]
 
 
 class Report:
@@ -137,13 +123,13 @@ def check_cells(r: Report, name: str, arr, n: int, lo=None, hi=None, *, kind="in
 
 
 def check_world(r: Report, w) -> dict | None:
-    """Validate world.json. Returns a small context (n, owner, states, …) for the other checks, or None."""
+    """Validate world.json. Returns a small context (n, owner, water, states, …) for the other checks, or None."""
     if not isinstance(w, dict):
         r.fail("world.json: not an object")
         return None
     fails_before = r.count("FAIL")
-    if w.get("version") != 2:
-        r.fail(f"world.json: version is {w.get('version')!r}, expected 2 (still v1?)")
+    if w.get("version") != VERSION:
+        r.fail(f"world.json: version is {w.get('version')!r}, expected {VERSION}")
     if not need_keys(r, "world.json grid", w.get("grid"), ["radius", "cols", "rows"]):
         return None
     g = w["grid"]
@@ -151,60 +137,55 @@ def check_world(r: Report, w) -> dict | None:
         r.fail(f"world.json grid: bad values {g}")
         return None
     n = g["cols"] * g["rows"]
-    need_keys(r, "world.json", w, ["width", "height", "margin", "owner", "county", "elev", "water", "relief", "cover", "pct", "tables", "states", "counties", "rivers"])
+    need_keys(r, "world.json", w, ["width", "height", "margin", "projection", "owner", "elev", "elev_max", "water",
+                                   "relief", "cover", "tables", "states", "rivers"])
     for k in ("width", "height", "margin"):
         if k in w and not is_num(w[k]):
             r.fail(f"world.json {k}: not a number ({w[k]!r})")
+    proj = w.get("projection")
+    if "projection" in w and need_keys(r, "world.json projection", proj, ["min_x", "max_y", "margin", "albers"]):
+        if not need_keys(r, "world.json projection.albers", proj["albers"], ALBERS_KEYS) or not all(
+                is_num(proj["albers"][k]) for k in ALBERS_KEYS):
+            r.fail("world.json projection.albers: lat1, lat2, lat0, lon0 must be numbers")
 
-    states, counties = w.get("states") or [], w.get("counties") or []
-    if not all(isinstance(s, dict) and {"fips", "abbr", "name"} <= s.keys() for s in states):
-        r.fail("world.json states: every entry needs fips, abbr, name")
-    if not all(isinstance(c, dict) and {"geoid", "name"} <= c.keys() for c in counties):
-        r.fail("world.json counties: every entry needs geoid, name")
+    states = w.get("states") or []
+    if not all(isinstance(s, dict) and {"code", "abbr", "name"} <= s.keys() for s in states):
+        r.fail("world.json states: every entry needs code, abbr, name")
+    abbrs = [s.get("abbr") for s in states if isinstance(s, dict)]
+    if len(set(abbrs)) != len(abbrs):
+        r.fail(f"world.json states: duplicate abbreviations {sorted(k for k, c in Counter(abbrs).items() if c > 1)}")
 
     ok = True
     owner = w.get("owner")
     ok &= check_cells(r, "world.json owner", owner, n, -2, len(states) - 1)
-    ok &= check_cells(r, "world.json county", w.get("county"), n, -1, len(counties) - 1)
     ok &= check_cells(r, "world.json elev", w.get("elev"), n)
-    if "elev_max" in w:
-        ok &= check_cells(r, "world.json elev_max", w["elev_max"], n, 0, 9000)
+    ok &= check_cells(r, "world.json elev_max", w.get("elev_max"), n, 0, 9000)
     water = w.get("water")
-    if "water" in w:
-        ok &= check_cells(r, "world.json water", water, n, 0, 3)
-    if "relief" in w:
-        ok &= check_cells(r, "world.json relief", w["relief"], n, 0, 3)
-    if "cover" in w:
-        ok &= check_cells(r, "world.json cover", w["cover"], n, 0, len(COVER_KEYS) - 1)
-    owner_ok = isinstance(owner, list) and len(owner) == n and all(is_int(v) for v in owner)
+    ok &= check_cells(r, "world.json water", water, n, 0, 3)
+    ok &= check_cells(r, "world.json relief", w.get("relief"), n, 0, 3)
+    ok &= check_cells(r, "world.json cover", w.get("cover"), n, 0, len(COVER_KEYS) - 1)
+    owner_ok = isinstance(owner, list) and len(owner) == n and all(is_int(v) and -2 <= v < len(states) for v in owner)
+    water_ok = isinstance(water, list) and len(water) == n and all(is_int(v) for v in water)
 
-    if owner_ok and isinstance(water, list) and len(water) == n:
+    if owner_ok and water_ok:
         wet_land = sum(1 for o, wt in zip(owner, water) if o != -1 and wt != 0)
         dry_water = sum(1 for o, wt in zip(owner, water) if o == -1 and wt == 0)
         if wet_land or dry_water:
             r.warn(f"world.json: owner/water disagree on {wet_land} land cells with water>0 and {dry_water} water cells with water=0")
         if isinstance(w.get("relief"), list) and len(w["relief"]) == n:
-            bad = sum(1 for wt, rl in zip(water, w["relief"]) if is_int(wt) and wt != 0 and rl != 0)
+            bad = sum(1 for wt, rl in zip(water, w["relief"]) if wt != 0 and rl != 0)
             if bad:
                 r.fail(f"world.json relief: {bad} water cells have relief != 0")
+        cover = w.get("cover")
+        if isinstance(cover, list) and len(cover) == n:
+            stray = sum(1 for o, wt, c in zip(owner, water, cover) if (o < 0 or wt != 0) and c != 0)
+            if stray:
+                r.fail(f"world.json cover: {stray} water or foreign cells have cover != 0")
         elev = w.get("elev")
         if isinstance(elev, list) and len(elev) == n:
-            high = [i for i, (wt, e) in enumerate(zip(water, elev)) if is_int(wt) and wt != 0 and is_num(e) and e > 0]
+            high = [i for i, (wt, e) in enumerate(zip(water, elev)) if wt != 0 and is_num(e) and e > 0]
             if high:
                 r.fail(f"world.json elev: {len(high)} water cells have elev > 0 (water elev is mean depth, <= 0; cells {_sample(high)})")
-
-    pct = w.get("pct")
-    if "pct" in w:
-        if need_keys(r, "world.json pct", pct, PCT_KEYS):
-            for k in PCT_KEYS:
-                ok &= check_cells(r, f"world.json pct.{k}", pct[k], n, 0, 100)
-            if owner_ok and all(isinstance(pct[k], list) and len(pct[k]) == n for k in PCT_KEYS):
-                over = [i for i in range(n) if sum(pct[k][i] or 0 for k in PCT_KEYS if is_num(pct[k][i])) > 100 + len(PCT_KEYS)]
-                outside = [i for i in range(n) if owner[i] < 0 and any(pct[k][i] for k in PCT_KEYS)]
-                if over:
-                    r.fail(f"world.json pct: {len(over)} cells sum above 100% (cells {_sample(over)})")
-                if outside:
-                    r.fail(f"world.json pct: {len(outside)} non-US cells have non-zero land-cover shares (must be 0)")
 
     tables = w.get("tables")
     if "tables" in w and need_keys(r, "world.json tables", tables, ["water", "relief", "cover"]):
@@ -214,8 +195,10 @@ def check_world(r: Report, w) -> dict | None:
                 r.fail(f"world.json tables.{t}: expected ids {list(ids)} with names, got {got}")
         bad = [e for e in tables["cover"] if not isinstance(e, dict) or not is_int(e.get("id")) or not 0 <= e["id"] < len(COVER_KEYS)
                or e.get("key") != COVER_KEYS[e["id"]] or "name" not in e or (e["id"] and not COLOR.match(str(e.get("color", ""))))]
-        if bad:
-            r.fail(f"world.json tables.cover: {len(bad)} entries don't match the fixed cover ids/keys or lack name/color: {_sample(bad, 2)}")
+        got = sorted(e.get("id") for e in tables["cover"] if isinstance(e, dict))
+        if bad or got != list(range(len(COVER_KEYS))):
+            r.fail(f"world.json tables.cover: expected ids 0..{len(COVER_KEYS) - 1} with the fixed keys, names and colours; "
+                   f"{len(bad)} bad entries {_sample(bad, 2)}")
 
     rivers = w.get("rivers") or []
     bad = [i for i, rv in enumerate(rivers) if not isinstance(rv, dict) or not {"name", "rank", "pts"} <= rv.keys()
@@ -224,292 +207,128 @@ def check_world(r: Report, w) -> dict | None:
         r.fail(f"world.json rivers: {len(bad)} malformed (need name, int rank, pts=[x0,y0,x1,y1,…])")
 
     if ok and r.count("FAIL") == fails_before:
-        r.ok(f"world.json: {g['cols']}×{g['rows']} grid, {len(states)} states, {len(counties)} counties, {len(rivers)} rivers")
+        r.ok(f"world.json: {g['cols']}×{g['rows']} grid, {len(states)} states and territories, {len(rivers)} rivers")
     return {
-        "n": n, "grid": g, "owner": owner if owner_ok else None, "states": states, "counties": counties,
-        "width": w.get("width"), "height": w.get("height"), "rivers": rivers,
+        "n": n, "grid": g, "owner": owner if owner_ok else None, "water": water if water_ok else None,
+        "cover": w.get("cover") if ok else None, "states": states, "width": w.get("width"), "height": w.get("height"),
+        "rivers": rivers,
     }
 
 
-def _check_econ(r: Report, what: str, obj: dict, yield_keys) -> None:
-    """The economic fields shared by cities, states and the nation."""
-    bad = [k for k in ECON_NUMBERS if k in obj and obj[k] is not None and not is_num(obj[k])]
-    if bad:
-        r.fail(f"{what}: non-numeric {', '.join(bad)}")
-    y = obj.get("yields")
-    if not isinstance(y, dict) or set(y) != set(yield_keys) or not all(v is None or is_num(v) for v in y.values()):
-        r.fail(f"{what}: yields must have exactly {list(yield_keys)} with number|null values, got {y!r}"[:240])
-    if not isinstance(obj.get("jobs"), dict) or not all(v is None or is_num(v) for v in obj["jobs"].values()):
-        r.fail(f"{what}: jobs must be {{industry: number|null}}")
-    for k in ("unemployment", "rent_burden"):
-        v = obj.get(k)
-        if is_num(v) and not 0 <= v <= 1:
-            r.fail(f"{what}: {k}={v} is not a 0..1 fraction")
-    g, gy = obj.get("growth"), obj.get("growth_years")
-    if g is not None and not (is_num(g) and abs(g) <= GROWTH_MAX):
-        r.fail(f"{what}: growth={g!r} must be null or a fraction within ±{GROWTH_MAX:.0%}")
-    if gy is not None and not (isinstance(gy, list) and len(gy) == 2 and all(is_int(v) for v in gy) and gy[0] < gy[1]):
-        r.fail(f"{what}: growth_years must be null or [earlier, later] ints, got {gy!r}")
-    elif g is not None and gy is None:
-        r.fail(f"{what}: growth without growth_years")
+def _home_land(ctx: dict | None, cell) -> bool:
+    return bool(ctx and ctx["owner"] and ctx["water"] and is_int(cell) and 0 <= cell < ctx["n"]
+                and ctx["owner"][cell] >= 0 and ctx["water"][cell] == 0)
 
 
-def check_growth(r: Report, docs: dict) -> None:
-    """Growth invariants across files: one growth window everywhere, ending at nation.json's year,
-    and every state and the nation have a rate whenever the window is set (their borders are fixed)."""
-    nat = docs.get("nation.json") if isinstance(docs.get("nation.json"), dict) else None
-    nation = nat.get("nation") if nat and isinstance(nat.get("nation"), dict) else None
-    states = [s for s in docs.get("states.json") or [] if isinstance(s, dict)]
-    cities = [c for c in docs.get("cities.json") or [] if isinstance(c, dict)]
-    fixed = [("nation.json nation", nation)] if nation else []  # fixed borders: always a rate
-    fixed += [(f"states.json {s.get('abbr') or s.get('fips')}", s) for s in states]
-    rows = fixed + [(f"cities.json {c.get('id')}", c) for c in cities]
-    windows = {tuple(o["growth_years"]) for _, o in rows if isinstance(o.get("growth_years"), list)}
-    bad = 0
-    if len(windows) > 1:
-        r.fail(f"growth_years differ between rows: {sorted(windows)}")
-        bad += 1
-    year = nat.get("year") if nat else None
-    for w in windows:
-        if is_int(year) and len(w) == 2 and w[1] != year:
-            r.fail(f"growth_years end in {w[1]} but nation.json year is {year} (growth must end at the year shown)")
-            bad += 1
-    for what, o in fixed:
-        if o.get("growth_years") is not None and o.get("growth") is None:
-            r.fail(f"{what}: growth is null although growth_years is set (states and the nation always have one)")
-            bad += 1
-    if not bad and windows:
-        (w,) = windows
-        r.ok(f"growth: one window {w[0]}→{w[1]} ending at nation.json year; every state and the nation have a rate")
-
-
-def check_cities(r: Report, cities, ctx: dict | None, yield_keys=YIELD_KEYS) -> None:
-    if not isinstance(cities, list) or not cities:
-        r.fail("cities.json: expected a non-empty list")
-        return
-    keys = ["id", "name", "full", "states", "metro", "capital", "x", "y", "cell"] + ECON_KEYS
+def check_cities(r: Report, cities, ctx: dict | None) -> list | None:
+    if not isinstance(cities, list):
+        r.fail("cities.json: expected a list")
+        return None
     fails_before = r.count("FAIL")
-    missing = Counter(k for c in cities for k in keys if not isinstance(c, dict) or k not in c)
-    if missing:
-        r.fail(f"cities.json: missing keys {dict(missing)} (counts of cities)")
-    ids = Counter(c.get("id") for c in cities)
-    dup = [i for i, k in ids.items() if k > 1]
-    if dup:
-        r.fail(f"cities.json: duplicate ids {_sample(dup)}")
-    bad_id = [c.get("id") for c in cities if not (isinstance(c.get("id"), str) and re.fullmatch(r"\d{5}", c["id"]))]
-    if bad_id:
-        r.fail(f"cities.json: ids must be 5-digit CBSA strings: {_sample(bad_id)}")
-    pops = [c.get("population") for c in cities]
-    if any(not is_num(p) or p <= 0 for p in pops):
-        r.fail("cities.json: every city needs a positive population")
-    elif pops != sorted(pops, reverse=True):
-        r.fail("cities.json: not sorted by population, descending")
-    capitals = [c.get("name") for c in cities if c.get("capital") is True]
-    if len(capitals) != 1:
-        r.warn(f"cities.json: expected exactly one capital (Washington), found {capitals}")
-    n = ctx["n"] if ctx else None
-    abbrs = {s.get("abbr") for s in ctx["states"] if isinstance(s, dict)} if ctx and ctx["states"] else None
-    for c in cities:
-        what = f"cities.json {c.get('id')} {c.get('name')}"
-        if not (is_num(c.get("x")) and is_num(c.get("y"))):
-            r.fail(f"{what}: x/y must be numbers")
-        if not is_int(c.get("cell")) or (n is not None and not 0 <= c["cell"] < n):
-            r.fail(f"{what}: cell {c.get('cell')!r} out of range")
-        if not isinstance(c.get("states"), list) or not c.get("states"):
-            r.fail(f"{what}: states must be a non-empty list")
-        elif abbrs is not None and not set(c["states"]) <= abbrs:
-            r.fail(f"{what}: states {sorted(set(map(str, c['states'])) - abbrs)} are not world.json state abbrs")
-        if not (isinstance(c.get("metro"), bool) and isinstance(c.get("capital"), bool)):
-            r.fail(f"{what}: metro and capital must be true/false")
-        _check_econ(r, what, c, yield_keys)
-        _check_city_view(r, what, c, ctx, set(ids))
-        if r.count("FAIL") - fails_before > 20:
-            r.fail("cities.json: too many errors, stopping")
-            return
-    _check_city_ranks(r, cities, CITY_RANK_BASE + list(yield_keys))
+    keys = ["id", "name", "full", "states", "capital", "state_capital", "x", "y", "cell", "population"]
+    rows = [c for c in cities if need_keys(r, "cities.json entry", c, keys)]
+    ids = Counter(c["id"] for c in rows)
+    if any(n > 1 for n in ids.values()):
+        r.fail(f"cities.json: duplicate ids {sorted(k for k, n in ids.items() if n > 1)}")
+    abbrs = [s.get("abbr") for s in (ctx["states"] if ctx else [])]
+    for c in rows:
+        what = f"cities.json {c['id']}"
+        if not (is_int(c["population"]) and c["population"] > 0):
+            r.fail(f"{what}: population must be a positive int ({c['population']!r})")
+        if not (is_num(c["x"]) and is_num(c["y"])):
+            r.fail(f"{what}: x, y must be numbers")
+        if not isinstance(c["capital"], bool) or not isinstance(c["state_capital"], bool):
+            r.fail(f"{what}: capital and state_capital must be booleans")
+        if not (isinstance(c["states"], list) and c["states"] and all(s in abbrs for s in c["states"])):
+            r.fail(f"{what}: states {c['states']!r} not in world.json states")
+        if ctx and not _home_land(ctx, c["cell"]):
+            r.fail(f"{what}: cell {c['cell']!r} is not home land")
+        elif ctx and abbrs and abbrs[ctx["owner"][c["cell"]]] not in c["states"]:
+            r.fail(f"{what}: cell is in {abbrs[ctx['owner'][c['cell']]]}, not {c['states']}")
+    pops = [c["population"] for c in rows if is_int(c["population"])]
+    if pops != sorted(pops, reverse=True):
+        r.fail("cities.json: not sorted by population, largest first")
+    if sum(1 for c in rows if c["capital"] is True) != 1:
+        r.fail("cities.json: expected exactly one national capital")
     if r.count("FAIL") == fails_before:
-        r.ok(f"cities.json: {len(cities)} cities, footprints {sum(len(c.get('footprint') or []) for c in cities)} hexes, "
-             f"ranks are 1..N permutations")
+        r.ok(f"cities.json: {len(rows)} cities")
+    return rows
 
 
-def _check_city_view(r: Report, what: str, c: dict, ctx: dict | None, ids: set) -> None:
-    """counties, footprint, pop_series, peers of one city (ranks are checked across cities)."""
-    fp = c.get("footprint")
-    if not (isinstance(fp, list) and fp and all(is_int(v) for v in fp) and fp == sorted(set(fp))):
-        r.fail(f"{what}: footprint must be a non-empty sorted list of distinct cell ints")
+def check_states(r: Report, states, ctx: dict | None) -> None:
+    if not isinstance(states, list):
+        r.fail("states.json: expected a list")
+        return
+    fails_before = r.count("FAIL")
+    rows = [s for s in states if need_keys(r, "states.json entry", s, ["abbr", "hexes", "largest_city", "capital"])]
+    world = [s.get("abbr") for s in (ctx["states"] if ctx else [])]
+    if ctx and [s["abbr"] for s in rows] != world:
+        r.fail(f"states.json: abbreviations {[s['abbr'] for s in rows]} not in world.json order {world}")
+    if ctx and ctx["owner"] and ctx["water"]:
+        counts = Counter(o for o, wt in zip(ctx["owner"], ctx["water"]) if o >= 0 and wt == 0)
+        for k, s in enumerate(rows):
+            if s["hexes"] != counts.get(k, 0):
+                r.fail(f"states.json {s['abbr']}: hexes {s['hexes']} but world.json has {counts.get(k, 0)}")
+    if r.count("FAIL") == fails_before:
+        r.ok(f"states.json: {len(rows)} states and territories")
+
+
+def check_nation(r: Report, nat) -> None:
+    if not need_keys(r, "nation.json", nat, ["name", "year", "vintage", "nation", "yields"]):
+        return
+    if not is_int(nat["year"]):
+        r.fail(f"nation.json year: not an int ({nat['year']!r})")
+    elif not isinstance(nat["yields"], list):
+        r.fail("nation.json yields: expected a list (empty for AUSCIV)")
+    elif not (isinstance(nat["nation"], dict) and is_int(nat["nation"].get("population"))):
+        r.fail("nation.json nation.population: expected an int")
     else:
-        if c.get("cell") not in fp:
-            r.fail(f"{what}: footprint does not include the city's own cell {c.get('cell')}")
-        owner = ctx["owner"] if ctx else None
-        if owner and any(not 0 <= v < ctx["n"] or owner[v] < 0 for v in fp):
-            r.fail(f"{what}: footprint has cells that are not US land")
-    cs = c.get("counties")
-    if not (isinstance(cs, list) and all(isinstance(g, str) and re.fullmatch(r"\d{5}", g) for g in cs)):
-        r.fail(f"{what}: counties must be a list of 5-digit GEOID strings")
-    ps = c.get("pop_series")
-    if ps is not None and not (isinstance(ps, dict) and ps and all(re.fullmatch(r"\d{4}", str(y)) for y in ps)
-                               and all(v is None or (is_num(v) and v > 0) for v in ps.values())):
-        r.fail(f"{what}: pop_series must be null or {{year: positive number|null}}")
-    peers, n_peers = c.get("peers"), min(PEERS, len(ids) - 1)
-    if not (isinstance(peers, list) and len(peers) == n_peers and len(set(peers)) == len(peers)
-            and c.get("id") not in peers and set(peers) <= ids):
-        r.fail(f"{what}: peers must be {n_peers} distinct other city ids, got {peers!r}"[:200])
+        r.ok(f"nation.json: {nat['name']}, {nat['year']}")
 
 
-def _check_city_ranks(r: Report, cities: list, keys: list) -> None:
-    """ranks: exactly `keys`; per key the non-null ranks are a permutation of 1..N, null exactly where the value is."""
-    def value(c, k):
-        if k == "gdp_per_capita":
-            return c["gdp"] / c["population"] if is_num(c.get("gdp")) and is_num(c.get("population")) and c["population"] else None
-        return c.get(k) if k in CITY_RANK_BASE else (c.get("yields") or {}).get(k)
-
-    rows = [c for c in cities if isinstance(c, dict)]
-    bad = [c.get("id") for c in rows if not isinstance(c.get("ranks"), dict) or set(c["ranks"]) != set(keys)]
-    if bad:
-        r.fail(f"cities.json ranks: must have exactly {keys} ({_sample(bad)})")
-        return
-    for k in keys:
-        ranked = [(c["ranks"][k], value(c, k), c.get("id")) for c in rows]
-        mismatch = [i for rk, v, i in ranked if (rk is None) != (v is None)]
-        have = sorted((rk, v) for rk, v, _ in ranked if is_int(rk) and is_num(v))
-        if mismatch:
-            r.fail(f"cities.json ranks.{k}: rank and value disagree on null for {_sample(mismatch)}")
-        if [rk for rk, _ in have] != list(range(1, len(have) + 1)):
-            r.fail(f"cities.json ranks.{k}: not a permutation of 1..{len(have)}")
-        elif any(have[i][1] < have[i + 1][1] - 1e-9 * abs(have[i + 1][1]) for i in range(len(have) - 1)):
-            r.fail(f"cities.json ranks.{k}: rank order does not follow the value (1 = highest)")
-
-
-def check_states(r: Report, states, ctx: dict | None, yield_keys=YIELD_KEYS) -> None:
-    if not isinstance(states, list) or not states:
-        r.fail("states.json: expected a non-empty list")
+def check_regions(r: Report, doc, ctx: dict | None) -> None:
+    if not need_keys(r, "regions.json", doc, ["version", "regions"]) or not isinstance(doc["regions"], list):
         return
     fails_before = r.count("FAIL")
-    if ctx and [s.get("fips") for s in states] != [s.get("fips") for s in ctx["states"]]:
-        r.fail("states.json: not in the same order (fips) as world.json states")
-    for s in states:
-        what = f"states.json {s.get('abbr') if isinstance(s, dict) else s!r}"
-        if not need_keys(r, what, s, ["fips", "abbr", "name", "ranks"] + ECON_KEYS):
-            continue
-        _check_econ(r, what, s, yield_keys)
-        ranks = s["ranks"]
-        if not isinstance(ranks, dict) or set(ranks) != set(yield_keys) or not all(v is None or (is_int(v) and 1 <= v <= len(states)) for v in ranks.values()):
-            r.fail(f"{what}: ranks must be {{yieldKey: 1..{len(states)}}} for exactly {list(yield_keys)}, got {ranks!r}"[:240])
-        lab = s.get("label")
-        if lab is not None and not (isinstance(lab, dict) and all(is_num(lab.get(k)) for k in ("x", "y", "angle", "size"))):
-            r.fail(f"{what}: label must be {{x, y, angle, size}} numbers")
-        land = s.get("land", "missing")
-        if land is not None and not (isinstance(land, dict) and set(land) == set(PCT_KEYS)
-                                     and all(is_num(v) and 0 <= v <= 1 for v in land.values())
-                                     and sum(land.values()) <= 1 + 0.01 * len(PCT_KEYS)):
-            r.fail(f"{what}: land must be null or {{{', '.join(PCT_KEYS)}}} 0..1 fractions, got {land!r}"[:240])
-        _check_energy(r, what, s.get("energy", "missing"))
-        if r.count("FAIL") - fails_before > 20:
-            r.fail("states.json: too many errors, stopping")
-            return
-    _check_ranks(r, states, yield_keys)
+    rows = [x for x in doc["regions"] if need_keys(r, "regions.json region", x, ["id", "mission", "name", "tier", "bbox", "cells"])]
+    if [x["mission"] for x in rows] != list(range(1, len(rows) + 1)):
+        r.fail(f"regions.json: missions should run 1..{len(rows)} in order, got {[x['mission'] for x in rows]}")
+    for x in rows:
+        if not x["cells"]:
+            r.fail(f"regions.json {x['id']}: no cells")
+        elif ctx and not all(_home_land(ctx, c) for c in x["cells"]):
+            r.fail(f"regions.json {x['id']}: cells off home land")
+        if not (isinstance(x["bbox"], list) and len(x["bbox"]) == 4 and all(is_num(v) for v in x["bbox"])
+                and x["bbox"][0] < x["bbox"][2] and x["bbox"][1] < x["bbox"][3]):
+            r.fail(f"regions.json {x['id']}: bbox must be [x0, y0, x1, y1] with x0 < x1, y0 < y1")
     if r.count("FAIL") == fails_before:
-        r.ok(f"states.json: {len(states)} states, ranks are 1..N permutations ordered by yield")
+        r.ok(f"regions.json: {len(rows)} regions ({', '.join(f'{x['id']} {len(x['cells'])}' for x in rows)})")
 
 
-def _check_energy(r: Report, what: str, e) -> None:
-    if e is None:
+# ---------------------------------------------------------------- data quality
+
+
+def quality_cover(r: Report, ctx: dict) -> None:
+    if not (ctx["owner"] and ctx["water"] and ctx["cover"]):
         return
-    if not need_keys(r, f"{what} energy", e, ["unit", "total", "by_type", "sites", "note"]):
-        return
-    bt, st = e["by_type"], e["sites"]
-    if e["unit"] != "MW" or not isinstance(e["note"], str) or not e["note"]:
-        r.fail(f"{what} energy: unit must be 'MW' and note a non-empty string")
-    if not (isinstance(bt, dict) and isinstance(st, dict) and set(bt) == set(st)
-            and all(is_num(v) and v >= 0 for v in bt.values()) and all(is_int(v) and v >= 0 for v in st.values())):
-        r.fail(f"{what} energy: by_type/sites must be {{type: MW >= 0}} / {{type: count}} with the same keys")
-    elif not is_num(e["total"]) or abs(e["total"] - sum(bt.values())) > 1:
-        r.fail(f"{what} energy: total {e['total']!r} != sum of by_type {sum(bt.values())}")
-    elif any((bt[k] > 0) != (st[k] > 0) for k in bt):
-        r.fail(f"{what} energy: MW and site counts disagree on which types are present")
+    land = [i for i in range(ctx["n"]) if ctx["owner"][i] >= 0 and ctx["water"][i] == 0]
+    bare = [i for i in land if ctx["cover"][i] == 0]
+    if bare:
+        r.warn(f"cover: {len(bare)} home land hexes have no cover (cells {_sample(bare)})")
+    seen = Counter(ctx["cover"][i] for i in land)
+    missing = [COVER_KEYS[k] for k in range(1, len(COVER_KEYS)) if not seen.get(k)]
+    if missing:
+        r.warn(f"cover: never used on the map: {', '.join(missing)}")
+    if not bare and not missing:
+        r.ok(f"cover: all {len(land)} land hexes covered; every cover type appears")
 
 
-def _check_ranks(r: Report, states: list, yield_keys) -> None:
-    """Per yield key: ranks of states with a yield are a permutation of 1..N, null where the yield is null, 1 = largest."""
-    rows = [s for s in states if isinstance(s, dict) and isinstance(s.get("ranks"), dict) and isinstance(s.get("yields"), dict)]
-    for k in yield_keys:
-        ranked = [(s["ranks"].get(k), s["yields"].get(k), s.get("abbr")) for s in rows]
-        mismatch = [a for rk, y, a in ranked if (rk is None) != (y is None)]
-        have = sorted((rk, y, a) for rk, y, a in ranked if is_int(rk) and is_num(y))
-        if mismatch:
-            r.fail(f"states.json ranks.{k}: rank and yield disagree on null for {_sample(mismatch)}")
-        if [rk for rk, _, _ in have] != list(range(1, len(have) + 1)):
-            r.fail(f"states.json ranks.{k}: not a permutation of 1..{len(have)}")
-        elif any(have[i][1] < have[i + 1][1] for i in range(len(have) - 1)):
-            r.fail(f"states.json ranks.{k}: rank order does not follow the yield (1 = largest)")
-
-
-def check_nation(r: Report, nat) -> list[str]:
-    """Validate nation.json; returns the yield keys it defines (for the city/state checks)."""
-    if not need_keys(r, "nation.json", nat, ["vintage", "year", "gdp_vintage", "nation", "yields", "industries"]):
-        return [y.get("key") for y in nat.get("yields", []) if isinstance(y, dict)] if isinstance(nat, dict) else YIELD_KEYS
-    fails_before = r.count("FAIL")
-    if not isinstance(nat["vintage"], str) or not is_int(nat["year"]):
-        r.fail("nation.json: vintage must be a string and year an int")
-    if nat["gdp_vintage"] is not None and not isinstance(nat["gdp_vintage"], str):
-        r.fail("nation.json: gdp_vintage must be a string or null")
-    keys = []
-    for y in nat["yields"]:
-        if not need_keys(r, f"nation.json yield {y.get('key') if isinstance(y, dict) else y!r}", y,
-                         ["key", "icon", "emoji", "label", "color", "unit", "description"]):
-            continue
-        keys.append(y["key"])
-        if y["unit"] not in ("workers", "usd") or not COLOR.match(str(y["color"])):
-            r.fail(f"nation.json yield {y['key']}: unit must be workers|usd and color #hex")
-    if not isinstance(nat["industries"], dict) or not all(isinstance(v, str) for v in nat["industries"].values()):
-        r.fail("nation.json: industries must be {key: label}")
-    if need_keys(r, "nation.json nation", nat["nation"], ECON_KEYS):
-        _check_econ(r, "nation.json nation", nat["nation"], keys)
-    if r.count("FAIL") == fails_before:
-        r.ok(f"nation.json: {nat['vintage']}, yields {keys}")
-    return keys
-
-
-def quality_cities(r: Report, ctx: dict, cities: list) -> None:
-    owner = ctx["owner"]
-    if owner:
-        wet = [(c["name"], c.get("population")) for c in cities if is_int(c.get("cell")) and 0 <= c["cell"] < ctx["n"] and owner[c["cell"]] < 0]
-        (r.warn if wet else r.ok)(f"cities on non-land cells: {len(wet)}" + (f" ({_sample([n for n, _ in wet], 8)})" if wet else ""))
-    by_cell = defaultdict(list)
-    for c in cities:
-        by_cell[c.get("cell")].append(c.get("name"))
-    shared = {cell: names for cell, names in by_cell.items() if len(names) > 1}
-    (r.warn if shared else r.ok)(
-        f"cells holding more than one city: {len(shared)}" + (f" ({_sample(['+'.join(v) for v in shared.values()], 6)})" if shared else ""))
-
-
-def quality_null_yields(r: Report, name: str, rows: list, published: dict | None = None) -> None:
-    """Null and zero yields. A zero is a WARN (a stand-in for unknown?) unless `published`
-    ({row id: {yield key: value}}, recomputed from the ACS interim) shows the source said 0 too."""
-    nulls, zeros, confirmed = Counter(), Counter(), Counter()
-    for row in rows:
-        src = (published or {}).get(row.get("id")) or {}
-        for k, v in (row.get("yields") or {}).items():
-            if v is None:
-                nulls[k] += 1
-            elif v == 0:
-                (confirmed if src.get(k) == 0 else zeros)[k] += 1
-    r.note(f"{name} null yields: {dict(nulls) or 'none'}")
-    if confirmed:
-        r.note(f"{name} yields of 0 published as 0 by the ACS (small samples): {dict(confirmed)}")
-    if zeros:
-        r.warn(f"{name} yields exactly 0 (a stand-in for unknown?): {dict(zeros)}")
-
-
-def quality_growth(r: Report, name: str, rows: list) -> None:
-    """How many rows have a growth rate (see pipeline/build/growth.py for when a city has none)."""
-    have = [row["growth"] for row in rows if is_num(row.get("growth"))]
-    if not rows:
-        return
-    years = next((row.get("growth_years") for row in rows if row.get("growth_years")), None)
-    span = f" {years[0]}→{years[1]}" if isinstance(years, list) and len(years) == 2 else ""
-    rng = f", range {min(have):+.1%} … {max(have):+.1%}" if have else ""
-    r.note(f"{name} growth{span}: {len(have)} of {len(rows)} have a rate{rng}")
+def quality_cities(r: Report, cities: list) -> None:
+    shared = [cell for cell, n in Counter(c["cell"] for c in cities).items() if n > 1]
+    if shared:
+        r.note(f"cities sharing a hex (the largest is drawn): {len(shared)}")
+    else:
+        r.ok("cities: one per hex")
 
 
 def quality_rivers(r: Report, ctx: dict) -> None:
@@ -595,37 +414,30 @@ def run_builder_checks(r: Report, web_dir: Path, checks=None) -> None:
 def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = False, builder_checks_=None) -> Report:
     """Run every check and return the report.
 
-    interim_dir is unused since M0 (the interim-based quality checks went with the US sources); kept for callers.
-    builder_checks_: None = discover the builder check() functions (part 3); a list of (name, fn) to run those
-    instead; [] to skip part 3.
+    interim_dir is unused (kept for callers). builder_checks_: None = discover the builder check() functions
+    (part 3); a list of (name, fn) to run those instead; [] to skip part 3.
     """
     r = Report(quiet)
-    r.section("contracts (docs/DATA_CONTRACTS.md v2)")
+    r.section(f"contracts (docs/DATA_CONTRACTS.md v{VERSION})")
     docs = {name: _load(r, web_dir, name, True) for name in REQUIRED}
+    docs.update({name: _load(r, web_dir, name, False) for name in OPTIONAL})
     ctx = check_world(r, docs["world.json"]) if docs["world.json"] is not None else None
-    yield_keys = check_nation(r, docs["nation.json"]) if docs["nation.json"] is not None else YIELD_KEYS
-    if docs["cities.json"] is not None:
-        check_cities(r, docs["cities.json"], ctx, yield_keys)
+    if docs["nation.json"] is not None:
+        check_nation(r, docs["nation.json"])
+    cities = check_cities(r, docs["cities.json"], ctx) if docs["cities.json"] is not None else None
     if docs["states.json"] is not None:
-        check_states(r, docs["states.json"], ctx, yield_keys)
-    check_growth(r, docs)
+        check_states(r, docs["states.json"], ctx)
+    if docs["regions.json"] is not None:
+        check_regions(r, docs["regions.json"], ctx)
 
     r.section("data quality")
     if ctx is None:
         r.note("world.json unusable; skipping the data-quality report")
-        run_builder_checks(r, web_dir, builder_checks_)
-        return r
-    if isinstance(docs["cities.json"], list):
-        cities = [c for c in docs["cities.json"] if isinstance(c, dict)]
-        quality_cities(r, ctx, cities)
-        quality_null_yields(r, "cities", cities)
-        quality_growth(r, "cities", cities)
-    if isinstance(docs["states.json"], list):
-        states = [s for s in docs["states.json"] if isinstance(s, dict)]
-        quality_null_yields(r, "states", states)
-        quality_growth(r, f"states ({len(states) - 1} + DC)" if any(s.get("abbr") == "DC" for s in states)
-                       else "states", states)
-    quality_rivers(r, ctx)
+    else:
+        quality_cover(r, ctx)
+        if cities:
+            quality_cities(r, cities)
+        quality_rivers(r, ctx)
     run_builder_checks(r, web_dir, builder_checks_)
     return r
 

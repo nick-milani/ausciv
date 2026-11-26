@@ -608,8 +608,8 @@ function drawStateLabels(ctx, vp, w, Rpx) {
     ctx.rotate(lbl.angle);
     ctx.font = `${abbr ? "bold " : ""}${px.toFixed(1)}px ${LABEL_FONT}`;
     ctx.lineWidth = Math.max(abbr ? 2.5 : 1.5, px * 0.07);
-    ctx.strokeStyle = `rgba(25,18,10,${(abbr ? 0.6 : 0.45) * a})`;
-    ctx.fillStyle = `rgba(255,246,222,${(abbr ? 0.8 : 0.72) * a})`;
+    ctx.strokeStyle = `rgba(4,12,26,${(abbr ? 0.65 : 0.5) * a})`;
+    ctx.fillStyle = `rgba(214,248,255,${(abbr ? 0.85 : 0.78) * a})`;
     const gap = px * (abbr ? 0.12 : LABEL_SPACING);
     if (spaced) {
       ctx.letterSpacing = `${gap.toFixed(1)}px`;
@@ -669,16 +669,16 @@ export function drawOverlay(ctx, cam, w, state, now = performance.now()) {
     const i = state.selectedCity.cell;
     hexPath(ctx, grid, i, 1.0);
     ctx.lineJoin = "round";
-    ctx.strokeStyle = `rgba(255,214,110,.5)`;
+    ctx.strokeStyle = `rgba(255,80,210,.5)`;
     ctx.lineWidth = Math.max(5 / s, grid.R * 0.16);
     ctx.stroke();
-    ctx.strokeStyle = "#ffe9a8";
+    ctx.strokeStyle = "#ffb8ee";
     ctx.lineWidth = Math.max(2 / s, grid.R * 0.05);
     ctx.stroke();
   }
   if (state.hoverCell >= 0) {
     hexPath(ctx, grid, state.hoverCell);
-    ctx.strokeStyle = "rgba(255,240,200,.9)";
+    ctx.strokeStyle = "rgba(255,210,245,.9)";
     ctx.lineWidth = 2 / s;
     ctx.stroke();
   }
@@ -704,16 +704,16 @@ function drawSelectedState(ctx, cam, w, si, t) {
   ctx.lineCap = "round";
   const pulse = t >= 0 ? 0.5 + 0.5 * Math.sin(t / 420) : 0.6;
   // Glow: wide soft strokes under a crisp line.
-  ctx.strokeStyle = `rgba(255,200,90,${0.12 + 0.1 * pulse})`;
+  ctx.strokeStyle = `rgba(255,64,200,${0.12 + 0.1 * pulse})`;
   ctx.lineWidth = 11 / s;
   ctx.stroke(o.path);
-  ctx.strokeStyle = `rgba(255,214,120,${0.28 + 0.14 * pulse})`;
+  ctx.strokeStyle = `rgba(255,110,220,${0.28 + 0.14 * pulse})`;
   ctx.lineWidth = 5.5 / s;
   ctx.stroke(o.path);
   ctx.strokeStyle = "rgba(30,20,6,.85)";
   ctx.lineWidth = 3.2 / s;
   ctx.stroke(o.path);
-  ctx.strokeStyle = "#ffe7a3";
+  ctx.strokeStyle = "#ffb8ee";
   ctx.lineWidth = 2 / s;
   ctx.setLineDash([9 / s, 6 / s]);
   ctx.lineDashOffset = -((Math.max(0, t) / 1000) * 22) / s;

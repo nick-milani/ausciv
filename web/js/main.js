@@ -8,7 +8,6 @@ import { formatLensValue, lensValueAt } from "./ui/lenses.js";
 import { openCityPanel, closeCityPanel } from "./ui/cityPanel.js";
 import { openStatePanel } from "./ui/statePanel.js";
 import { installSheetSwipe } from "./ui/infoPanel.js";
-import { initYieldReports } from "./ui/yieldReport.js";
 import { Minimap } from "./ui/minimap.js";
 import { icon } from "./ui/icon.js";
 import { initSearch } from "./app/search.js";
@@ -528,14 +527,16 @@ async function main() {
   const stateName = (idx) => states?.[idx]?.name || w.raw.states[idx]?.name || "State";
 
   function describeCanvas() {
-    const parts = ["Hex map of the contiguous United States", state.lens ? `coloured by the ${state.lens.name} lens` : "showing terrain"];
+    const parts = ["Hex map of Australia, 2045", state.lens ? `coloured by the ${state.lens.name} lens` : "showing terrain"];
     if (state.selectedCity) parts.push(`${state.selectedCity.name} selected`);
     else if (state.selectedState != null) parts.push(`${stateName(state.selectedState)} selected`);
     canvas.setAttribute("aria-label", parts.join(", "));
   }
 
+  // Mission regions (regions.json) for the panels; loaded once, after the first frame.
+  let regions = null;
   const panelCtx = () => ({
-    w, nation, states, cities,
+    w, nation, states, cities, regions,
     onClose: () => clearSelection(),
     onState: (idx) => selectState(idx, { fly: true }),
     onCity: (city) => selectCity(city, { fly: true }),
@@ -588,12 +589,11 @@ async function main() {
   installSheetSwipe(() => clearSelection());
 
   // --- URL state -------------------------------------------------------------------------------------------------
-  // #state= accepts a FIPS code ("48", "6"), a postal code ("TX", "tx") or a name ("Texas"). Links keep the form
-  // they were opened with; the app itself writes FIPS.
+  // #state= accepts an abbreviation ("WA", "nsw") or a name ("Western Australia", "western_australia"). Links keep
+  // the form they were opened with; the app itself writes the abbreviation.
   function stateFromHash(ref) {
     const t = String(ref ?? "").trim();
     if (!t) return -1;
-    if (/^\d{1,2}$/.test(t)) return stateIndex(w, t.padStart(2, "0"));
     const k = stateIndex(w, t.toUpperCase());
     if (k >= 0) return k;
     const name = t.toLowerCase().replace(/[_+]/g, " ");
@@ -606,7 +606,7 @@ async function main() {
     read() {
       const sel = state.selectedCity ? { city: state.selectedCity.id }
         : state.selectedState != null ? {
-          state: stateHashRef && stateHashRef.idx === state.selectedState ? stateHashRef.raw : w.raw.states[state.selectedState]?.fips,
+          state: stateHashRef && stateHashRef.idx === state.selectedState ? stateHashRef.raw : w.raw.states[state.selectedState]?.abbr,
         } : {};
       return {
         lens: state.lens?.id || null,
@@ -778,28 +778,9 @@ async function main() {
     beforeCopy: () => url.flush(),
     fileName: () => {
       const sel = shareInfo().selection;
-      return `united-states-${state.lens?.id || "terrain"}${sel ? "-" + slug(sel.name) : ""}.png`;
+      return `ausciv-2045${sel ? "-" + slug(sel.name) : ""}.png`;
     },
     onToast: toast,
-  });
-
-  function focusPanel() {
-    const p = document.getElementById("city-panel");
-    if (!p || p.hidden) return;
-    if (!p.hasAttribute("tabindex")) p.tabIndex = -1;
-    p.focus({ preventScroll: true });
-  }
-
-  // National reports under the top-bar stats.
-  const reports = initYieldReports({
-    nation, states, cities, lenses: lensFile.lenses, lensVintage: lensFile.vintage,
-    // A row picked from a report opens the place's panel; keyboard focus follows it there.
-    onState: (idx) => { selectState(idx, { fly: true }); focusPanel(); },
-    onCity: (city) => { selectCity(city, { fly: true }); focusPanel(); },
-    onLens: (id) => {
-      const lens = lensById.get(id);
-      if (lens && lens !== state.lens) setLens(lens);
-    },
   });
 
   document.getElementById("btn-help").onclick = () => help.toggle();
@@ -1070,14 +1051,13 @@ async function main() {
   };
   const typing = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
   // Focus on a control (a button, the legend slider) should keep arrow keys for that control.
-  const ownsArrows = (t) => t && t !== document.body && (t.getAttribute?.("role") === "slider" || t.closest?.("#share-pop, #yield-report"));
+  const ownsArrows = (t) => t && t !== document.body && (t.getAttribute?.("role") === "slider" || t.closest?.("#share-pop"));
 
   // Esc closes the topmost thing: help, search, share, a top-bar report, the map-layers menu, then the panel.
   function escape() {
     if (help.isOpen) return help.close();
     if (search.isOpen) return search.close();
     if (share.isOpen) return share.close();
-    if (reports.isOpen) return reports.close();
     if (mapToggles.isOpen) return mapToggles.close();
     if (modes.escape()) return; // the active mode (e.g. the City view) goes before the panels
     if (events.emit("escape", {})) return;
@@ -1221,7 +1201,7 @@ async function main() {
     ui,
     panels: { city: openCityPanel, state: openStatePanel, close: closeCityPanel, element: panelEl },
     // the built-in modules, for poking at things from the console
-    search, share, help, reports, minimap, shareInfo, url, perf,
+    search, share, help, minimap, shareInfo, url, perf,
     stats() {
       const avg = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);
       return { staticAvg: avg(perf.static), staticLast: perf.static.at(-1), frameAvg: avg(perf.frame), frameLast: perf.frame.at(-1) };
@@ -1244,6 +1224,7 @@ async function main() {
   let eagerKicked = false;
   const kickEager = () => { if (!eagerKicked) { eagerKicked = true; EAGER_DATA.forEach((n) => loadData(n)); } };
   requestAnimationFrame(() => setTimeout(kickEager, 0));
+  loadData("regions").then((d) => { regions = Array.isArray(d?.regions) ? d.regions : null; });
   setTimeout(kickEager, 400);
   // Extensions load after the first frame is on its way; a missing extension folder is fine.
   installExtensions(app);

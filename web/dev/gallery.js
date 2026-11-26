@@ -92,14 +92,12 @@ function hexPathAt(ctx, grid, i, f = 1) {
 function synthWorld(cols, rows, cell, { rivers = [], states = 2 } = {}) {
   const n = cols * rows;
   const W = Math.sqrt(3) * R, H = 1.5 * R;
-  const keys = ["forest", "crop", "pasture", "grass", "shrub", "wetland", "developed"];
   const world = {
-    version: 2, grid: { radius: R, cols, rows }, width: cols * W + W / 2, height: (rows - 1) * H + 2 * R, margin: 0,
-    owner: new Array(n), county: new Array(n).fill(-1), elev: new Array(n), water: new Array(n), relief: new Array(n),
-    cover: new Array(n), pct: Object.fromEntries(keys.map((k) => [k, new Array(n).fill(0)])),
-    tables: resolveTables(null),
-    states: [{ fips: "90", abbr: "AL", name: "Alpha" }, { fips: "91", abbr: "BE", name: "Beta" }].slice(0, states),
-    counties: [], rivers,
+    version: 3, grid: { radius: R, cols, rows }, width: cols * W + W / 2, height: (rows - 1) * H + 2 * R, margin: 0,
+    owner: new Array(n), elev: new Array(n), elev_max: new Array(n), water: new Array(n), relief: new Array(n),
+    cover: new Array(n), tables: resolveTables(null),
+    states: [{ code: "AU-A", abbr: "ALF", name: "Alpha" }, { code: "AU-B", abbr: "BET", name: "Beta" }].slice(0, states),
+    rivers,
   };
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -110,37 +108,31 @@ function synthWorld(cols, rows, cell, { rivers = [], states = 2 } = {}) {
       world.relief[i] = d.water ? 0 : d.relief ?? 0;
       world.cover[i] = d.water ? 0 : d.cover ?? 0;
       world.elev[i] = d.elev ?? 200;
-      for (const [k, v] of Object.entries(d.pct || {})) world.pct[k][i] = v;
+      world.elev_max[i] = d.elev_max ?? Math.round((d.elev ?? 200) * (d.relief >= 2 ? 1.5 : 1.15));
     }
   }
   return world;
 }
 
-const PCT_KEY = { 1: "forest", 2: "forest", 3: "forest", 4: "shrub", 5: "grass", 6: "pasture", 7: "crop", 8: "wetland", 9: "developed" };
-const RELIEF_ELEV = [250, 650, 1900, 3200];
+const RELIEF_ELEV = [250, 600, 1100, 1900];
 
 // --- 1. terrain specimens --------------------------------------------------------------------------------------
 
 function renderTerrain() {
   const sec = section("terrain", "Terrain: cover × relief",
     "Each hex: the tile colour from world.js, then <code>drawTerrainGlyphs()</code> from <code>render/art/terrain.js</code>. " +
-    "Columns are the land-cover ids of world.json (the last one is foreign land, painted as fog of war); rows are relief, " +
-    "plus flat and hilly cells that are 35% forest. Hex shading is switched off so every specimen is lit the same.");
-  const covers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, "foreign"];
+    "Columns are the Australian land-cover ids of world.json v3 (the last one is foreign land, painted as fog of war); " +
+    "rows are relief. Hex shading is switched off so every specimen is lit the same.");
+  const covers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, "foreign"];
   const rowsSpec = [
     { name: "Flat", relief: 0 }, { name: "Hills", relief: 1 }, { name: "Mountains", relief: 2 }, { name: "Peaks", relief: 3 },
-    { name: "Flat, 35% forest", relief: 0, forest: 35 }, { name: "Hills, 35% forest", relief: 1, forest: 35 },
   ];
   const tables = resolveTables(null);
   const coverName = (c) => (c === "foreign" ? "Foreign land" : tables.cover.find((t) => t.id === c)?.name ?? `cover ${c}`);
   const world = synthWorld(covers.length, rowsSpec.length, (c, r) => {
     const cv = covers[c], rs = rowsSpec[r];
     if (cv === "foreign") return { owner: -2, cover: 0, relief: rs.relief, elev: RELIEF_ELEV[rs.relief] };
-    const pct = {};
-    if (PCT_KEY[cv]) pct[PCT_KEY[cv]] = rs.forest ? 55 : 85;
-    if (rs.forest && PCT_KEY[cv] !== "forest") pct.forest = rs.forest;
-    if (rs.forest && PCT_KEY[cv] === "forest") pct.forest = 90;
-    return { owner: 0, cover: cv, relief: rs.relief, elev: RELIEF_ELEV[rs.relief], pct };
+    return { owner: 0, cover: cv, relief: rs.relief, elev: RELIEF_ELEV[rs.relief] };
   });
   const w = prepareWorld(world, []);
   w.shadeK.fill(0); // even lighting for specimens
@@ -196,18 +188,18 @@ function sceneWorld() {
     if (lake.has(i)) return { owner: 0, water: 3, elev: -20 };
     const owner = c < 16 ? 0 : 1;
     const base = { owner, relief: 0, elev: 200 + c * 40 };
-    if (urban.has(i)) return { ...base, cover: COVER.URBAN, pct: { developed: 70, grass: 20 } };
-    if (cityCells.has(i)) return { ...base, cover: COVER.URBAN, pct: { developed: 80 } };
-    if (c <= 6) return { ...base, cover: COVER.WETLAND, pct: { wetland: 70, forest: 20 } };
-    if (c <= 8) return { ...base, cover: COVER.CROP, pct: { crop: 80 } };
-    if (c === 9) return { ...base, cover: COVER.PASTURE, pct: { pasture: 70, forest: 20 } };
-    if (c <= 11) return { ...base, cover: r % 3 ? COVER.DECIDUOUS : COVER.MIXED, pct: { forest: 85 } };
-    if (c <= 13) return { ...base, cover: COVER.GRASS, pct: { grass: 80 } };
-    if (c <= 15) return { ...base, cover: COVER.SCRUB, pct: { shrub: 80 }, elev: 900 };
-    if (c <= 17) return { ...base, cover: r % 4 ? COVER.SCRUB : COVER.BARREN, pct: { shrub: 50 }, relief: r % 2, elev: 1200 };
-    if (c <= 21) return { ...base, cover: COVER.EVERGREEN, pct: { forest: 85 }, relief: c >= 20 ? 1 : 0, elev: 1400 + (c - 18) * 200 };
-    if (c <= 23) return { ...base, cover: COVER.EVERGREEN, pct: { forest: 50 }, relief: 2, elev: 2300 };
-    return { ...base, cover: r < 8 ? COVER.ICE : COVER.BARREN, relief: 3, elev: 3400 };
+    if (urban.has(i) || cityCells.has(i)) return { ...base, cover: COVER.URBAN };
+    if (c <= 6) return { ...base, cover: r % 3 ? COVER.WETLAND : COVER.RAINFOREST };
+    if (c <= 8) return { ...base, cover: COVER.CROP };
+    if (c === 9) return { ...base, cover: COVER.GRAZING };
+    if (c <= 11) return { ...base, cover: r % 3 ? COVER.EUCALYPT : COVER.RAINFOREST };
+    if (c <= 13) return { ...base, cover: COVER.SAVANNA };
+    if (c <= 15) return { ...base, cover: r % 5 ? COVER.SPINIFEX : COVER.SALT, elev: 400 };
+    if (c <= 17) return { ...base, cover: r % 3 ? COVER.DUNES : COVER.GIBBER, relief: 0, elev: 250 };
+    if (c <= 19) return { ...base, cover: r % 4 ? COVER.NULLARBOR : COVER.GIBBER, elev: 150 };
+    if (c <= 21) return { ...base, cover: COVER.SPINIFEX, relief: c >= 21 ? 2 : 1, elev: 700 }; // Pilbara ranges
+    if (c <= 23) return { ...base, cover: COVER.EUCALYPT, relief: 2, elev: 1200 };
+    return { ...base, cover: COVER.ALPINE, relief: r < 8 ? 3 : 2, elev: 1900, elev_max: 2200 };
   });
   const g = { W: Math.sqrt(3) * R, H: 1.5 * R };
   const at = (c, r) => [g.W * (c + 0.5 * (r & 1)), g.H * r];
@@ -312,7 +304,7 @@ function renderWater() {
   ];
   const world = synthWorld(kinds.length, 1, (c) => {
     const k = kinds[c];
-    return k.water ? { owner: -1, water: k.water, elev: k.elev } : { owner: 0, cover: COVER.GRASS, elev: k.elev, pct: { grass: 80 } };
+    return k.water ? { owner: -1, water: k.water, elev: k.elev } : { owner: 0, cover: COVER.SAVANNA, elev: k.elev };
   }, { states: 1 });
   const w = prepareWorld(world, []);
   w.shadeK.fill(0);

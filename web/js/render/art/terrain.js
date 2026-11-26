@@ -46,12 +46,13 @@
 // Geography: lon/lat come from the world projection (world.json `projection` {min_x, max_y, margin} when present,
 // else the constants of the shipped grid). Worlds without one (the dev gallery) fall back to hash-based choices.
 import { hash01 } from "../../hex.js";
-import { COVER } from "../../terrain.js";
+import { COVER, ARID_COVERS } from "../../terrain.js";
 import { FOREIGN } from "../../world.js";
 import { css, mix, shade, parseHex } from "../../color.js";
 import { cityIsDot, metroSpill, SUBURB_ART } from "./city.js";
 import { lodFor, atLeast } from "./lod.js";
 import { bucketPx, deviceScale, getSprite, drawSprite, makePattern, wrapDraw, rng, spriteStats } from "./sprites.js";
+import { paintGum, paintGumClump, paintSpinifex, paintTermite, paintDunefield, paintGibber, paintSaltpan, paintNullarbor } from "./outback.js";
 
 /** Below this hex radius (css px) no terrain art is drawn at all (map.js checks it too). */
 export const GLYPHS_MIN_RPX = 7;
@@ -147,14 +148,13 @@ const TEX_ALPHA = { far: 0.55, mid: 0.8, near: 1, close: 1 };
 
 function texFamily(w, i) {
   const cv = w.cover[i], rel = w.relief[i];
-  if (cv === COVER.ICE) return "snow";
-  if (rel >= 2) return rel === 3 || w.raw.elev[i] > 2600 ? "snowrock" : "rock";
+  if (cv === COVER.SALT) return "snow"; // the white crust takes the snow texture's soft drifts
+  if (rel >= 2) return cv === COVER.ALPINE ? "snowrock" : "rock";
   switch (cv) {
-    case COVER.DECIDUOUS: case COVER.EVERGREEN: case COVER.MIXED: return "canopy";
-    case COVER.SCRUB: return "sand";
+    case COVER.RAINFOREST: case COVER.EUCALYPT: return "canopy";
+    case COVER.SPINIFEX: case COVER.DUNES: case COVER.NULLARBOR: return "sand";
+    case COVER.GIBBER: return "rock";
     case COVER.WETLAND: return "marsh";
-    case COVER.URBAN: return "grass";
-    case COVER.BARREN: return "rock";
     case COVER.NONE: return w.raw.elev[i] > 1500 ? "rock" : "grass";
     default: return "grass";
   }
@@ -370,66 +370,66 @@ function speckle(g, S, r, n, dark, light) {
 
 // --- geography (lon/lat of a cell) ---------------------------------------------------------------------------------
 
-// Albers equal-area conic of the pipeline (pipeline/core/geo.py Albers + MapProjection); keep in sync.
+// Albers equal-area conic of the pipeline (pipeline/core/geo.py Albers + MapProjection); keep in sync. The
+// parameters come from world.json `projection.albers` (Australia: standard parallels 18°S and 36°S, 132°E).
 const RAD = Math.PI / 180;
-const ALBERS = (() => {
-  const RE = 6371.0088, p1 = 29.5 * RAD, p2 = 45.5 * RAD, p0 = 37.5 * RAD;
+const RE = 6371.0088;
+function albersFor(prm) {
+  const p1 = prm.lat1 * RAD, p2 = prm.lat2 * RAD, p0 = prm.lat0 * RAD;
   const n = (Math.sin(p1) + Math.sin(p2)) / 2;
   const c = Math.cos(p1) ** 2 + 2 * n * Math.sin(p1);
-  return { RE, n, c, rho0: (RE * Math.sqrt(c - 2 * n * Math.sin(p0))) / n, lon0: -96 };
-})();
-// The shipped grid's projection (data/interim/_world.json), used when world.json does not carry `projection`.
-const SHIPPED_PROJ = { min_x: -2350.109311515341, max_y: 1559.2228881834299, margin: 200, grid: [25, 117, 90] };
+  return { n, c, rho0: (RE * Math.sqrt(c - 2 * n * Math.sin(p0))) / n, lon0: prm.lon0 };
+}
+const AUSTRALIA = { lat1: -18, lat2: -36, lat0: 0, lon0: 132 };
 const geoTables = new WeakMap();
 
 function geoTable(w) {
   let t = geoTables.get(w);
   if (t === undefined) {
-    const raw = w.raw, g = w.grid, sp = SHIPPED_PROJ;
-    const p = raw.projection
-      || (raw.margin === sp.margin && g.R === sp.grid[0] && g.cols === sp.grid[1] && g.rows === sp.grid[2] ? sp : null);
-    t = p ? { p, lon: new Float32Array(g.size).fill(NaN), lat: new Float32Array(g.size) } : null;
+    const p = w.raw.projection || null;
+    t = p ? { p, a: albersFor(p.albers || AUSTRALIA), lon: new Float32Array(w.grid.size).fill(NaN), lat: new Float32Array(w.grid.size) } : null;
     geoTables.set(w, t);
   }
   return t;
 }
 
-/** The geo table with cell i's lon/lat filled in, or null when the world has no known projection. */
+/** The geo table with cell i's lon/lat filled in, or null when the world has no projection (the dev gallery). */
 function geo(w, i) {
   const t = geoTable(w);
   if (t && Number.isNaN(t.lon[i])) {
-    const { RE, n, c, rho0, lon0 } = ALBERS;
+    const { n, c, rho0, lon0 } = t.a;
     const X = w.grid.cx(i) + t.p.min_x - t.p.margin, Y = t.p.max_y + t.p.margin - w.grid.cy(i);
-    const dy = rho0 - Y, rho = Math.hypot(X, dy);
+    // Snyder (1987) 14-10/14-11: with n < 0 (southern standard parallels) rho and the atan2 arguments flip.
+    const sg = n > 0 ? 1 : -1, dy = rho0 - Y, rho = sg * Math.hypot(X, dy);
     const s = (c - ((rho * n) / RE) ** 2) / (2 * n);
-    t.lon[i] = lon0 + Math.atan2(X, dy) / n / RAD;
+    t.lon[i] = lon0 + Math.atan2(sg * X, sg * dy) / n / RAD;
     t.lat[i] = Math.asin(Math.max(-1, Math.min(1, s))) / RAD;
   }
   return t;
 }
 
-/** Colorado Plateau (canyon country): the only place mesas and buttes are drawn. */
+/** Pilbara tablelands (the Hamersley and Chichester ranges): where flat-topped mesas and buttes are drawn. */
 function onPlateau(w, i) {
   const e = w.raw.elev[i];
-  if (e < 1400 || e > 2400) return false; // tablelands, not the high ranges or the low desert
+  if (e < 250 || e > 1300) return false;
   const t = geo(w, i);
-  if (!t) return hash01(i, 97) < 0.5; // synthetic worlds (the dev gallery): some high desert
+  if (!t) return hash01(i, 97) < 0.5; // synthetic worlds (the dev gallery): some tableland
   const lon = t.lon[i], lat = t.lat[i];
-  return lat > 35.8 && lat < 38.6 && lon > -112.6 && lon < -107.8;
+  return lat < -20.6 && lat > -24.2 && lon > 115.2 && lon < 121;
 }
 
-/** The Great Basin (Nevada, western Utah, eastern Oregon and California): basin-and-range country. */
-function inGreatBasin(w, i) {
-  const t = geo(w, i);
-  if (!t) return false;
-  const lon = t.lon[i], lat = t.lat[i];
-  return lat > 36.2 && lat < 43.6 && lon > -120.3 && lon < -111.8;
-}
-
-/** Centre-pivot irrigation belongs to the dry High Plains and the West (west of ~98°W). */
+/** Centre-pivot and flood irrigation: the Murrumbidgee and Murray irrigation areas. */
 function pivotCountry(w, i) {
   const t = geo(w, i);
-  return !t || t.lon[i] < -98;
+  if (!t) return true;
+  const lon = t.lon[i], lat = t.lat[i];
+  return lat < -33.8 && lat > -36.4 && lon > 143.5 && lon < 147.6;
+}
+
+/** The tropical north, where cathedral termite mounds stand in the savanna and spinifex. */
+function termiteCountry(w, i) {
+  const t = geo(w, i);
+  return !t ? hash01(i, 91) < 0.5 : t.lat[i] > -21;
 }
 
 // --- 2. cropland patchwork ----------------------------------------------------------------------------------------
@@ -448,12 +448,12 @@ function isFieldCell(w, i, Rpx) {
 /** Field orientation region of a cell: {key, ang (rad), ox, oy (km pattern offset)}. */
 function fieldRegion(w, i) {
   const t = geo(w, i);
-  if (t && t.lon[i] < -82.5) {
-    // Township-and-range country: fields squared to the meridians. Rotating north by the Albers convergence
-    // n·(lon − lon0) per 3° band keeps them aligned with the real section lines.
-    const band = Math.floor((t.lon[i] + 130) / 3);
-    const lonMid = band * 3 - 130 + 1.5;
-    return { key: `p${band}`, ang: -ALBERS.n * (lonMid - ALBERS.lon0) * RAD, ox: band * 37.3, oy: band * 23.9 };
+  if (t) {
+    // Surveyed paddocks: the wheatbelts were laid out square to the meridians. Rotating north by the Albers
+    // convergence n·(lon − lon0) per 3° band keeps the fields aligned with the real survey lines.
+    const band = Math.floor((t.lon[i] - 110) / 3);
+    const lonMid = band * 3 + 110 + 1.5;
+    return { key: `p${band}`, ang: -t.a.n * (lonMid - t.a.lon0) * RAD, ox: band * 37.3, oy: band * 23.9 };
   }
   // Metes-and-bounds country (or no projection): an irregular direction per ~280 km region.
   const bx = Math.floor(w.grid.cx(i) / 280), by = Math.floor(w.grid.cy(i) / 280);
@@ -645,7 +645,7 @@ const NV_MTN = 12, NV_HILL = 12, NV_RIDGE = 4, NV_MESA = 6;
 
 // Ridge directions on screen (rad; 0 = east, negative = rising to the north-east), already foreshortened.
 const RIDGE_ANG = [-0.9, -0.72, -0.54, -0.37, -0.2, -0.04, 0.12];
-const RIDGE_BIAS = -0.45; // SW–NE, the trend of the Appalachians, used where the terrain gives no clear direction
+const RIDGE_BIAS = -0.75; // NNE, the trend of the Great Dividing Range, used where the terrain gives no clear direction
 
 function planCell(env, i) {
   const { w, R, lod } = env;
@@ -669,27 +669,18 @@ function planCell(env, i) {
     return;
   }
 
-  const isForest = cv === COVER.DECIDUOUS || cv === COVER.EVERGREEN || cv === COVER.MIXED;
-  const forestPct = w.pct?.forest ? w.pct.forest[i] || 0 : isForest ? 70 : 0;
-  const desert = cv === COVER.SCRUB || cv === COVER.BARREN;
-  // Snow from absolute height: the highest sample in the hex (world.json elev_max) catches ranges like the Sierra
-  // Nevada whose mean is held down by their valleys. Arid ranges stay bare below ~3200 m.
+  const isForest = cv === COVER.RAINFOREST || cv === COVER.EUCALYPT;
+  // Tree share: forests are closed canopy; savanna and grazing land carry scattered gums.
+  const forestPct = w.pct?.forest ? w.pct.forest[i] || 0
+    : isForest ? (cv === COVER.RAINFOREST ? 90 : 70) : cv === COVER.SAVANNA ? 28 : cv === COVER.GRAZING ? 22 : 0;
+  const desert = ARID_COVERS.has(cv);
+  // Snow: only the Australian Alps and the Tasmanian highlands (alpine cover) carry it, on their highest summits.
   const emax = w.raw.elev_max ? w.raw.elev_max[i] : elev;
-  const snowy = cv === COVER.ICE || rel === 3 || (desert ? elev > 3000 || emax > 3200 : elev > 2400 || emax > 3000);
-  const alpine = rel === 3 || (rel === 2 && emax > 3500); // the tallest summits get the big snow-capped peak
+  const snowy = cv === COVER.ALPINE && (rel >= 2 || emax > 1700);
+  const alpine = rel === 3 || (cv === COVER.ALPINE && rel === 2 && emax > 1900); // Kosciuszko gets the big peak
   const near = atLeast(lod, "near"), mid = atLeast(lod, "mid"), close = lod === "close";
   const c = { w, i, h, vary, up, rel, cv, elev, alpine, isForest, forestPct, desert, snowy, near, lod, city, bridges: env.bridges };
 
-  // Basin and range: in the Great Basin about a third of the "mountain" hexes are drawn as the basin between two
-  // ranges (sage flats and a dry lake), so the ranges read as separate north–south ridges, not a carpet of peaks.
-  if (rel >= 2 && desert && !snowy && !city && inGreatBasin(w, i) && h(61) < 0.32) {
-    flat("cracks", "", vary(62, 6), (h(63) - 0.5) * 0.3, (h(64) - 0.5) * 0.3, 0.7 + h(65) * 0.3);
-    if (mid) {
-      const n = lod === "mid" ? 2 : lod === "near" ? 4 : 6;
-      for (let k = 0; k < n; k++) up(h(66 + k) < 0.8 ? "sage" : "rocks", "", vary(70 + k, 6), (h(80 + k) - 0.5) * 1.1, (h(90 + k) - 0.5) * 1.0, 0.8 + h(100 + k) * 0.3);
-    }
-    return;
-  }
   if (rel >= 2) return planMountains(c);
   // tops: spots on the hills where small stamps can sit ([x, y, z, spread]); null on flat ground.
   const tops = rel === 1 ? planHills(c) : null;
@@ -713,14 +704,12 @@ function planCell(env, i) {
   if (isForest && forestPct >= 20 && !onHill) {
     const d = forestPct / 100;
     const n = lod === "far" ? (d >= 0.45 ? 1 : 0) : lod === "mid" ? (d >= 0.6 ? 3 : 2) : lod === "near" ? (d >= 0.6 ? 4 : d >= 0.4 ? 3 : 2) : d >= 0.6 ? 5 : 3;
-    const kind = cv === COVER.DECIDUOUS ? "decid" : cv === COVER.EVERGREEN ? (elev > 2200 ? "conifsnow" : "conif") : "mixed";
+    const kind = cv === COVER.RAINFOREST ? "rain" : "gum";
     const L = CLUMPS[n] || [];
     const f = lod === "far" ? 1.3 : 1;
-    L.forEach(([px, py], k) => up("clump", kind, vary(20 + k, 8), px + (h(30 + k) - 0.5) * 0.1, py + (h(40 + k) - 0.5) * 0.06, f * (0.88 + h(50 + k) * 0.22)));
-    if (close) {
-      spots(3, 300, 7).forEach(([px, py], k) => up("tree", kind === "decid" || (kind === "mixed" && k % 2) ? "decid" : "conif", vary(60 + k, 6), px, py, 0.8 + h(70 + k) * 0.2));
-    }
-    if (cv === COVER.DECIDUOUS && close) spots(2, 320).forEach(([px, py], k) => up("tuft", "", vary(80 + k, 6), px, py, 0.9));
+    L.forEach(([px, py], k) => up("gumClump", kind, vary(20 + k, 8), px + (h(30 + k) - 0.5) * 0.1, py + (h(40 + k) - 0.5) * 0.06, f * (0.88 + h(50 + k) * 0.22)));
+    if (close) spots(3, 300, 7).forEach(([px, py], k) => up("gum", "", vary(60 + k, 6), px, py, 0.8 + h(70 + k) * 0.2));
+    if (cv === COVER.EUCALYPT && close) spots(2, 320).forEach(([px, py], k) => up("tuft", "", vary(80 + k, 6), px, py, 0.9));
     return;
   }
 
@@ -741,10 +730,10 @@ function planCell(env, i) {
       }
       break;
     }
-    case COVER.PASTURE:
+    case COVER.GRAZING:
       if (onHill) break;
       flat("pasture", "", vary(110, 8));
-      if (near && h(111) < 0.22) up("barn", "", vary(112, 4), (h(113) - 0.5) * 0.7, 0.1 + (h(114) - 0.5) * 0.5, 0.9);
+      if (near && h(111) < 0.18) up("barn", "", vary(112, 4), (h(113) - 0.5) * 0.7, 0.1 + (h(114) - 0.5) * 0.5, 0.9); // a homestead
       break;
     case COVER.WETLAND:
       if (!onHill) flat("marsh", "", vary(120, 8));
@@ -756,60 +745,78 @@ function planCell(env, i) {
         up("suburbBuild", "", vary(130, 8), 0, 0, 1, 0);
       } else if (near) onTops(1, 132, (px, py, z) => up("suburbBuild", "small", vary(130, 8), px, py + 0.1, 0.7, z));
       break;
-    case COVER.ICE:
-      if (!onHill) flat("ice", "", vary(140, 6));
+    case COVER.ALPINE:
+      // High plains: snow-grass meadow with snow patches lingering on the higher cells, and a few snow gums.
+      if (onHill) {
+        if (near) onTops(2, 140, (px, py, z, k) => up("tuft", "", vary(141 + k, 6), px, py, 0.8, z));
+        break;
+      }
+      if (near) flat("meadow", "n", vary(142, 6));
+      if (emax > 1500) flat("ice", "", vary(143, 6), 0, 0, 0.7);
+      spots(near ? 3 : 2, 144).forEach(([px, py], k) => up("gum", "ghost", vary(145 + k, 6), px, py, 0.7 + h(146 + k) * 0.2));
       break;
-    case COVER.BARREN:
+    case COVER.SALT:
+      if (!onHill) flat("saltpan", "", vary(150, 6));
+      break;
+    case COVER.GIBBER:
       if (!onHill) {
-        flat("cracks", "", vary(150, 6));
-        spots(near ? (close ? 4 : 3) : 1, 160).forEach(([px, py], k) => up("rocks", "", vary(170 + k, 6), px, py, 0.9 + h(180 + k) * 0.3));
+        flat("gibber", "", vary(150, 6));
+        if (near) spots(close ? 3 : 1, 160).forEach(([px, py], k) => up("rocks", "", vary(170 + k, 6), px, py, 0.7 + h(180 + k) * 0.3));
       } else onTops(near ? 2 : 1, 160, (px, py, z, k) => up("rocks", "", vary(170 + k, 6), px, py, 0.8 + h(180 + k) * 0.3, z));
       break;
-    case COVER.SCRUB: {
+    case COVER.NULLARBOR:
+      if (!onHill) flat("nullarbor", "", vary(155, 6));
+      break;
+    case COVER.DUNES:
       if (onHill) {
-        // The hill sprite already carries sage; add a bush or a boulder up close.
-        if (near) onTops(close ? 3 : 2, 200, (px, py, z, k) => up(h(220 + k) < 0.75 ? "sage" : "rocks", "", vary(240 + k, 6), px, py, 0.8 + h(260 + k) * 0.3, z));
+        if (near) onTops(2, 200, (px, py, z, k) => up("spinifex", "", vary(240 + k, 8), px, py, 0.8, z));
         break;
       }
-      const low = elev < 800;
-      const n = lod === "mid" ? 3 : lod === "near" ? 5 : 8;
-      if (low && h(190) < 0.35) up("dune", "", vary(191, 6), (h(192) - 0.5) * 0.3, 0.3 + (h(193) - 0.5) * 0.3, 1);
+      flat("dunefield", "", vary(190, 6));
+      if (near) spots(close ? 6 : 3, 200).forEach(([px, py], k) => up("spinifex", "", vary(240 + k, 8), px, py, 0.75 + h(260 + k) * 0.3));
+      break;
+    case COVER.SPINIFEX: {
+      if (onHill) {
+        // Spinifex on the rocky slopes of the Pilbara and the ranges, a boulder or two up close.
+        if (near) onTops(close ? 3 : 2, 200, (px, py, z, k) => up(h(220 + k) < 0.75 ? "spinifex" : "rocks", "", vary(240 + k, 8), px, py, 0.8 + h(260 + k) * 0.3, z));
+        break;
+      }
+      const n = lod === "mid" ? 3 : lod === "near" ? 6 : 10;
       spots(n, 200).forEach(([px, py], k) => {
         const t = h(220 + k);
-        const kind = low && t < 0.3 ? "cactus" : t < 0.82 ? "sage" : "rocks";
-        up(kind, "", vary(240 + k, 6), px, py, 0.85 + h(260 + k) * 0.3);
+        const kind = t < 0.8 ? "spinifex" : "rocks";
+        up(kind, "", vary(240 + k, 8), px, py, 0.85 + h(260 + k) * 0.3);
       });
+      if (near && termiteCountry(w, i) && h(270) < 0.6) up("termite", "", vary(271, 6), (h(272) - 0.5) * 0.8, 0.2 + (h(273) - 0.5) * 0.4, 1);
       break;
     }
-    case COVER.GRASS: {
+    case COVER.SAVANNA: {
       if (onHill) {
-        if (near) onTops(close ? 3 : 2, 280, (px, py, z, k) => up("tuft", close && k === 0 ? "flowers" : "", vary(290 + k, 6), px, py, 0.85 + h(300 + k) * 0.2, z));
+        if (near) onTops(close ? 3 : 2, 280, (px, py, z, k) => up("tuft", "", vary(290 + k, 6), px, py, 0.85 + h(300 + k) * 0.2, z));
         break;
       }
-      // A meadow underlay (grass strokes, wildflower patches, a few stones), then tufts in little groups.
+      // Golden grass underlay, tussocks in little groups, and termite mounds between the scattered gums.
       if (near) flat("meadow", close ? "c" : "n", vary(270, 6));
       const groups = lod === "mid" ? 2 : lod === "near" ? 3 : 5;
-      spots(groups, 280).forEach(([px, py], k) => {
-        const m = lod === "mid" ? 1 : 1 + (h(310 + k) < 0.6) + (close && h(312 + k) < 0.5);
-        for (let q = 0; q < m; q++) {
-          const ox = q ? (h(320 + k * 3 + q) - 0.5) * 0.2 : 0, oy = q ? (h(340 + k * 3 + q) - 0.3) * 0.1 : 0;
-          up("tuft", close && (k + q) % 3 === 0 ? "flowers" : "", vary(290 + k * 3 + q, 6), px + ox, py + oy, (q ? 0.72 : 0.92) + h(300 + k) * 0.2);
-        }
-      });
+      spots(groups, 280).forEach(([px, py], k) => up("tuft", "", vary(290 + k, 6), px, py, 0.92 + h(300 + k) * 0.2));
+      if (near && h(305) < 0.75) {
+        const m = close ? 3 : 1 + (h(306) < 0.5);
+        spots(m, 307, 4).forEach(([px, py], k) => up("termite", "", vary(308 + k, 6), px, py, 0.8 + h(309 + k) * 0.3));
+      }
       break;
     }
     default:
       break;
   }
 
-  // Scattered trees in non-forest cells (woodlots, hedgerows, riparian strips).
+  // Scattered gums in non-forest cells: savanna woodland, paddock trees, river red gums. Ghost gums in the north.
   if (forestPct >= 20) {
-    const kind = cv === COVER.SCRUB || elev > 1500 ? "conif" : "decid";
+    const kind = cv === COVER.SAVANNA && h(399) < 0.4 ? "ghost" : "";
     if (onHill) {
-      onTops(near && forestPct >= 30 ? 2 : 1, 410, (px, py, z, k) => up("clump", kind === "conif" ? "conif" : "mixed", vary(410 + k, 8), px, py + 0.04, 0.55 + h(430 + k) * 0.12, z));
+      onTops(near && forestPct >= 30 ? 2 : 1, 410, (px, py, z, k) => up("gumClump", "gum", vary(410 + k, 8), px, py + 0.04, 0.5 + h(430 + k) * 0.12, z));
     } else {
-      const n = near ? Math.min(3, Math.round(forestPct / 18)) : 1;
-      spots(n, 400, 7).forEach(([px, py], k) => up("tree", kind, vary(420 + k, 6), px, py, 0.8 + h(440 + k) * 0.25));
+      const n = near ? Math.min(3, Math.round(forestPct / 12)) : 1;
+      spots(n, 400, 7).forEach(([px, py], k) => up("gum", kind, vary(420 + k, 6), px, py, 0.8 + h(440 + k) * 0.25));
     }
   }
 }
@@ -826,7 +833,7 @@ function planMountains(c) {
     if (h(6) < 0.5) up("mesa", "butte", vary(7, NV_MESA), jx + (h(8) < 0.5 ? -0.62 : 0.64), 0.52 + (h(9) - 0.5) * 0.1, 0.62 + h(10) * 0.2);
   } else {
     const style = mtnStyle(c, plateau);
-    const basin = desert && !snowy && inGreatBasin(w, i);
+    const basin = false; // (usaciv's Great Basin layout; Australia has no basin-and-range country)
     const jx = (h(1) - 0.5) * 0.5, jy = (h(2) - 0.5) * 0.22;
     // Great Basin ranges vary more in size and line up north–south; elsewhere massifs cluster side by side.
     const f0 = basin ? 0.6 + h(5) * 0.55 : 0.8 + h(5) * 0.3;
@@ -851,19 +858,20 @@ function planMountains(c) {
   // Foothills: a stand of trees or some sage and boulders at the foot of the range.
   const foot = (k) => [(h(40 + k) - 0.5) * 1.2, 0.6 + h(42 + k) * 0.14];
   if (isForest) {
-    const kind = snowy ? "conifsnow" : cv === COVER.DECIDUOUS ? "mixed" : "conif";
-    for (let k = 0, n = 1 + (h(44) < 0.5); k < n; k++) up("clump", kind, vary(45 + k, 8), ...foot(k), 0.5 + h(47 + k) * 0.15);
+    const kind = cv === COVER.RAINFOREST ? "rain" : "gum";
+    for (let k = 0, n = 1 + (h(44) < 0.5); k < n; k++) up("gumClump", kind, vary(45 + k, 8), ...foot(k), 0.5 + h(47 + k) * 0.15);
   } else if (desert) {
-    up("sage", "", vary(45, 6), ...foot(0), 0.9);
+    up("spinifex", "", vary(45, 8), ...foot(0), 0.9);
     if (h(46) < 0.6) up("rocks", "", vary(47, 6), ...foot(1), 0.85);
   }
 }
 
-function mtnStyle({ alpine, cv, desert, snowy, isForest }, plateau) {
-  if (alpine) return snowy ? "peak" : "arid";
-  if (desert) return snowy ? "rocksnow" : plateau ? "desert" : "arid";
-  if (isForest || cv === COVER.GRASS || cv === COVER.PASTURE || cv === COVER.CROP || cv === COVER.WETLAND) return snowy ? "greensnow" : "green";
-  return snowy ? "rocksnow" : "rock";
+function mtnStyle({ alpine, desert, snowy, isForest, cv }) {
+  if (alpine) return snowy ? "peak" : "rock";
+  if (desert) return "desert"; // red rock: the Pilbara, the MacDonnells, the Flinders
+  if (cv === COVER.ALPINE) return snowy ? "greensnow" : "green";
+  if (isForest || cv === COVER.SAVANNA || cv === COVER.GRAZING || cv === COVER.CROP || cv === COVER.WETLAND) return "green";
+  return "rock";
 }
 
 /** Hills: forest ridges, plateau buttes, or 1–3 cover-tinted mounds plus bridges. Returns the spots on top. */
@@ -875,8 +883,9 @@ function planHills(c) {
     tops.ridge = true;
     return tops;
   }
-  if (desert && onPlateau(w, i) && h(3) < 0.34) {
-    up("mesa", "butte", vary(4, NV_MESA), (h(1) - 0.5) * 0.4, 0.3 + (h(2) - 0.5) * 0.16, 0.72 + h(5) * 0.25);
+  if (desert && onPlateau(w, i) && h(3) < 0.4) {
+    // Pilbara tablelands: a flat-topped mesa, or a butte, rising out of the spinifex.
+    up("mesa", h(6) < 0.55 ? "mesa" : "butte", vary(4, NV_MESA), (h(1) - 0.5) * 0.4, 0.3 + (h(2) - 0.5) * 0.16, 0.95 + h(5) * 0.3);
     return tops;
   }
   const tone = hillTone(w, cv);
@@ -909,8 +918,7 @@ function planHills(c) {
  */
 function planWoodedHills(c) {
   const { w, i, h, vary, up, cv, elev, isForest, forestPct, lod, bridges } = c;
-  const conif = cv === COVER.EVERGREEN || (!isForest && (cv === COVER.SCRUB || elev > 1500));
-  const mixed = cv === COVER.MIXED;
+  const rain = cv === COVER.RAINFOREST;
   const base = (w.coverRGB && w.coverRGB[cv]) || [96, 120, 64];
   const tone = `${cv}.${mix(base, [134, 124, 78], 0.5).map((q) => q | 0).join(".")}`;
   const ang = RIDGE_ANG[ridgeAngle(w, i)] + (h(7) - 0.5) * 0.35; // ±10° of tilt per cell
@@ -941,16 +949,14 @@ function planWoodedHills(c) {
     const u = (h(100 + k) - 0.5) * 1.8; // -0.9 … 0.9 across the mound
     const hh = 0.26 * f * Math.max(0, 1 - u * u * 0.95);
     const tx = mx + u * 0.46 * f - 0.03 * f, ty = my - hh * (0.2 + h(120 + k) * 0.75);
-    const kind = conif || (mixed && h(140 + k) < 0.5) ? "conif" : "decid";
     const ts = (0.46 + h(160 + k) * 0.16) * (0.7 + 0.3 * f);
-    up("tree", kind, vary(180 + k, 6), tx, ty, ts, my + 0.001 + (ty - my + 0.3) * 0.01);
+    up(rain ? "tree" : "gum", rain ? "decid" : "", vary(180 + k, 6), tx, ty, ts, my + 0.001 + (ty - my + 0.3) * 0.01);
   }
   // A few trees on the flat around the foot, so the hill stands in woods rather than on a lawn.
   if (lod !== "far") {
     for (let k = 0, m = lod === "mid" ? 2 : 4; k < m; k++) {
       const tx = (h(200 + k) - 0.5) * 1.3, ty = 0.42 + h(210 + k) * 0.22;
-      const kind = conif || (mixed && h(220 + k) < 0.5) ? "conif" : "decid";
-      up("tree", kind, vary(230 + k, 6), tx, ty, 0.6 + h(240 + k) * 0.2);
+      up(rain ? "tree" : "gum", rain ? "decid" : "", vary(230 + k, 6), tx, ty, 0.6 + h(240 + k) * 0.2);
     }
   }
 }
@@ -1025,6 +1031,15 @@ const SPRITES = {
   suburbBuild: SUBURB_ART.build,
   ice: { box: HEX_BOX, paint: paintIce },
   cracks: { box: HEX_BOX, paint: paintCracks },
+  // Australian stamps (render/art/outback.js)
+  gum: { box: { x0: -0.34, y0: -0.6, x1: 0.42, y1: 0.1 }, paint: paintGum },
+  gumClump: { box: { x0: -0.62, y0: -0.8, x1: 0.78, y1: 0.2 }, paint: paintGumClump },
+  spinifex: { box: { x0: -0.3, y0: -0.3, x1: 0.36, y1: 0.08 }, paint: paintSpinifex },
+  termite: { box: { x0: -0.12, y0: -0.3, x1: 0.24, y1: 0.06 }, paint: paintTermite },
+  dunefield: { box: HEX_BOX, paint: paintDunefield },
+  gibber: { box: HEX_BOX, paint: paintGibber },
+  saltpan: { box: HEX_BOX, paint: paintSaltpan },
+  nullarbor: { box: HEX_BOX, paint: paintNullarbor },
 };
 
 function sprite(env, name, arg, v) {
@@ -1584,8 +1599,8 @@ function paintTable(g, { x, tw, h, y: by }, r, px, upx) {
 /** Hill colours from the cover colour: pulled toward olive (green covers) or ochre (dry ones) and darkened, so a
  *  hill never reads as pale snow; highlights stay well below white. */
 function hillPalette(cv, c) {
-  const dry = cv === COVER.SCRUB || cv === COVER.BARREN;
-  const ice = cv === COVER.ICE;
+  const dry = ARID_COVERS.has(cv);
+  const ice = cv === COVER.SALT;
   // Unknown / foreign land keeps its own (elevation-ramp) hue, only darkened.
   const pull = cv === COVER.NONE ? 0 : 0.38;
   const base = ice ? shade(c, -0.08) : shade(mix(c, dry ? [170, 128, 72] : [100, 116, 54], pull), -0.1);

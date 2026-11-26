@@ -24,9 +24,9 @@ export function siteLabel() {
 export const IMG_W = 1600;
 export const IMG_H = 900;
 export const CAPTION_H = 118;
-const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
+const SERIF = '"Avenir Next Condensed", "DIN Alternate", Bahnschrift, "Arial Narrow", system-ui, sans-serif';
 const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const CREDIT = "Data: Census ACS, BEA, NOAA, USGS/MRLC, EIA, Natural Earth";
+const CREDIT = "Map: NOAA ETOPO1, Natural Earth · Engine: usaciv (MIT)";
 
 async function copyText(text) {
   try {
@@ -108,19 +108,19 @@ export function composeImage(info, { height = IMG_H } = {}) {
   ctx.fill();
   ctx.beginPath();
   ctx.arc(ex, cy, 24.5, 0, Math.PI * 2);
-  ctx.fillStyle = "#2a4d8f";
+  ctx.fillStyle = "#0b2f52";
   ctx.fill();
-  star(ctx, ex, cy + 1, 14, 6, "#f8f0d8");
+  star(ctx, ex, cy + 1, 14, 6, "#7ff0ff");
 
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#ecd08e";
+  ctx.fillStyle = "#a8f4ff";
   ctx.font = `bold 36px ${SERIF}`;
   spaced(ctx, 5);
-  ctx.fillText("UNITED STATES", 112, cy + 2);
+  ctx.fillText("AUSCIV", 112, cy + 2);
   spaced(ctx, 0);
-  ctx.fillStyle = "#b9ab88";
-  ctx.font = `italic 17px ${SERIF}`;
-  ctx.fillText("A strategy-map atlas of the real economy", 114, cy + 28);
+  ctx.fillStyle = "#ff6fd2";
+  ctx.font = `600 17px ${SERIF}`;
+  ctx.fillText("Command & Compute · Australia, 2045", 114, cy + 28);
 
   // Lens + legend ramp
   const mx = 640;
@@ -151,7 +151,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
   } else {
     ctx.font = `15px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
-    ctx.fillText("Land cover, relief, rivers and resources", mx + 50, cy + 16);
+    ctx.fillText("Relief, land cover, rivers and the hologram grid", mx + 50, cy + 16);
   }
 
   // Selection, credits, site

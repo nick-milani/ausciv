@@ -1,8 +1,10 @@
 """Small, dependency-free geometry helpers.
 
-Everything on the map lives in "map km": an Albers equal-area projection of the
-contiguous US, shifted so the top-left of the map is (0, 0) and y points *down*
-(like screen coordinates). Both the hex grid and the browser use this space.
+Everything on the map lives in "map km": an Albers equal-area projection of
+Australia (GDA94 / Australian Albers parameters, EPSG:3577: standard parallels
+18°S and 36°S, central meridian 132°E), shifted so the top-left of the map is
+(0, 0) and y points *down* (like screen coordinates). Both the hex grid and the
+browser use this space.
 """
 
 from __future__ import annotations
@@ -17,10 +19,16 @@ from typing import IO, Iterable, Iterator
 R_EARTH_KM = 6371.0088
 
 
-class Albers:
-    """Albers equal-area conic, standard USGS parameters for the lower 48."""
+# Australian Albers (EPSG:3577's parameters, on a sphere): standard parallels 18°S and 36°S, origin 0°N 132°E.
+AUSTRALIA = {"lat1": -18.0, "lat2": -36.0, "lat0": 0.0, "lon0": 132.0}
+# usaciv's lower-48 parameters (USGS), kept for reference and tests.
+CONUS = {"lat1": 29.5, "lat2": 45.5, "lat0": 37.5, "lon0": -96.0}
 
-    def __init__(self, lat1=29.5, lat2=45.5, lat0=37.5, lon0=-96.0):
+
+class Albers:
+    """Albers equal-area conic on a sphere. Defaults to Australia (see AUSTRALIA)."""
+
+    def __init__(self, lat1=AUSTRALIA["lat1"], lat2=AUSTRALIA["lat2"], lat0=AUSTRALIA["lat0"], lon0=AUSTRALIA["lon0"]):
         p1, p2, p0 = map(math.radians, (lat1, lat2, lat0))
         self.lon0 = math.radians(lon0)
         self.n = (math.sin(p1) + math.sin(p2)) / 2
@@ -34,9 +42,11 @@ class Albers:
 
     def inverse(self, x: float, y: float) -> tuple[float, float]:
         """Albers km → (lon, lat)."""
+        # Snyder (1987) eq. 14-10/14-11: with n < 0 (both standard parallels south) rho and the atan2 arguments flip.
+        sgn = 1.0 if self.n > 0 else -1.0
         dy = self.rho0 - y
-        rho = math.hypot(x, dy)
-        theta = math.atan2(x, dy)
+        rho = sgn * math.hypot(x, dy)
+        theta = math.atan2(sgn * x, sgn * dy)
         s = (self.c - (rho * self.n / R_EARTH_KM) ** 2) / (2 * self.n)
         return math.degrees(self.lon0 + theta / self.n), math.degrees(math.asin(max(-1.0, min(1.0, s))))
 
@@ -77,14 +87,16 @@ class AlbersEllipsoid:
 
 @dataclass
 class MapProjection:
-    """lon/lat → map km (origin top-left, y down)."""
+    """lon/lat → map km (origin top-left, y down). `params` are the Albers parameters (default: AUSTRALIA)."""
 
     min_x: float
     max_y: float
     margin: float
+    params: dict | None = None
 
     def __post_init__(self):
-        self._albers = Albers()
+        self.params = dict(self.params or AUSTRALIA)
+        self._albers = Albers(**self.params)
 
     def __call__(self, lon: float, lat: float) -> tuple[float, float]:
         x, y = self._albers(lon, lat)
@@ -95,7 +107,7 @@ class MapProjection:
         return self._albers.inverse(x + self.min_x - self.margin, self.max_y + self.margin - y)
 
     def to_dict(self) -> dict:
-        return {"min_x": self.min_x, "max_y": self.max_y, "margin": self.margin}
+        return {"min_x": self.min_x, "max_y": self.max_y, "margin": self.margin, "albers": self.params}
 
 
 def ring_contains(ring: list[tuple[float, float]], x: float, y: float) -> bool:

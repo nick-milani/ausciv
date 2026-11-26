@@ -7,8 +7,9 @@ materials.
 
 > Map engine forked from [usaciv](https://karpathy.ai/usaciv) by Andrej Karpathy, MIT licence.
 
-**Status: M0 (fork and setup).** The stripped fork still shows usaciv's US map. M1 replaces it with Australia; the
-game itself arrives from M2. See [docs/DEV_PLAN.md](docs/DEV_PLAN.md) for the milestones and
+**Status: M1 (the Australia map).** The page opens on a painted, holographic hex map of Australia from real elevation
+data: red dunes, spinifex, gibber, salt lakes, the Nullarbor, wheatbelts, gum forests, savanna and the Alps, with the
+five mission regions in `web/data/regions.json`. The RTS arrives in M2. See [docs/DEV_PLAN.md](docs/DEV_PLAN.md) for the milestones and
 [docs/SPEC.md](docs/SPEC.md) for the game. Both are local copies; the online docs are the source of truth.
 
 ## Run it
@@ -41,18 +42,22 @@ node tools/check-page.mjs
 
 ## How it is built
 
-- `pipeline/`: a standard-library Python pipeline. Each data source turns a publisher's files into tidy JSON, and
-  builders put that data onto a 25 km hex grid in `web/data/`. AUSCIV keeps two global sources, ETOPO1 relief and
-  Natural Earth; the 26 US-only sources were removed in M0.
+- `pipeline/`: a standard-library Python pipeline. Two sources, ETOPO1 relief and Natural Earth (outline, states,
+  lakes, rivers, places), are put onto a 25 km hex grid in an Australian Albers projection. Land cover comes from
+  published rules over a stylised rainfall model (`pipeline/build/world.py`), not from a survey: the terrain is real,
+  the cover is a readable sketch of it. Rebuild everything with `uv run python -m pipeline all` (about 15 MB of
+  downloads, cached in `data/raw/`).
 - `web/js/`: the app shell (`main.js`), camera, hex grid, the cached map renderer and its tile art (`render/`), the
   top bar and panels (`ui/`), and a small extension API (`app/api.js`). The game is added as an extension in
   `web/js/ext/`, using `registerStaticLayer` for terrain and `registerOverlay` for units.
-- `web/dev/art.html`: the art gallery, every terrain and map piece at four zoom levels.
+- `web/dev/art.html`: the art gallery, every terrain and map piece at four zoom levels. `node tools/screenshots.mjs`
+  saves the map at four zoom levels and the gallery to `out/shots/` and fails on a blank render or a page error.
+- `web/js/render/art/outback.js`: the Australian stamps (gum trees, spinifex, termite mounds, dunes, gibber, salt pans,
+  the Nullarbor); `web/js/ext/hologram/`: the cyan command layer (press `H`).
 - `web/dev/trailer.html`: usaciv's in-browser trailer maker. Its storyboard still uses the removed US data, so it
   does not run until M6 re-scripts it for AUSCIV.
 
-`docs/DATA_CONTRACTS.md` describes the data files. Until M1 rewrites it for Australia, parts of it describe US files
-that M0 removed.
+`docs/DATA_CONTRACTS.md` describes the data files (v3).
 
 ## Credits and licence
 

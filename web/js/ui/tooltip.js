@@ -25,7 +25,7 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true) {
   }
   const o = raw.owner[i];
   if (o >= 0) {
-    const county = raw.county[i] >= 0 ? raw.counties[raw.county[i]].name + ", " : "";
+    const county = raw.county?.[i] >= 0 && raw.counties ? raw.counties[raw.county[i]].name + ", " : ""; // v2 worlds only
     lines.push(`${esc(county)}${esc(raw.states[o].name)}`);
     if (lens) lines.push(`${glyph(lens, 13)} ${esc(lens.name)}: <b>${formatLensValue(lens, lens.values[i])}</b>`);
   } else if (o === FOREIGN) {

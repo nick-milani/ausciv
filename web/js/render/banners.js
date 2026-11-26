@@ -24,7 +24,8 @@ import { compact, popShort } from "../format.js";
 import { isCapital } from "../world.js";
 import { cityIsDot } from "./art/city.js";
 
-const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
+// AUSCIV 2045: condensed techno sans for the names (the usaciv original used Palatino small caps).
+const SERIF = '"Avenir Next Condensed", "DIN Alternate", Bahnschrift, "Arial Narrow", system-ui, sans-serif';
 const SANS = "-apple-system, system-ui, sans-serif";
 
 // Two layouts: the full plate, and a compact one for the national view where plates crowd each other.
@@ -52,9 +53,9 @@ const GAP_X = 5, GAP_Y = 4; // collision margin on each side, so placed plates s
 const EDGE = 8; // plates of on-screen cities stay this far inside the screen edges
 const FOCUS_FADE = 0.35; // alpha of the other banners while state.bannerFocus is set
 
-// Frame metals: [top, middle, bottom]
-const BRONZE = ["#ecd08a", "#a8833f", "#4f3a1b"];
-const GOLD = ["#fff4c4", "#e6bd55", "#8d6418"];
+// Frame metals: [top, middle, bottom]. 2045: gunmetal with a cyan edge light; the selected banner glows magenta.
+const BRONZE = ["#9ff3ff", "#2a6f8c", "#0b2236"];
+const GOLD = ["#ffd0f2", "#e04fb8", "#5a0f48"];
 const INK = "rgba(6,8,12,0.75)";
 
 // Industry → icon (+ medallion colour) for the "most specialised industry" badge. An `i-<industry>` icon from
@@ -208,7 +209,7 @@ function bevelFrame(ctx, x, y, w, h, r, metal, well) {
   ctx.moveTo(inner[0] + inner[4], inner[1] + 0.4);
   ctx.lineTo(inner[0] + inner[2] - inner[4], inner[1] + 0.4);
   ctx.stroke();
-  ctx.strokeStyle = "rgba(255,235,190,0.12)";
+  ctx.strokeStyle = "rgba(160,240,255,0.14)";
   ctx.beginPath();
   ctx.moveTo(inner[0] + inner[4], inner[1] + inner[3] - 0.4);
   ctx.lineTo(inner[0] + inner[2] - inner[4], inner[1] + inner[3] - 0.4);
@@ -343,9 +344,9 @@ function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = nu
   ctx.restore();
   if (selected) {
     ctx.save();
-    ctx.shadowColor = "rgba(255,214,110,0.95)";
+    ctx.shadowColor = "rgba(255,80,210,0.95)";
     ctx.shadowBlur = 7;
-    ctx.strokeStyle = "rgba(255,226,140,0.9)";
+    ctx.strokeStyle = "rgba(255,140,230,0.9)";
     ctx.lineWidth = 2;
     roundRect(ctx, ox - 1, oy - 1, W + 2, NH + 2, 6);
     ctx.stroke();
@@ -388,7 +389,7 @@ function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = nu
         ctx.lineTo(dx, cy + 1.8);
         ctx.lineTo(dx - 1.8, cy);
         ctx.closePath();
-        ctx.fillStyle = "rgba(201,164,92,0.55)";
+        ctx.fillStyle = "rgba(54,224,255,0.55)";
         ctx.fill();
       }
       const icx = yx + L.yieldIcon / 2;
@@ -406,7 +407,7 @@ function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = nu
   }
 
   // upper tier: the plate
-  const [ix, iy, iw, ih, ir] = bevelFrame(ctx, ox, oy, W, NH, 5, metal, ["#2b3849", "#18212d", "#0e141b"]);
+  const [ix, iy, iw, ih, ir] = bevelFrame(ctx, ox, oy, W, NH, 5, metal, ["#0f2a44", "#081a2e", "#040d1a"]);
   ctx.save();
   roundRect(ctx, ix, iy, iw, ih, ir);
   ctx.clip();
@@ -470,12 +471,12 @@ function paintBanner(ctx, ox, oy, W, m, L, col, { selected, showYields, ptr = nu
     ctx.fillStyle = "rgba(0,0,0,0.7)";
     ctx.fill();
     star(ctx, scx, scy, sr);
-    ctx.fillStyle = vGrad(ctx, scy - sr, scy + sr, ["#fff3b8", "#e6b23c", "#a8761c"]);
+    ctx.fillStyle = vGrad(ctx, scy - sr, scy + sr, ["#ffe2f6", "#ff5ccf", "#9a1a7c"]);
     ctx.fill();
     tx += L.star + 3;
   }
   // small caps share one baseline: put it half a cap height (~0.7 em) below the optical centre
-  const nameCol = selected ? "#ffeaa6" : "#f4e8c8";
+  const nameCol = selected ? "#ffd6f4" : "#dff8ff";
   const base = ty + L.bigPx * 0.35;
   ctx.textBaseline = "alphabetic";
   for (const r of m.runs) {

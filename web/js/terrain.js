@@ -22,27 +22,33 @@ export const DEFAULT_TABLES = {
     { id: 2, name: "Mountains", rule: "Very rough or high terrain." },
     { id: 3, name: "Peaks", rule: "Alpine heights." },
   ],
+  // Australian cover (world.json v3; pipeline/build/world.py COVER). The ids are fixed by the data contract.
   cover: [
     { id: 0, key: "none", name: "Unknown" },
-    { id: 1, key: "forest_deciduous", name: "Deciduous forest", color: "#4f7a35" },
-    { id: 2, key: "forest_evergreen", name: "Evergreen forest", color: "#2f5f3a" },
-    { id: 3, key: "forest_mixed", name: "Mixed forest", color: "#436d36" },
-    { id: 4, key: "scrub", name: "Scrub & desert", color: "#b8a26a" },
-    { id: 5, key: "grassland", name: "Grassland", color: "#9fb35a" },
-    { id: 6, key: "pasture", name: "Pasture & hay", color: "#a8b862" },
-    { id: 7, key: "cropland", name: "Cropland", color: "#c2b65c" },
-    { id: 8, key: "wetland", name: "Wetland", color: "#4f7f68" },
-    { id: 9, key: "urban", name: "Urban", color: "#8c8780" },
-    { id: 10, key: "barren", name: "Barren", color: "#b9ab94" },
-    { id: 11, key: "ice", name: "Ice & snow", color: "#e8eef2" },
+    { id: 1, key: "rainforest", name: "Rainforest", color: "#1f5a34" },
+    { id: 2, key: "eucalypt", name: "Eucalypt forest", color: "#46653a" },
+    { id: 3, key: "savanna", name: "Tropical savanna", color: "#b39a4a" },
+    { id: 4, key: "spinifex", name: "Spinifex", color: "#c48f4e" },
+    { id: 5, key: "red_dunes", name: "Sand desert", color: "#c8743c" },
+    { id: 6, key: "gibber", name: "Gibber plain", color: "#9a5a3a" },
+    { id: 7, key: "salt_lake", name: "Salt lake", color: "#e6ddd0" },
+    { id: 8, key: "nullarbor", name: "Nullarbor plain", color: "#b9b08f" },
+    { id: 9, key: "cropland", name: "Wheatbelt", color: "#c9b45a" },
+    { id: 10, key: "grazing", name: "Grazing land", color: "#a3a35a" },
+    { id: 11, key: "urban", name: "Urban", color: "#8a8378" },
+    { id: 12, key: "alpine", name: "Alpine", color: "#c9d3cf" },
+    { id: 13, key: "wetland", name: "Floodplain", color: "#4f8a6e" },
   ],
 };
 
-// Cover ids (fixed by the data contract).
+// Cover ids (fixed by the data contract, world.json v3).
 export const COVER = {
-  NONE: 0, DECIDUOUS: 1, EVERGREEN: 2, MIXED: 3, SCRUB: 4, GRASS: 5, PASTURE: 6, CROP: 7, WETLAND: 8, URBAN: 9,
-  BARREN: 10, ICE: 11,
+  NONE: 0, RAINFOREST: 1, EUCALYPT: 2, SAVANNA: 3, SPINIFEX: 4, DUNES: 5, GIBBER: 6, SALT: 7, NULLARBOR: 8, CROP: 9,
+  GRAZING: 10, URBAN: 11, ALPINE: 12, WETLAND: 13,
 };
+
+/** Red-earth and dry covers: drawn with desert mountains, sand texture and no forest. */
+export const ARID_COVERS = new Set([COVER.SPINIFEX, COVER.DUNES, COVER.GIBBER, COVER.SALT, COVER.NULLARBOR]);
 
 // Merge the file's tables over the defaults (by id), so a missing colour or name never breaks rendering.
 export function resolveTables(tables) {

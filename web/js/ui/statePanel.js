@@ -1,59 +1,59 @@
 import { css } from "../color.js";
-import { esc, popShort } from "../format.js";
+import { esc, int, popShort } from "../format.js";
 import { isCapital } from "../world.js";
-import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, showPanel } from "./infoPanel.js";
+import { facts, shareBars, showPanel } from "./infoPanel.js";
 
 /**
- * Opens the panel for state `idx` (index into world.json states / states.json).
- * ctx: {w, nation, states (states.json or null), cities, onClose, onPedia, onCity(city)}
+ * State or territory intel: size, its towns and the ground it holds.
+ * ctx: {w, states (states.json or null), cities, onClose, onCity(city)}
  */
 export function openStatePanel(idx, ctx) {
-  const { w, nation } = ctx;
-  const n = nation.nation;
+  const { w } = ctx;
   const geo = w.raw.states[idx] || {};
-  // states.json is in the same order as world.json states; fall back to matching by fips.
-  let st = ctx.states?.[idx];
-  if (st && geo.fips && st.fips && st.fips !== geo.fips) st = ctx.states.find((s) => s.fips === geo.fips);
-  st = st || { ...geo };
-  const name = st.name || geo.name || "State";
-  const abbr = st.abbr || geo.abbr || "";
-  const count = ctx.states?.length || w.raw.states.length;
+  const st = ctx.states?.find((s) => s.abbr === geo.abbr) || {};
+  const name = geo.name || "State";
+  const isTerritory = /Territory/.test(name);
 
-  const cities = (ctx.cities || []).filter((c) => (c.states || []).includes(abbr)).slice(0, 8);
+  // Land cover mix of the state's hexes, biggest first (top five).
+  const counts = new Map();
+  let land = 0;
+  for (let i = 0; i < w.grid.size; i++) {
+    if (w.raw.owner[i] !== idx || w.water[i]) continue;
+    land++;
+    counts.set(w.cover[i], (counts.get(w.cover[i]) || 0) + 1);
+  }
+  const mix = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => {
+    const t = w.tables.cover.find((c) => c.id === id) || {};
+    return { label: t.name || "—", share: n / Math.max(1, land), color: t.color || "#888" };
+  });
+
+  const cities = (ctx.cities || []).filter((c) => (c.states || []).includes(geo.abbr)).slice(0, 8);
   const cityRows = cities.length
-    ? `<div class="city-list">${cities
-        .map((c) => {
-          const multi = (c.states || []).length > 1 ? `<span class="muted"> · ${esc(c.states.join("–"))}</span>` : "";
-          return `<button class="city-row" data-city="${esc(c.id)}" title="${esc(c.full || c.name)}">
-            <span class="cr-name">${isCapital(c) ? "★ " : ""}${esc(c.name)}${multi}</span>
-            <span class="cr-pop">${popShort(c.population)}</span><span class="cr-go" aria-hidden="true">›</span></button>`;
-        })
-        .join("")}</div>`
-    : `<p class="muted">No metro or micro areas in this state's data.</p>`;
+    ? `<div class="city-list">${cities.map((c) => `<button class="city-row" data-city="${esc(c.id)}" title="${esc(c.full || c.name)}">
+        <span class="cr-name">${isCapital(c) ? "★ " : ""}${esc(c.name)}</span>
+        <span class="cr-pop">${popShort(c.population)}</span><span class="cr-go" aria-hidden="true">›</span></button>`).join("")}</div>`
+    : '<p class="muted">No mapped towns.</p>';
+  const area = land * 1.5 * Math.sqrt(3) * w.grid.R ** 2;
 
-  const hasEcon = st.population != null || st.yields;
   showPanel({
     kind: "state",
-    stripe: css(w.stateColor[idx] || [190, 190, 190]),
+    kindLabel: isTerritory ? "Territory" : "State",
+    stripe: css(w.stateColor[idx] || [120, 200, 220]),
     title: name,
-    sub: `${esc(abbr)}${geo.fips ? ` · FIPS ${esc(geo.fips)}` : ""}`,
-    headExtra: hasEcon ? popLine(st, growthSpan(st, n)) : "",
+    sub: esc(geo.abbr || ""),
+    headExtra: facts([
+      ["Land", `${int(land)} hexes · ≈${int(Math.round(area / 1000) * 1000)} km²`],
+      st.capital && ["Capital", esc((ctx.cities || []).find((c) => c.id === st.capital)?.name || st.capital)],
+    ]),
     sections: [
-      st.yields && { title: "Yields · rank among states", html: `<div class="yield-grid">${yieldGrid(nation, st.yields, st.ranks, count)}</div>` },
-      hasEcon && { title: "Amenities &amp; Housing", html: amenities(st, n) + gdpRow(st) },
-      st.jobs && { title: "Top industries · where people work", html: industries(st, nation, 8) },
-      { title: "Biggest cities", html: cityRows },
-      !hasEcon && { title: "Data", html: `<p class="muted">State statistics are not in this data build (states.json is missing).</p>` },
+      { title: "Ground", html: shareBars(mix) },
+      { title: "Towns", html: cityRows },
     ],
-    foot: `Source: ${esc(nation.vintage)}${nation.gdp_vintage ? `; GDP: ${esc(nation.gdp_vintage)}` : ""}. Ranks are among the ${count} mapped states + DC (1 = largest).`,
+    foot: "Area from the 25 km hex grid; land cover is stylised from published rules.",
     onClose: ctx.onClose,
-    onPedia: ctx.onPedia,
     wire(panel) {
       panel.querySelectorAll("[data-city]").forEach((b) => {
-        b.onclick = () => {
-          const c = ctx.cities.find((x) => x.id === b.dataset.city);
-          if (c) ctx.onCity(c);
-        };
+        b.onclick = () => ctx.onCity?.((ctx.cities || []).find((c) => c.id === b.dataset.city));
       });
     },
   });

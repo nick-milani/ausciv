@@ -1,30 +1,38 @@
 import { esc } from "../format.js";
-import { icon, glyph } from "./icon.js";
-import { statDefs, fmtStat } from "./yieldReport.js";
 
-// The national stats are buttons: each opens its report (ui/yieldReport.js, wired in main.js).
+// The command readout in the top bar: the game's four meters (spec "UI": credits, power, Compute and the Core
+// countdown). They read OFFLINE until the economy arrives (M3, M5); setHud() fills them.
+const SLOTS = [
+  { key: "credits", label: "Credits", glyph: "◆", color: "#ffc24a", title: "Credits from ore: haul, refine, manufacture." },
+  { key: "power", label: "Power", glyph: "ϟ", color: "#7dff9a", title: "Power supply versus demand (MW)." },
+  { key: "compute", label: "Compute", glyph: "▣", color: "#36e0ff", title: "Compute from data centres (PF)." },
+  { key: "core", label: "Mega AI Core", glyph: "◉", color: "#ff40c8", title: "The Mega AI Core countdown. When it reaches zero, the game ends for everyone." },
+];
+
 export function renderTopbar(nation) {
-  const items = statDefs(nation).map((d) => {
-    const ic = d.yield ? glyph(d.yield, 17) : icon(d.iconId, d.emoji, { size: 17 });
-    const value = fmtStat(d, d.value);
-    const tip = `${d.name}: ${d.description} Click for the report.`;
-    return `<button type="button" class="yield" data-report="${esc(d.key)}" aria-expanded="false" aria-haspopup="dialog" aria-controls="yield-report"
-      title="${esc(tip)}" aria-label="${esc(d.name)}: ${esc(value)}. Open the report">
-      <span class="ico" style="color:${esc(d.color)}">${ic}</span><span style="color:${esc(d.color)}">${esc(value)}</span><span class="caret" aria-hidden="true"></span></button>`;
-  });
   const el = document.getElementById("yields");
-  el.innerHTML = items.join("");
-  // When the bar is too narrow for every yield, the row scrolls on its own (search and buttons always fit);
-  // a fade on the right edge shows there is more.
+  el.innerHTML = SLOTS.map((s) => `
+    <div class="hud-slot offline" data-hud="${s.key}" title="${esc(s.title)}">
+      <span class="hud-glyph" style="color:${s.color}" aria-hidden="true">${s.glyph}</span>
+      <span class="hud-label">${esc(s.label)}</span>
+      <span class="hud-value" style="--c:${s.color}">OFFLINE</span>
+    </div>`).join("");
   const check = () => el.classList.toggle("clipped", el.scrollWidth > el.clientWidth + 1);
   if (typeof ResizeObserver === "function") new ResizeObserver(check).observe(el);
   check();
   watchBarOverflow(document.getElementById("topbar"));
-  document.getElementById("turn").innerHTML = `Turn <b>${esc(nation.year ?? "")}</b> · ${esc(nation.vintage || "")}`;
+  document.getElementById("turn").innerHTML = `<b>${esc(nation?.year ?? 2045)}</b> · Strategic map`;
 }
 
-// Phones scroll the whole bar sideways. Mark which ends have more to show (.more-l / .more-r) so CSS can fade
-// them: without a cue the yields look cut off after the second or third value.
+/** Set a meter: setHud("credits", "12,400") or setHud("credits", null) to show it offline again. */
+export function setHud(key, text) {
+  const slot = document.querySelector(`[data-hud="${key}"]`);
+  if (!slot) return;
+  slot.classList.toggle("offline", text == null);
+  slot.querySelector(".hud-value").textContent = text == null ? "OFFLINE" : String(text);
+}
+
+// Phones scroll the whole bar sideways. Mark which ends have more to show (.more-l / .more-r) so CSS can fade them.
 function watchBarOverflow(bar) {
   if (!bar || bar.dataset.overflowWatch) return;
   bar.dataset.overflowWatch = "1";
@@ -43,7 +51,6 @@ function watchBarOverflow(bar) {
     ro.observe(bar);
     for (const child of bar.children) ro.observe(child);
   }
-  // Extensions add top-bar buttons later.
   if (typeof MutationObserver === "function") new MutationObserver(queue).observe(bar, { childList: true, subtree: true });
   queue();
 }
