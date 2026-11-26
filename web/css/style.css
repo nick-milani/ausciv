@@ -691,6 +691,7 @@ body.in-battle #map { cursor: default; }
   font-family: var(--sans); color: var(--ink); scrollbar-color: #1e4a66 transparent;
 }
 .battle-sidebar::before, .battle-sidebar::after { top: 8px; }
+.battle-sidebar > * { flex-shrink: 0; } /* a long build list scrolls; it never squashes the radar */
 .battle-sidebar .sb-radar { border: 1px solid #17384f; border-radius: 3px; background: #000; line-height: 0; overflow: hidden;
   box-shadow: 0 0 0 1px rgba(0,0,0,.8), inset 0 0 0 1px rgba(54,224,255,.25); }
 .battle-sidebar .sb-radar canvas { width: 100%; height: auto; image-rendering: pixelated; cursor: crosshair; }
