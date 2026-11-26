@@ -984,8 +984,8 @@ async function main() {
     if (!wasTap) return;
     const mx = e.clientX, my = e.clientY;
     const now = performance.now();
-    if (lastTap && now - lastTap.t < DOUBLE_MS && Math.hypot(mx - lastTap.x, my - lastTap.y) < 12) {
-      // Double click / double tap: zoom in, never select.
+    if (!inputHook && lastTap && now - lastTap.t < DOUBLE_MS && Math.hypot(mx - lastTap.x, my - lastTap.y) < 12) {
+      // Double click / double tap: zoom in, never select (on the strategic map only: a battle handles its own clicks).
       clearTimeout(pendingTap);
       lastTap = null;
       cam.zoomBy(mx, my, 2);
