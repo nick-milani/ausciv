@@ -1048,7 +1048,8 @@ async function main() {
   });
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
-    // Trackpad: two fingers up zoom in, down zoom out, sideways pan; a pinch (ctrlKey) zooms. Mouse wheel notches zoom.
+    // Trackpad: two fingers up/down zoom, sideways pan; a pinch (ctrlKey) zooms; mouse wheel notches zoom. Zoom follows
+    // the system's scroll direction (as maps do), so macOS's "Natural scrolling" setting decides which way is in.
     const notch = Math.abs(e.wheelDeltaY || 0) >= 120 && (e.wheelDeltaY % 120 === 0) && !e.deltaX;
     const pad = !e.ctrlKey && !notch && e.deltaMode === 0;
     if (pad && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
@@ -1057,7 +1058,7 @@ async function main() {
       requestDraw();
       return;
     }
-    const delta = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaMode === 2 ? e.deltaY * 400 : pad ? -e.deltaY * 1.5 : e.deltaY * (e.ctrlKey ? 4 : 1);
+    const delta = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaMode === 2 ? e.deltaY * 400 : pad ? e.deltaY * 1.5 : e.deltaY * (e.ctrlKey ? 4 : 1);
     cam.zoomBy(e.clientX, e.clientY, Math.exp(-Math.max(-300, Math.min(300, delta)) * 0.0022));
     moved();
     requestDraw();
