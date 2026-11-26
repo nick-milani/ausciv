@@ -53,8 +53,8 @@ node tools/check-page.mjs
 - `web/dev/art.html`: the art gallery, every terrain and map piece at four zoom levels. `node tools/screenshots.mjs`
   saves the map at four zoom levels and the gallery to `out/shots/` and fails on a blank render or a page error.
 - `web/js/render/art/outback.js`: the Australian stamps (gum trees, spinifex, termite mounds, dunes, gibber, salt pans,
-  the Nullarbor); `web/js/ext/hologram/`: the cyan command layer (press `H`); `web/js/ext/retro/`: the early-90s
-  digitised look, chunky pixels and a dithered 64-colour palette (press `P`).
+  the Nullarbor); `web/js/ext/hologram/`: the cyan command layer (press `H`); `web/js/ext/retro/`: the mid-90s
+  digitised look, a 256-colour ramp palette as in C&C and Red Alert (press `P`).
 - `web/dev/trailer.html`: usaciv's in-browser trailer maker. Its storyboard still uses the removed US data, so it
   does not run until M6 re-scripts it for AUSCIV.
 

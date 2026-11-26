@@ -5,7 +5,7 @@
 // AUSCIV M0: the City View and Advisors were removed. layers/ (roads, rail, ports, forts, wonders, trade routes) is
 // kept for its art and the dev gallery, but not installed: its US data files are gone. The game's own extension
 // is added here from M2. hologram/: the cyan command layer over the map (H).
-// retro/: the early-90s digitised look, chunky pixels and a 64-colour dithered palette (P); installed after the
+// retro/: the mid-90s digitised look, a 256-colour ramp palette at full resolution (P); installed after the
 // hologram so it quantises the finished map.
 const MODULES = ["./hologram/index.js", "./retro/index.js"];
 

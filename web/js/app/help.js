@@ -17,7 +17,7 @@ const ROWS = [
     [["Click land"], "Open that state"],
     [["/", `${MOD} K`], "Search cities and states"],
     [["H"], "Hologram command layer on or off"],
-    [["P"], "Early-90s pixels on or off"],
+    [["P"], "90s colour palette on or off"],
   ]],
   ["Panels", [
     [["?"], "This help"],
