@@ -32,7 +32,7 @@ const TRACKS = {
   intro: [{ src: "assets/music/black-ridge.mp3", start: 16 }], // the cold open, the menus, the prologue
   battle: [{ src: "assets/music/iron-march.mp3", start: 16 }], // Mission 1
   core: [{ src: "assets/music/neon-foundry.mp3", start: 0 }], // the ending
-  twist: [{ src: "assets/music/vault-chase-edit.m4a", start: 0 }], // the vault cutscene: take 2, re-cut (the break first, then from the violas)
+  twist: [{ src: "assets/music/vault-chase-violas-take2.mp3", start: 0 }], // the vault cutscene: violas from the first bar (Nick's pick)
 };
 const SFX_KEY = "ausciv.sfx-muted";
 
@@ -49,7 +49,7 @@ export function createMusic() {
   let sfxMuted = false;
   try { sfxMuted = localStorage.getItem(SFX_KEY) === "1"; } catch { /* fine */ }
   let gestureWait = null;
-  let voiceBus = null, voiceOn = null;
+  let voiceBus = null, voiceOn = null, cineBus = null;
   const voiceBuffers = new Map(); // url → Promise<AudioBuffer|null>
 
   function shaper(fn, n = 4096) {
@@ -80,6 +80,12 @@ export function createMusic() {
     sfxGain.gain.value = sfxMuted ? 0 : 0.8;
     sfxBus = ctx.createGain();
     sfxBus.connect(sfxGain).connect(dac);
+    // Cinematic effects (the cold open's strike): full fidelity, straight out through a limiter, not the 9-bit DAC.
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -6; lim.ratio.value = 12; lim.attack.value = 0.002;
+    cineBus = ctx.createGain();
+    cineBus.gain.value = sfxMuted ? 0 : 1;
+    cineBus.connect(lim).connect(ctx.destination);
     // Voices: a field radio. Band-limited to 300 Hz–3.2 kHz, lightly overdriven, a touch of hiss; straight out (not
     // through the 9-bit DAC: words must stay clear).
     const vhp = ctx.createBiquadFilter(); vhp.type = "highpass"; vhp.frequency.value = 300;
@@ -262,7 +268,7 @@ export function createMusic() {
 
   // --- sound effects (FM and noise, Mega Drive style); called by the battle for what is on screen ---------------------
   let sfxCount = 0, sfxWindow = 0;
-  function sweep(t, f0, f1, dur, { type = "square", gain = 0.2, index = 0 } = {}) {
+  function sweep(t, f0, f1, dur, { type = "square", gain = 0.2, index = 0, out = sfxBus } = {}) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type;
     o.frequency.setValueAtTime(f0, t);
@@ -276,10 +282,10 @@ export function createMusic() {
     }
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(sfxBus);
+    o.connect(g).connect(out);
     o.start(t); o.stop(t + dur + 0.02);
   }
-  function hiss(t, { freq = 2000, type = "bandpass", dur = 0.1, gain = 0.3, rate = 1, to = null }) {
+  function hiss(t, { freq = 2000, type = "bandpass", dur = 0.1, gain = 0.3, rate = 1, to = null, out = sfxBus }) {
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     s.buffer = noise;
     s.playbackRate.value = rate;
@@ -288,10 +294,66 @@ export function createMusic() {
     if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    s.connect(f).connect(g).connect(sfxBus);
+    s.connect(f).connect(g).connect(out);
     s.start(t, Math.random() * 0.5);
     s.stop(t + dur + 0.02);
   }
+  // --- the cold open's strike (cinematic, full fidelity) -----------------------------------------------------------------
+  function bell(t, f, dur, gain) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = f;
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    o.connect(g).connect(cineBus);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  const CINE = {
+    // A targeting lock: beeps that quicken and rise, then one held tone.
+    lockon(t) {
+      let at = t, gap = 0.24;
+      for (let k = 0; k < 8; k++) {
+        const f = 900 + k * 90;
+        sweep(at, f, f, 0.06, { type: "square", gain: 0.16, out: cineBus });
+        at += gap; gap *= 0.8;
+      }
+      sweep(at, 1700, 1700, 0.45, { type: "square", gain: 0.18, out: cineBus });
+    },
+    // A slow, heavy heartbeat under the lock.
+    heartbeat(t) { for (const d of [0, 0.22, 0.9, 1.12]) sweep(t + d, 70, 38, 0.16, { type: "sine", gain: d % 0.9 ? 0.5 : 0.7, out: cineBus }); },
+    // The strike: a sub-bass drop, the blast, a crunch, a metallic ring, falling debris.
+    impact(t) {
+      sweep(t, 72, 16, 3.2, { type: "sine", gain: 1.0, out: cineBus });
+      sweep(t, 140, 30, 1.1, { type: "sawtooth", gain: 0.45, index: 6, out: cineBus });
+      hiss(t, { freq: 7000, to: 70, type: "lowpass", dur: 3.0, gain: 1.0, rate: 0.35, out: cineBus });
+      hiss(t, { freq: 2500, type: "highpass", dur: 0.25, gain: 0.9, rate: 1, out: cineBus });
+      bell(t + 0.05, 523, 3.0, 0.07); bell(t + 0.05, 739, 2.6, 0.05); bell(t + 0.05, 1244, 1.8, 0.03);
+      for (let k = 0; k < 26; k++) {
+        const d = 0.4 + Math.random() * 2.6;
+        hiss(t + d, { freq: 800 + Math.random() * 3000, dur: 0.03 + Math.random() * 0.08, gain: 0.25 * (1 - d / 3.2), rate: 0.6, out: cineBus });
+      }
+    },
+    // The electromagnetic pulse: static crackles and a mains buzz.
+    emp(t) {
+      for (let k = 0; k < 16; k++) hiss(t + Math.random() * 1.4, { freq: 3000 + Math.random() * 4000, type: "highpass", dur: 0.02 + Math.random() * 0.06, gain: 0.35, rate: 1, out: cineBus });
+      sweep(t, 50, 50, 1.0, { type: "square", gain: 0.12, out: cineBus });
+    },
+    // An air-raid siren: two long rises and falls.
+    siren(t) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      o.type = "triangle";
+      lp.type = "lowpass"; lp.frequency.value = 2200;
+      const f = o.frequency;
+      f.setValueAtTime(260, t);
+      for (let k = 0; k < 2; k++) { f.linearRampToValueAtTime(720, t + k * 3.4 + 1.6); f.linearRampToValueAtTime(260, t + k * 3.4 + 3.4); }
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.2, t + 0.8);
+      g.gain.setValueAtTime(0.2, t + 5.6);
+      g.gain.linearRampToValueAtTime(0, t + 6.8);
+      o.connect(lp).connect(g).connect(cineBus);
+      o.start(t); o.stop(t + 7);
+    },
+  };
+
   const SFX = {
     bullet: (t, v) => { // a crack and a thump: a rifle shot
       hiss(t, { freq: 1800, type: "highpass", dur: 0.07, gain: 0.45 * v, rate: 0.9 });
@@ -325,6 +387,11 @@ export function createMusic() {
       if (++sfxCount > 14) return;
       SFX[kind](now + 0.005, Math.min(1, Math.max(0.05, v)));
     },
+    /** A cinematic effect (the cold open's strike: lockon, heartbeat, impact, emp, siren), full fidelity. */
+    cine(kind) {
+      if (!ctx || ctx.state !== "running" || sfxMuted || !CINE[kind]) return;
+      CINE[kind](ctx.currentTime + 0.01);
+    },
     /** Play a voice line (a short clip) over the field radio: a squelch, the words, a click. One at a time: a new line
      * waits for the one talking unless `cut` (then it takes over). */
     voice(url, { cut = false } = {}) {
@@ -357,6 +424,7 @@ export function createMusic() {
       try { localStorage.setItem(SFX_KEY, sfxMuted ? "1" : "0"); } catch { /* fine */ }
       if (sfxGain) sfxGain.gain.value = sfxMuted ? 0 : 0.8;
       if (voiceBus) voiceBus.gain.value = sfxMuted ? 0 : 1.1;
+      if (cineBus) cineBus.gain.value = sfxMuted ? 0 : 1;
       if (!sfxMuted && ctx && ctx.state !== "running") ctx.resume().catch(() => {});
       api.onchange?.();
     },
