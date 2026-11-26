@@ -129,6 +129,8 @@ test("acceptance: the Compact builds a base, harvests and sends three escalating
   sim.addController(ai.tick);
   // The player: deploy and build a little defence so the base survives the waves.
   sim.issue({ type: "deploy", id: sim.entities.find((e) => e.type === "mobile_camp").id });
+  const camp = sim.entities.find((e) => e.type === "mobile_camp");
+  for (let k = 0; k < 6; k++) sim.spawn({ type: k % 2 ? "war_rig" : "heavy_infantry", owner: 0, x: camp.x + 2 + (k % 3), y: camp.y + 2 + Math.floor(k / 3) }); // a garrison
   let harvested = false;
   const c1 = () => sim.players[1].credits;
   let earned0 = null;
@@ -144,11 +146,12 @@ test("acceptance: the Compact builds a base, harvests and sends three escalating
   assert.ok(ai.wavesSent[2].size > ai.wavesSent[0].size, `escalating (${ai.wavesSent.map((w) => w.size).join(" → ")})`);
   // The player strikes back: a strong army attack-moves onto the Compact's base until it falls.
   const hq = sim.entities.find((e) => e.type === "compact_hq");
-  for (let k = 0; k < 24; k++) sim.spawn({ type: k % 2 ? "war_rig" : "heavy_infantry", owner: 0, x: hq.x - 12 + (k % 4), y: hq.y + 2 + Math.floor(k / 4) });
+  const force = new Set(); // the strike force (the garrison stays home: an empty base gets captured)
+  for (let k = 0; k < 24; k++) force.add(sim.spawn({ type: k % 2 ? "war_rig" : "heavy_infantry", owner: 0, x: hq.x - 12 + (k % 4), y: hq.y + 2 + Math.floor(k / 4) }).id);
   for (let round = 0; round < 20 && !sim.result; round++) {
     const target = sim.entities.find((e) => e.owner === 1 && e.kind === "building");
     if (!target) break;
-    const army = sim.entities.filter((e) => e.owner === 0 && e.weapon && e.kind !== "building").map((e) => e.id);
+    const army = sim.entities.filter((e) => force.has(e.id)).map((e) => e.id);
     sim.issue({ type: "attack", ids: army, target: target.id });
     run(sim, 40);
   }
