@@ -153,8 +153,14 @@ export function install(app) {
     if (!scene) return;
     playing = id;
     app.hash.soon();
+    const prevTrack = music.track;
+    if (id === "twist") music.restart("twist", { fadeIn: 0.8 }); // the vault: its own thriller cue, from the top
     app.battle?.pause?.(true);
-    try { await playCutscene(scene); } finally { playing = null; app.hash.soon(); }
+    try { await playCutscene(scene); } finally {
+      playing = null;
+      app.hash.soon();
+      if (id === "twist" && music.track === "twist") music.setTrack(prevTrack === "twist" ? "intro" : prevTrack);
+    }
   }
   function titleCard() {
     return new Promise((resolve) => {

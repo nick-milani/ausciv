@@ -32,6 +32,7 @@ const TRACKS = {
   intro: [{ src: "assets/music/black-ridge.mp3", start: 16 }], // the cold open, the menus, the prologue
   battle: [{ src: "assets/music/iron-march.mp3", start: 16 }], // Mission 1
   core: [{ src: "assets/music/neon-foundry.mp3", start: 0 }], // the ending
+  twist: [{ src: "assets/music/vault-chase-take1.mp3", start: 0 }], // the vault cutscene: an upbeat thriller cue
 };
 const SFX_KEY = "ausciv.sfx-muted";
 
@@ -43,7 +44,7 @@ export function createMusic() {
   try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
   let track = "intro", trackNode = null, trackGain = null, synth = false;
   const trackBufs = new Map(); // src → Promise<AudioBuffer|null>
-  const turn = { intro: 0, battle: 0, core: 0 }; // which of each part's tracks plays next
+  const turn = { intro: 0, battle: 0, core: 0, twist: 0 }; // which of each part's tracks plays next
   // Sound effects and voices have their own switch, on unless the player turned them off.
   let sfxMuted = false;
   try { sfxMuted = localStorage.getItem(SFX_KEY) === "1"; } catch { /* fine */ }
