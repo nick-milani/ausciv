@@ -131,7 +131,9 @@ export function install(app) {
   // plays on through the cards after it until the map or the next level takes over. The cold open is silent until the target is clicked.
   const scoreFor = (name, params) => {
     if (document.body.classList.contains("intro-fake")) return; // the cold open runs its own (intro.js)
-    if (name !== "battle") { music.setTrack("map"); return; } // the map and menus: the thriller takes
+    // The map and menus: the thriller. The twist's take, once started, plays on unbroken through the side choice, the
+    // title, the campaign map and the briefing: only the next mission's own song replaces it.
+    if (name !== "battle") { if (music.track !== "twist") music.setTrack("map"); return; }
     const id = params?.scenario;
     scenarioFile(id).then((sc) => {
       if (app.mode !== "battle" || app.modeParams?.scenario !== id) return;
@@ -217,6 +219,7 @@ export function install(app) {
     playing = id;
     app.hash.soon();
     if (id === "twist") music.restart("twist", { fadeIn: 0.8 }); // the vault: its own thriller cue, from the top
+    else if (/_outro$/.test(id)) music.setTrack("map"); // a mission won: the thriller takes over from the level's song
     app.battle?.pause?.(true);
     music.setHeld(false); // the battle pauses under the scene, but the scene has its own music
     try { await playCutscene(scene); } finally {
