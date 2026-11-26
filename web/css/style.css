@@ -1032,3 +1032,24 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .intro-target { transition: opacity 1.4s ease-in; }
 .intro-cta { transition: opacity .9s ease-out, transform .9s ease-out; font-size: 14px; padding: 8px 14px; bottom: 26px; }
 .intro-cta.waiting { transform: translate(-50%, 24px); }
+
+/* The cold open's timeline card: how Australia got here, read at the player's pace. */
+.intro-timeline { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(2,4,10,.72); animation: it-in .5s ease-out; }
+.intro-timeline.out { opacity: 0; transition: opacity .4s; }
+@keyframes it-in { from { opacity: 0; } }
+.it-card { width: min(720px, 92vw); padding: 26px 32px 28px; background: linear-gradient(180deg, rgba(10,28,50,.96), rgba(4,12,26,.97));
+  border: 1px solid rgba(54,224,255,.5); border-radius: 6px; box-shadow: 0 0 30px rgba(54,224,255,.18), 0 20px 50px rgba(0,0,0,.7); }
+.it-card h2 { margin: 0 0 18px; font: 700 22px var(--serif); letter-spacing: .18em; text-transform: uppercase; color: #e8fbff; }
+.it-card ol { list-style: none; margin: 0 0 22px; padding: 0 0 0 18px; border-left: 2px solid rgba(54,224,255,.35); display: grid; gap: 14px; }
+.it-card li { position: relative; display: grid; gap: 2px; opacity: 0; animation: it-line .6s ease-out forwards; text-align: left; }
+.it-card li::before { content: ""; position: absolute; left: -25px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #36e0ff; box-shadow: 0 0 8px #36e0ff; }
+.it-card li:last-child::before { background: #ff3030; box-shadow: 0 0 10px #ff3030; }
+.it-card li b { font: 700 13px var(--serif); letter-spacing: .2em; text-transform: uppercase; color: #36e0ff; }
+.it-card li:last-child b { color: #ff6a5a; }
+.it-card li span { font-size: 17px; line-height: 1.45; color: var(--ink); }
+.it-go { opacity: 0; animation: it-line .5s ease-out forwards; }
+@keyframes it-line { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .it-card li, .it-go { animation: none; opacity: 1; } }
+.it-card .it-go { padding: 10px 22px; font: 700 15px var(--serif); letter-spacing: .14em; text-transform: uppercase; color: #fff;
+  background: linear-gradient(180deg, #d8282a, #8c1013); border: 1px solid #ff6a5a; box-shadow: 0 0 18px rgba(255,40,40,.45); }
+.it-card .it-go:hover, .it-card .it-go:focus-visible { background: linear-gradient(180deg, #f03234, #a8151a); outline: none; }

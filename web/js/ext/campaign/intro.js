@@ -12,14 +12,15 @@
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIVE_MS = 15000;
-const CAPTIONS = [ // how Australia got here, one link per line, then the live feed (fractions of the dive)
-  [0.02, "2036 · CORE ZERO, THE AI RUNNING WORLD TRADE, GOES ROGUE. EVERY PORT ON EARTH FREEZES."],
-  [0.18, "AUSTRALIA DUG UP ITS DIRT, SHIPPED IT OUT, AND BOUGHT EVERYTHING ELSE BACK."],
-  [0.34, "NO SHIPS: NO FUEL, NO PARTS, NO MEDICINE. WITHIN A MONTH THE CITIES GO DARK."],
-  [0.5, "PEOPLE WALK OUT TO THE MINES, THE SUN AND THE WATER. THE OUTBACK GOES MAD MAX."],
-  [0.66, "2045 · THE IRON COMPACT FEEDS CORE ZERO THE DIRT. THE COLLECTIVE BUILDS AUSTRALIA'S OWN AI."],
-  [0.82, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"],
+// How Australia got here: a timeline card the player reads at their own pace, after clicking the target.
+const TIMELINE = [
+  ["2036", "Core Zero, the AI running world trade, goes rogue. Every port on Earth freezes."],
+  ["Within a month", "Australia had dug up its dirt, shipped it out and bought everything else back. No ships: no fuel, no parts, no medicine. The cities go dark."],
+  ["The years after", "People walk out to the mines, the sun and the water. The outback goes Mad Max."],
+  ["2045", "The Iron Compact feeds Core Zero the dirt. The Collective builds Australia's own AI."],
+  ["Today", "Live feed, the Pilbara: the Collective storms the Compact's last tower."],
 ];
+const CAPTIONS = [[0.55, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"]]; // during the dive
 
 export function playIntro(app, { music, startBattle }) {
   const body = document.body;
@@ -56,6 +57,7 @@ export function playIntro(app, { music, startBattle }) {
   // as the gesture that lets the browser play sound, since the campaign's listener sees it first).
   function onInput(e) {
     if (stage === "fake") return; // the bait: the map is the player's to explore until they click the red target
+    if (e.target?.closest?.(".intro-timeline")) return; // the timeline card takes its own clicks and keys
     if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -186,6 +188,25 @@ export function playIntro(app, { music, startBattle }) {
     });
   }
 
+  /** The timeline card: how Australia got here, the entries fading in one by one, and a button to go. */
+  function timeline() {
+    return new Promise((resolve) => {
+      const el = document.createElement("div");
+      el.className = "intro-timeline";
+      el.setAttribute("role", "dialog");
+      el.setAttribute("aria-label", "How Australia got here");
+      el.innerHTML = `<div class="it-card"><h2>How Australia got here</h2><ol>${TIMELINE.map(([when, what], k) =>
+        `<li style="animation-delay:${0.3 + k * 0.7}s"><b>${when}</b><span>${what}</span></li>`).join("")}</ol>
+        <button class="btn primary it-go" style="animation-delay:${0.3 + TIMELINE.length * 0.7}s">Go to the Pilbara</button></div>`;
+      body.append(el);
+      const go = el.querySelector(".it-go");
+      setTimeout(() => go.focus(), (0.3 + TIMELINE.length * 0.7) * 1000);
+      const done = () => { el.classList.add("out"); setTimeout(() => el.remove(), 400); resolve(); };
+      go.addEventListener("click", done);
+      el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); done(); } });
+    });
+  }
+
   async function run() {
     // The battle starts now, unseen; its tiles are painted while the bait is on screen.
     const ready = startBattle();
@@ -225,10 +246,12 @@ export function playIntro(app, { music, startBattle }) {
     kick(); // the player is on their way: paint the rest of the battle map at full speed
     for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the tiles first
 
-    // The strike: from here on the intro owns the screen. Back to the whole continent, then the lock and the hit.
+    // The strike: from here on the intro owns the screen. The click is the music's cue (the dramatic score from its top,
+    // through the dive); first the timeline card, read at the player's own pace, then the continent, the lock and the hit.
     stage = "strike";
     music?.ensure?.();
-    music?.restart("intro", { fadeIn: 0.4 }); // the click is the cue: the dramatic score from its top, through the dive
+    music?.restart("intro", { fadeIn: 0.4 });
+    await timeline();
     app.panels?.close?.();
     app.selectCity?.(null);
     const c0 = app.cam, from = { x: c0.x, y: c0.y, s: c0.scale };
@@ -274,10 +297,10 @@ export function playIntro(app, { music, startBattle }) {
     body.classList.remove("intro-fake");
     if (brand && brand.innerHTML !== brandHTML) brand.innerHTML = brandHTML;
     for (const id of ["hologram", "retro"]) app.ui.setMapToggle(id, toggles[id] !== false);
+    cap.classList.remove("on"); // gone before the demo's "click the war rig" banner takes the same spot
     app.battle?.endCinematic();
     app.moved();
     music?.setLevel(0.4, 3); // the first mission starts: the score sits under the battle
-    setTimeout(() => cap.classList.remove("on"), 1200);
     setTimeout(() => cap.remove(), 1800);
   });
 }
