@@ -118,11 +118,11 @@ export function createTerrain(grid) {
   }
 
   // ---- pass 1: the raster base ---------------------------------------------------------------------------------
-  function paintBase(R, TC, u0, v0) {
+  /** The raster base of a tile, rows y0..y1 of it (all of it by default) into img (made if not given). */
+  function paintBase(R, TC, u0, v0, img = new ImageData(TC * R, TC * R), y0 = 0, y1 = TC * R) {
     const S = TC * R;
-    const img = new ImageData(S, S);
     const d = img.data;
-    for (let py = 0; py < S; py++) {
+    for (let py = y0; py < y1; py++) {
       const v = v0 + (py + 0.5) / R;
       for (let px = 0; px < S; px++) {
         const u = u0 + (px + 0.5) / R;
@@ -396,6 +396,21 @@ export function createTerrain(grid) {
 
   let scratch = null; // the raster base before its smooth upscale (close LODs)
   function paintTile(lod, tx, ty) {
+    return finishTile(lod, tx, ty, paintBase(RASTER[lod], TILES[lod], tx * TILES[lod], ty * TILES[lod]));
+  }
+  /** A tile painted a band of rows at a time: step(ms) paints for up to ms and returns the canvas once it is done. */
+  function tileJob(lod, tx, ty) {
+    const TC = TILES[lod], R = RASTER[lod], S = TC * R, img = new ImageData(S, S);
+    let row = 0;
+    return {
+      step(ms) {
+        const t0 = performance.now();
+        while (row < S && performance.now() - t0 < ms) { const r1 = Math.min(S, row + 8); paintBase(R, TC, tx * TC, ty * TC, img, row, r1); row = r1; }
+        return row < S ? null : finishTile(lod, tx, ty, img);
+      },
+    };
+  }
+  function finishTile(lod, tx, ty, img) {
     const t0 = performance.now();
     const PX = LODS[lod], TC = TILES[lod], R = RASTER[lod];
     const S = TC * PX;
@@ -403,7 +418,6 @@ export function createTerrain(grid) {
     cv.width = cv.height = S;
     const g = cv.getContext("2d");
     const u0 = tx * TC, v0 = ty * TC;
-    const img = paintBase(R, TC, u0, v0);
     if (R === PX) g.putImageData(img, 0, 0);
     else {
       if (!scratch || scratch.width !== img.width) { scratch = document.createElement("canvas"); scratch.width = scratch.height = img.width; }
@@ -421,14 +435,14 @@ export function createTerrain(grid) {
   }
 
   let close = 0; // close-LOD tiles in the cache
-  function tile(lod, tx, ty) {
+  function tile(lod, tx, ty, made = null) {
     const key = `${lod}:${tx}:${ty}`;
     let cv = tiles.get(key);
     if (cv) {
       if (lod >= WARM_LODS) { tiles.delete(key); tiles.set(key, cv); } // most recently used goes last
       return cv;
     }
-    tiles.set(key, (cv = paintTile(lod, tx, ty)));
+    tiles.set(key, (cv = made || paintTile(lod, tx, ty)));
     if (lod >= WARM_LODS && ++close > CLOSE_CAP) {
       for (const k of tiles.keys()) {
         if (+k[0] >= WARM_LODS) { tiles.delete(k); close--; break; }
@@ -437,7 +451,31 @@ export function createTerrain(grid) {
     return cv;
   }
 
-  /** Draw the visible part of the battle map into ctx (world units, km). `s` = css px per km. */
+  /** Draw the visible part of the battle map into ctx (world units, km). `s` = css px per km.
+   *  Never paints a missing tile mid-frame (a close tile costs 50-100 ms): its area is drawn from the nearest coarser
+   *  tile that exists (LOD 0 is small and cheap if it must be painted), the tile is queued, painted between frames in
+   *  short slices, and onPaint() (set by the battle) refreshes the view when it is in. */
+  const pending = new Map(); // key → [lod, tx, ty]
+  let pumping = 0, job = null, jobKey = "";
+  function pump() {
+    pumping = 0;
+    const t0 = performance.now();
+    let done = 0;
+    while (performance.now() - t0 < 6) {
+      if (!job) {
+        const next = pending.entries().next().value;
+        if (!next) break;
+        const [key, [l, x, y]] = next;
+        pending.delete(key);
+        if (tiles.has(key)) continue;
+        job = tileJob(l, x, y); jobKey = key; job.at = [l, x, y];
+      }
+      const cv = job.step(6 - (performance.now() - t0));
+      if (cv) { tile(job.at[0], job.at[1], job.at[2], cv); job = null; done++; }
+    }
+    if (done) api.onPaint?.();
+    if (pending.size || job) pumping = setTimeout(pump, 16);
+  }
   function draw(ctx, vp, s) {
     let lod = LODS.findIndex((p) => p >= (s > 64 ? s * 1.33 : s / 1.5));
     if (lod === -1) lod = LODS.length - 1;
@@ -445,12 +483,27 @@ export function createTerrain(grid) {
     const tx0 = Math.max(0, Math.floor((vp.x0 - ox) / TC)), tx1 = Math.min(TX - 1, Math.floor((vp.x1 - ox) / TC));
     const ty0 = Math.max(0, Math.floor((vp.y0 - oy) / TC)), ty1 = Math.min(TY - 1, Math.floor((vp.y1 - oy) / TC));
     ctx.imageSmoothingEnabled = true;
+    const ready = [], cover = new Map(); // tiles to draw, and coarse stand-ins (drawn first, under them)
     for (let ty = ty0; ty <= ty1; ty++) {
       for (let tx = tx0; tx <= tx1; tx++) {
-        // Tiles overlap by a hair so no seam shows between them.
-        ctx.drawImage(tile(lod, tx, ty), ox + tx * TC, oy + ty * TC, TC + 0.02, TC + 0.02);
+        const key = `${lod}:${tx}:${ty}`;
+        const cv = tiles.get(key);
+        if (cv) { if (lod >= WARM_LODS) { tiles.delete(key); tiles.set(key, cv); } ready.push([cv, tx, ty]); continue; }
+        if (lod === 0) { ready.push([tile(0, tx, ty), tx, ty]); continue; } // the coarsest tiles are cheap: paint now
+        pending.set(key, [lod, tx, ty]);
+        // The nearest coarser tile that exists, else LOD 0 painted now.
+        const cx = ox + (tx + 0.5) * TC, cy = oy + (ty + 0.5) * TC;
+        for (let l = lod - 1; l >= 0; l--) {
+          const C = TILES[l], x = Math.floor((cx - ox) / C), y = Math.floor((cy - oy) / C), k = `${l}:${x}:${y}`;
+          const c = tiles.get(k) || (l === 0 ? tile(0, x, y) : null);
+          if (c) { cover.set(k, [c, l, x, y]); break; }
+        }
       }
     }
+    for (const [c, l, x, y] of cover.values()) ctx.drawImage(c, ox + x * TILES[l], oy + y * TILES[l], TILES[l] + 0.02, TILES[l] + 0.02);
+    // Tiles overlap by a hair so no seam shows between them.
+    for (const [cv, tx, ty] of ready) ctx.drawImage(cv, ox + tx * TC, oy + ty * TC, TC + 0.02, TC + 0.02);
+    if (pending.size && !pumping) pumping = setTimeout(pump, 0);
   }
 
   /** Paint missing tiles for up to `ms` of time (coarse LOD first); true once every tile of the warmed LODs exists.
@@ -470,10 +523,32 @@ export function createTerrain(grid) {
     return warmAt >= warmTotal;
   }
 
+  /** Paint missing tiles around a view (a ring one view wide each side) at the LOD that zoom uses, for up to `ms`;
+   *  true once they all exist. The battle calls it in idle moments so scrolling lands on painted tiles. */
+  function warmAround(vp, s, ms = 4) {
+    let lod = LODS.findIndex((p) => p >= (s > 64 ? s * 1.33 : s / 1.5));
+    if (lod === -1) lod = LODS.length - 1;
+    // Close LODs keep only CLOSE_CAP tiles: a thinner ring there, so warming never evicts what is on screen.
+    const ring = lod >= WARM_LODS ? 0.35 : 1;
+    const TC = TILES[lod], [TX, TY] = TXY[lod], w = (vp.x1 - vp.x0) * ring, h = (vp.y1 - vp.y0) * ring;
+    const tx0 = Math.max(0, Math.floor((vp.x0 - w - ox) / TC)), tx1 = Math.min(TX - 1, Math.floor((vp.x1 + w - ox) / TC));
+    const ty0 = Math.max(0, Math.floor((vp.y0 - h - oy) / TC)), ty1 = Math.min(TY - 1, Math.floor((vp.y1 + h - oy) / TC));
+    let missing = 0;
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        const key = `${lod}:${tx}:${ty}`;
+        if (!tiles.has(key)) { missing++; if (!pending.has(key)) pending.set(key, [lod, tx, ty]); }
+      }
+    }
+    if (pending.size && !pumping) pumping = setTimeout(pump, 0); // painted between frames, in short slices
+    return missing === 0;
+  }
+
   /** Tile paint timings per LOD (ms): {lods, count, mean, max}. For the dev tools. */
   function timings() {
     return { lods: LODS, count: timing.n.slice(), mean: timing.ms.map((t, i) => +(t / (timing.n[i] || 1)).toFixed(1)), max: timing.max.map((t) => +t.toFixed(1)) };
   }
 
-  return { draw, tiles, warm, timings, bounds: { x0: ox, y0: oy, x1: ox + W, y1: oy + H } };
+  const api = { draw, tiles, warm, warmAround, timings, onPaint: null, bounds: { x0: ox, y0: oy, x1: ox + W, y1: oy + H } };
+  return api;
 }

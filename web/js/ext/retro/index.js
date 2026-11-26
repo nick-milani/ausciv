@@ -104,7 +104,7 @@ export function install(app) {
     id: "retro",
     z: 89, // after the terrain, cities, borders and hologram; before the state names, which stay crisp
     snapshot: true,
-    visible: () => st.on,
+    visible: () => st.on && app.mode !== "battle", // never in a battle: vector art, and the pixel readback costs 150-250 ms a re-render
     sig: () => `${st.pixel}`,
     draw(ctx, vp, w, o) {
       lut ??= buildLut(PALETTE);

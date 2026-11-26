@@ -120,7 +120,7 @@ async function main() {
   }).join(";");
   const cacheKey = () =>
     `${state.lens?.id ?? "terrain"}|${state.band ? state.band.join(",") : ""}|${state.showResources ? 1 : 0}|${dpr}|${cam.w}x${cam.h}` +
-    `|${state.selectedCity?.id ?? ""}|${resourceFilterSig(state.resourceFilter)}|${layersSig()}|${state.hideLabels ? 1 : 0}`;
+    `|${state.selectedCity?.id ?? ""}|${resourceFilterSig(state.resourceFilter)}|${layersSig()}|${state.hideLabels ? 1 : 0}${state.hideBase ? "|nobase" : ""}`;
 
   // lead: [-1|0|1, -1|0|1], the direction a pan ran off the cache; the new cache reaches further that way (and less
   // the other way, same size), so a steady pan re-renders less often.
@@ -142,7 +142,7 @@ async function main() {
     const hitsOut = {};
     drawStatic(cctx, vp, w, {
       lens: state.lens, showResources: state.showResources, resourceFilter: state.resourceFilter, selectedCity: state.selectedCity, hits: hitsOut,
-      layers: staticLayers, app, labels: !state.hideLabels,
+      layers: staticLayers, app, labels: !state.hideLabels, layersOnly: !!state.hideBase,
     });
     cache.hits = { resources: hitsOut.resources || [] };
     cache.vp = vp;
@@ -1232,9 +1232,10 @@ async function main() {
     setPixelRatioCap(cap) { const c = cap > 0 ? cap : Infinity; if (c !== pixelCap) { pixelCap = c; resize(); } },
     pixelRatio() { return dpr; },
     /** Hide the big state names (static map) and/or the city banners, e.g. while a battle has the screen. */
-    setMapChrome({ labels = true, banners = true } = {}) {
+    setMapChrome({ labels = true, banners = true, base = true } = {}) {
       state.hideLabels = !labels;
       state.hideBanners = !banners;
+      state.hideBase = !base; // false: only the static layers (a battle covers the whole screen with its own)
       cache.key = null;
       requestDraw();
     },

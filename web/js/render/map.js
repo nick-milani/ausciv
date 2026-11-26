@@ -140,6 +140,15 @@ export function drawStatic(ctx, vp, w, opts) {
     }
     worldT();
   };
+  // A battle (opts.layersOnly): its own layers cover the screen, so skip the strategic map underneath.
+  if (opts.layersOnly) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    worldT();
+    upTo(Infinity);
+    return;
+  }
   upTo(Z.WATER);
 
   // Corners grown by ~0.7px so neighbouring fills overlap (no seams).
