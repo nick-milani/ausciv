@@ -27,6 +27,7 @@ const ROWS = [
     [["E", "R", "G"], "Army · Defend base · Stop"],
     [["Sidebar"], "Click an icon to build, READY to place, right-click to cancel"],
     [["Double-click"], "Deploy the mobile camp"],
+    [["Right-click enemy"], "Attack it (lobbyists capture buildings)"],
   ]],
   ["Panels", [
     [["?"], "This help"],

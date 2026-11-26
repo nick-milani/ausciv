@@ -120,8 +120,10 @@ shallows, 2 beach, 3 tidal flat, 4 red plain, 5 spinifex, 6 creek bed, 7 broken 
 
 ## units.json
 
-`{"version", "note", "types": {"<type>": {"name", "faction", "kind": "infantry"|"vehicle", "speed" (km per second of
-game time on open ground), "sight" (km), "radius" (km)}}}`. Combat stats arrive in M4; tune here, not in code.
+`{"version", "note", "armour": {class: description}, "types": {"<type>": {"name", "faction", "kind":
+"infantry"|"vehicle"|"drone", "speed" (km/s of game time on open ground), "sight" (km), "radius" (km), "hp", "armour":
+"light"|"heavy"|"drone", "weapon"?: {damage, range (km), rof (shots/s), projectile: "bullet"|"shell"|"rocket"|"missile"|
+"flame", vs: {armour class: multiplier}, splash (km)}, "flies"?, "capture"?}}}`. Tune here, not in code.
 
 ## techtree.json
 

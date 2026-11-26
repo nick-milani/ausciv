@@ -22,6 +22,17 @@
 //   {type: "place", owner, item, cx, cy}  put a finished building down with its top-left cell at (cx, cy)
 //   {type: "rally", id, x, y}        new units from this building gather there
 //   {type: "export", owner, on}      export raw ore: haul crawlers are paid 1x at unload, instead of feeding the processors
+//   {type: "attack", ids, target}    chase and fire at one enemy until it dies
+//   {type: "attackmove", ids, x, y}  move, fighting anything met on the way
+//   {type: "capture", ids, target}   lobbyists walk into an enemy building and take it over
+//   {type: "sell", id}               sell a building (50% back; the Compact's kickbacks: 100%)
+//   {type: "surge", owner}           the Collective's Vibe surge, when the meter is full
+//
+// Combat (M4): units and armed buildings auto-target the nearest visible enemy in range; idle units chase what they
+// see within a leash of their post, and return fire. Damage = weapon damage × vs[target armour]; shells, flames and
+// rockets splash. sim.events lists what happened this tick (shots, hits, deaths, "attacked", "built", "unit",
+// "captured", "sold", "surge") for the renderer and the callouts; sim.result is {winner, losers} once one side stands.
+// sim.addController(fn) runs fn(sim) every tick before commands apply (the enemy AI, game/ai.js).
 //
 // The economy is the spec's thesis: raw ore exported pays 1x at once; refined by an Ore Processor it pays 3x, but
 // over time; with a powered Battery Fab, manufactured, 10x. Power supply versus demand scales every production
@@ -36,12 +47,17 @@ const FOG_EVERY = 4; // ticks between visibility updates (5 a second)
 const ARRIVE = 0.05; // km: close enough to a waypoint
 export const ORE_KINDS = ["none", "iron", "lithium", "copper", "rare_earth"];
 const CATEGORIES = ["buildings", "defences", "infantry", "vehicles", "research"];
-const PRODUCER = { infantry: "workers_camp", vehicles: "machine_shop" };
+const SCAN_EVERY = 4; // ticks between target scans
+const LEASH = 7; // km an idle unit chases from its post before going back
+const VIBE_PER_DAMAGE = 1 / 20; // Collective Vibe per point of damage dealt
+const SURGE_TICKS = 15 * 20, SURGE_BOOST = 1.4;
+const PROJECTILE_SPEED = { bullet: 40, shell: 14, rocket: 10, missile: 9, flame: 8 }; // km per second
 
 const DEFAULT_TECH = {
   economy: {
     start_credits: 0, ore_value: 1, tiers: { raw: 1, refined: 3, manufactured: 10 }, truck_capacity: 200,
     harvest_per_second: 25, unload_per_second: 100, refine_per_second: 40, build_radius: 4, low_power_floor: 0.25,
+    sell_refund: 0.5, kickback_refund: 1,
   },
   buildings: {}, units: {}, research: {},
 };
@@ -57,19 +73,26 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   let tick = 0;
   const queue = new Map(); // tick → [command]
   const owners = new Set();
+  let events = []; // this tick's events, for the renderer and callouts
+  const controllers = [];
+  const projectiles = [];
+  let result = null;
   const baseCost = Float32Array.from(grid.cost); // the terrain's own cost, under any buildings
   const occupied = new Int32Array(grid.size); // building id per cell, 0 = none
 
   // --- players ---------------------------------------------------------------------------------------------------
   const players = {};
   const player = (id) => (players[id] ??= {
-    id, credits: 0, stock: 0, exportRaw: false, compute: 0, researched: [], earned: 0,
+    id, faction: "collective", credits: 0, stock: 0, exportRaw: false, compute: 0, researched: [], earned: 0,
+    vibe: 0, surge: 0, kills: 0, losses: 0, defeated: false,
     power: { supply: 0, demand: 0, ratio: 1, factor: 1 },
     queues: Object.fromEntries(CATEGORIES.map((c) => [c, null])), // {item, progress 0..1, ready, cost}
   });
   for (const p of scenario.players || []) {
     const P = player(p.id);
     P.credits = p.credits ?? eco.start_credits;
+    P.faction = p.faction || "collective";
+    P.team = p.team ?? p.id;
     owners.add(p.id);
   }
 
@@ -79,9 +102,10 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     if (!t) throw new Error(`unknown unit type "${type}"`);
     const e = {
       id: nextId++, type, owner, x, y, px: x, py: y, dir, kind: t.kind, speed: t.speed, radius: t.radius, sight: t.sight,
-      path: null, wp: 0, groupSpeed: 0, moving: false, hp: 1,
+      path: null, wp: 0, groupSpeed: 0, moving: false, hp: t.hp || 100, maxHp: t.hp || 100, armour: t.armour || "light",
+      weapon: t.weapon || null, flies: !!t.flies, capture: !!t.capture, cooldown: 0, target: 0, order: null, guard: [x, y],
     };
-    if (type === "haul_crawler") e.job = { state: "seek", load: 0, cell: -1, wait: 0 };
+    if (type === "haul_crawler" || type === "armoured_truck") e.job = { state: "seek", load: 0, cell: -1, wait: 0 };
     entities.push(e);
     owners.add(owner);
     player(owner);
@@ -96,7 +120,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     const e = {
       id: nextId++, type, owner, kind: "building", cx, cy, w, h, cells,
       x: grid.ox + cx + w / 2, y: grid.oy + cy + h / 2, px: 0, py: 0, dir: 0,
-      radius: Math.max(w, h) / 2, sight: 4 + Math.max(w, h) / 2, speed: 0, hp: 1, rally: null, powered: true,
+      radius: Math.max(w, h) / 2, sight: 4 + Math.max(w, h) / 2, speed: 0, hp: b.hp || 500, maxHp: b.hp || 500,
+      armour: "structure", weapon: b.weapon || null, cooldown: 0, target: 0, rally: null, powered: true, role: b.role,
     };
     e.px = e.x;
     e.py = e.y;
@@ -107,6 +132,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     entities.push(e);
     owners.add(owner);
     player(owner);
+    events.push({ type: "built", id: e.id, owner, item: type });
     if (b.free_unit) {
       const [ex, ey] = exitPoint(e);
       spawnUnit({ type: b.free_unit, owner, x: ex, y: ey, dir: Math.PI / 2 });
@@ -163,6 +189,9 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
 
   // --- tech --------------------------------------------------------------------------------------------------------
   const owned = (owner, type) => entities.some((e) => e.kind === "building" && e.owner === owner && e.type === type);
+  const ownsRole = (owner, role) => entities.some((e) => e.kind === "building" && e.owner === owner && tech.buildings[e.type]?.role === role);
+  const producerOf = (owner, category) => entities.find((e) => e.kind === "building" && e.owner === owner && tech.buildings[e.type]?.produces === category);
+  const factionOk = (owner, def) => !def.faction || def.faction === player(owner).faction;
   const defOf = (item) => tech.buildings[item] ? { ...tech.buildings[item], kind: "building" }
     : tech.units[item] ? { ...tech.units[item], kind: "unit" }
       : tech.research[item] ? { ...tech.research[item], category: "research", kind: "research", prereq: ["rd_lab"] } : null;
@@ -185,8 +214,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       out.push({ item, name: def.name || types[item]?.name || item, category, cost, currency: def.kind === "research" ? "compute" : "credits",
         status, reason, progress: q && q.item === item ? q.progress : 0, time: def.time });
     };
-    for (const [item, b] of Object.entries(tech.buildings)) if (b.buildable !== false) add(item, { ...b, kind: "building" }, b.category);
-    for (const [item, u] of Object.entries(tech.units)) add(item, { ...u, kind: "unit" }, u.category);
+    for (const [item, b] of Object.entries(tech.buildings)) if (b.buildable !== false && factionOk(owner, b)) add(item, { ...b, kind: "building" }, b.category);
+    for (const [item, u] of Object.entries(tech.units)) if (factionOk(owner, u)) add(item, { ...u, kind: "unit" }, u.category);
     for (const [item, r] of Object.entries(tech.research)) add(item, { ...r, kind: "research", prereq: ["rd_lab"], time: 15 }, "research");
     return out;
   }
@@ -214,7 +243,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         && e.x + e.radius > x0 && e.x - e.radius < x0 + w && e.y + e.radius > y0 && e.y - e.radius < y0 + h);
       if (blocker) reason = "Units in the way";
     }
-    if (!reason && item !== "site_office") {
+    if (!reason && b.role !== "hq") {
       const R = eco.build_radius;
       const near = entities.some((e) => e.kind === "building" && e.owner === owner
         && cx - R < e.cx + e.w && cx + w + R > e.cx && cy - R < e.cy + e.h && cy + h + R > e.cy);
@@ -261,6 +290,13 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
 
   /** Send one unit along a path to (tx, ty). Returns false when there is no way there. */
   function routeTo(e, tx, ty, groupSpeed = 0) {
+    if (e.flies) {
+      e.path = [[Math.min(grid.ox + grid.W - 0.5, Math.max(grid.ox + 0.5, tx)), Math.min(grid.oy + grid.H - 0.5, Math.max(grid.oy + 0.5, ty))]];
+      e.wp = 0;
+      e.groupSpeed = groupSpeed;
+      e.moving = true;
+      return true;
+    }
     const from = grid.nearestPassable(grid.cellAt(e.x, e.y));
     const to = grid.nearestPassable(grid.cellAt(tx, ty));
     const cells = smoothPath(grid, findPath(grid, from, to));
@@ -278,7 +314,11 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   function doMove(cmd) {
     const units = byId(cmd.ids).filter((e) => e.speed > 0);
     if (!units.length) return;
-    for (const e of units) if (e.job) e.job.state = "idle"; // a direct order takes a haul crawler off its round
+    for (const e of units) {
+      if (e.job) e.job.state = "idle"; // a direct order takes a haul crawler off its round
+      e.order = { type: cmd.attackmove ? "attackmove" : "move", x: cmd.x, y: cmd.y };
+      e.target = 0;
+    }
     const target = grid.nearestPassable(grid.cellAt(cmd.x, cmd.y));
     if (target < 0) return;
     const groupSpeed = units.length > 1 ? Math.min(...units.map((e) => e.speed)) : 0;
@@ -303,17 +343,65 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       } else s++;
       if (units.length === 1 && grid.cellAt(cmd.x, cmd.y) === slot) { tx = cmd.x; ty = cmd.y; }
       routeTo(e, tx, ty, groupSpeed);
+      e.guard = [tx, ty];
+      e.order.x = tx;
+      e.order.y = ty;
     }
+  }
+
+  const ofTeam = (a, b) => player(a).team === player(b).team;
+
+  function doAttack(cmd) {
+    const t = byId([cmd.target])[0];
+    if (!t) return;
+    for (const e of byId(cmd.ids)) {
+      if (!e.weapon || e.kind === "building" || ofTeam(e.owner, t.owner)) continue;
+      if (e.job) e.job.state = "idle";
+      e.order = { type: "attack", target: t.id };
+      e.target = t.id;
+      e.repath = 0;
+    }
+  }
+
+  function doCapture(cmd) {
+    const t = byId([cmd.target])[0];
+    if (!t || t.kind !== "building") return;
+    for (const e of byId(cmd.ids)) {
+      if (!e.capture || ofTeam(e.owner, t.owner)) continue;
+      e.order = { type: "capture", target: t.id };
+      const [dx, dy] = exitPoint(t);
+      routeTo(e, dx, dy);
+    }
+  }
+
+  function doSell(cmd) {
+    const b = byId([cmd.id])[0];
+    if (!b || b.kind !== "building") return;
+    const def = tech.buildings[b.type];
+    const P = player(b.owner);
+    const k = P.faction === "compact" ? eco.kickback_refund : eco.sell_refund; // the Compact's kickbacks
+    P.credits += (def.cost || 0) * k * (b.hp / b.maxHp);
+    events.push({ type: "sold", id: b.id, owner: b.owner, item: b.type, kickback: P.faction === "compact" });
+    removeEntity(b);
+  }
+
+  function doSurge(cmd) {
+    const P = player(cmd.owner);
+    if (P.faction !== "collective" || P.vibe < 100) return;
+    P.vibe = 0;
+    P.surge = SURGE_TICKS;
+    events.push({ type: "surge", owner: P.id });
   }
 
   function doDeploy(cmd) {
     const m = byId([cmd.id])[0];
-    if (!m || m.type !== "mobile_camp") return;
-    const [w, h] = tech.buildings.site_office.size;
+    const hq = m && Object.keys(tech.buildings).find((k) => tech.buildings[k].mobile === m.type);
+    if (!hq) return;
+    const [w, h] = tech.buildings[hq].size;
     const cx = Math.round(m.x - grid.ox - w / 2), cy = Math.round(m.y - grid.oy - h / 2);
-    if (!canPlace(m.owner, "site_office", cx, cy, { ignore: m.id }).ok) return;
+    if (!canPlace(m.owner, hq, cx, cy, { ignore: m.id }).ok) return;
     entities.splice(entities.indexOf(m), 1);
-    spawnBuilding({ type: "site_office", owner: m.owner, cx, cy });
+    spawnBuilding({ type: hq, owner: m.owner, cx, cy });
   }
 
   function doBuild(cmd) {
@@ -321,7 +409,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     if (!def) return;
     const P = player(cmd.owner);
     const category = def.category;
-    if (P.queues[category] || !prereqsMet(cmd.owner, cmd.item)) return;
+    if (P.queues[category] || !prereqsMet(cmd.owner, cmd.item) || !factionOk(cmd.owner, def)) return;
     if (def.kind === "research") {
       if (P.researched.includes(cmd.item) || P.compute < def.compute) return;
       P.compute -= def.compute;
@@ -364,7 +452,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   function apply(cmd) {
     switch (cmd.type) {
       case "move": return doMove(cmd);
-      case "stop": for (const e of byId(cmd.ids)) { e.path = null; e.moving = false; if (e.job) e.job.state = "idle"; } return;
+      case "stop": for (const e of byId(cmd.ids)) { e.path = null; e.moving = false; e.order = null; e.target = 0; e.guard = [e.x, e.y]; if (e.job) e.job.state = "idle"; } return;
       case "harvest": return doHarvest(cmd);
       case "deploy": return doDeploy(cmd);
       case "build": return doBuild(cmd);
@@ -372,6 +460,11 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       case "place": return doPlace(cmd);
       case "rally": for (const b of byId([cmd.id])) if (b.kind === "building") b.rally = [cmd.x, cmd.y]; return;
       case "export": player(cmd.owner).exportRaw = !!cmd.on; return;
+      case "attack": return doAttack(cmd);
+      case "attackmove": return doMove({ ...cmd, attackmove: true });
+      case "capture": return doCapture(cmd);
+      case "sell": return doSell(cmd);
+      case "surge": return doSurge(cmd);
       default: return;
     }
   }
@@ -402,9 +495,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       const q = P.queues[category];
       if (!q || q.ready) continue;
       if (category !== "research" && category !== "buildings" && category !== "defences") {
-        // Units need their factory standing.
-        const prod = entities.find((e) => e.kind === "building" && e.owner === P.id && e.type === PRODUCER[category]);
-        if (!prod) continue;
+        if (!producerOf(P.id, category)) continue; // units need their factory standing
       }
       q.progress = Math.min(1, q.progress + (DT / q.time) * P.power.factor);
       if (q.progress < 1) continue;
@@ -412,21 +503,23 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         P.researched.push(q.item);
         P.queues.research = null;
       } else if (category === "infantry" || category === "vehicles") {
-        const prod = entities.find((e) => e.kind === "building" && e.owner === P.id && e.type === PRODUCER[category]);
+        const prod = producerOf(P.id, category);
         const [x, y] = exitPoint(prod);
         const u = spawnUnit({ type: q.item, owner: P.id, x, y, dir: Math.PI / 2 });
-        if (prod.rally && !u.job) routeTo(u, prod.rally[0], prod.rally[1]);
+        if (prod.rally && !u.job) { routeTo(u, prod.rally[0], prod.rally[1]); u.guard = [...prod.rally]; }
+        events.push({ type: "unit", id: u.id, owner: P.id, item: q.item });
         P.queues[category] = null;
-      } else q.ready = true; // a building waits to be placed
+      } else if (!q.ready) { q.ready = true; events.push({ type: "ready", owner: P.id, item: q.item }); } // a building waits to be placed
     }
   }
 
   function refine(P) {
-    const procs = entities.filter((e) => e.kind === "building" && e.owner === P.id && e.type === "ore_processor").length;
+    const procs = entities.filter((e) => e.kind === "building" && e.owner === P.id && tech.buildings[e.type]?.refinery
+      && !tech.buildings[e.type].export_only).length;
     if (procs && P.stock > 0) {
       const amt = Math.min(P.stock, eco.refine_per_second * procs * DT * P.power.factor * researchMult(P, "refine_rate"));
       P.stock -= amt;
-      const tier = owned(P.id, "battery_fab") ? eco.tiers.manufactured : eco.tiers.refined;
+      const tier = ownsRole(P.id, "fab") ? eco.tiers.manufactured : eco.tiers.refined;
       P.credits += amt * eco.ore_value * tier;
       P.earned += amt * eco.ore_value * tier;
     }
@@ -452,7 +545,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   function nearestProcessor(e) {
     let best = null, bd = Infinity;
     for (const b of entities) {
-      if (b.kind !== "building" || b.owner !== e.owner || b.type !== "ore_processor") continue;
+      if (b.kind !== "building" || b.owner !== e.owner || !tech.buildings[b.type]?.refinery) continue;
       const d = (b.x - e.x) ** 2 + (b.y - e.y) ** 2;
       if (d < bd) { bd = d; best = b; }
     }
@@ -517,7 +610,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       case "unload": {
         const amt = Math.min(eco.unload_per_second * DT, J.load);
         J.load -= amt;
-        if (P.exportRaw) {
+        const terminal = entities.find((b) => b.id === J.proc);
+        if (P.exportRaw || tech.buildings[terminal?.type]?.export_only) {
           P.credits += amt * eco.ore_value * eco.tiers.raw;
           P.earned += amt * eco.ore_value * eco.tiers.raw;
         } else P.stock += amt;
@@ -528,12 +622,167 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     }
   }
 
+  // --- combat --------------------------------------------------------------------------------------------------------
+
+  /** Distance from e to the nearest point of t (a building's footprint, or a unit's edge). */
+  function reach(e, t) {
+    if (t.kind === "building") {
+      const x0 = grid.ox + t.cx, y0 = grid.oy + t.cy;
+      const dx = Math.max(x0 - e.x, 0, e.x - (x0 + t.w)), dy = Math.max(y0 - e.y, 0, e.y - (y0 + t.h));
+      return Math.hypot(dx, dy);
+    }
+    return Math.max(0, Math.hypot(t.x - e.x, t.y - e.y) - t.radius);
+  }
+  const seen = (owner, t) => {
+    const c = grid.cellAt(t.x, t.y);
+    return c >= 0 && fogFor(owner).visible[c] === 1;
+  };
+  const byIdMap = () => new Map(entities.map((e) => [e.id, e]));
+
+  /** The nearest visible enemy within `range` of e (ties by id), or null. Turrets ignore what they can barely hurt. */
+  function nearestEnemy(e, range) {
+    let best = null, bd = Infinity;
+    for (const t of entities) {
+      if (ofTeam(t.owner, e.owner) || t.hp <= 0 || !seen(e.owner, t)) continue;
+      if (e.kind === "building" && (e.weapon.vs[t.armour] ?? 1) < 0.3 && t.armour !== "drone") continue;
+      const d = reach(e, t);
+      if (d <= range && (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && t.id < best.id))) { bd = d; best = t; }
+    }
+    return best;
+  }
+
+  function fight(e, ents) {
+    const w = e.weapon;
+    if (!w) return;
+    if (e.cooldown > 0) e.cooldown -= DT * (player(e.owner).surge > 0 ? SURGE_BOOST : 1);
+    if (e.kind === "building" && !e.powered) { e.target = 0; return; } // no power, no turret
+    let t = e.target ? ents.get(e.target) : null;
+    if (t && (t.hp <= 0 || ofTeam(t.owner, e.owner))) t = null;
+    const order = e.order;
+    // Acquire: buildings and units on the move look within range; idle units and attack-movers within sight.
+    if (!t && (tick + e.id) % SCAN_EVERY === 0) {
+      const look = e.kind === "building" || order?.type === "move" ? w.range : order?.type === "capture" ? 0 : Math.max(w.range, e.sight);
+      t = look > 0 ? nearestEnemy(e, look) : null;
+    }
+    e.target = t ? t.id : 0;
+    if (!t) {
+      if (order?.type === "attack") e.order = null;
+      if (order?.type === "chase") { e.order = null; routeTo(e, e.guard[0], e.guard[1]); }
+      return;
+    }
+    const d = reach(e, t);
+    if (d <= w.range) {
+      if (e.kind !== "building" && order?.type !== "move") { e.moving = false; e.path = null; } // stand and fire (move orders fire on the go)
+      e.dir = Math.atan2(t.y - e.y, t.x - e.x);
+      if (e.cooldown <= 0) {
+        e.cooldown = 1 / w.rof;
+        const sp = PROJECTILE_SPEED[w.projectile] || 20;
+        projectiles.push({ owner: e.owner, from: e.id, target: t.id, x: e.x, y: e.y, tx: t.x, ty: t.y, speed: sp, w, kind: w.projectile });
+        events.push({ type: "shot", id: e.id, target: t.id, kind: w.projectile, x: e.x, y: e.y, tx: t.x, ty: t.y });
+      }
+      return;
+    }
+    // Out of range: units chase (an attack order always; an idle unit within its leash), buildings wait.
+    if (e.kind === "building" || order?.type === "move" || e.job) { if (order?.type !== "attack") e.target = 0; return; }
+    const far = Math.hypot(t.x - e.guard[0], t.y - e.guard[1]);
+    if (order?.type !== "attack" && far > LEASH) {
+      e.target = 0;
+      e.order = order?.type === "attackmove" ? order : null;
+      routeTo(e, order?.type === "attackmove" ? order.x : e.guard[0], order?.type === "attackmove" ? order.y : e.guard[1]);
+      return;
+    }
+    if (order?.type !== "attack" && order?.type !== "attackmove") e.order = { type: "chase" };
+    if (!e.moving || (e.repath = (e.repath || 0) - 1) <= 0) {
+      e.repath = 20;
+      routeTo(e, t.x, t.y);
+    }
+  }
+
+  function damage(t, amount, src) {
+    if (t.hp <= 0) return;
+    t.hp -= amount;
+    const P = player(src.owner);
+    if (P.faction === "collective" && P.surge <= 0) P.vibe = Math.min(100, P.vibe + amount * VIBE_PER_DAMAGE);
+    events.push({ type: "hit", id: t.id, owner: t.owner, amount, x: t.x, y: t.y, kind: src.kind });
+    if (t.kind === "building") events.push({ type: "attacked", owner: t.owner, id: t.id, x: t.x, y: t.y });
+    // Return fire: an idle unit hit by something it can shoot answers it.
+    const from = entities.find((e) => e.id === src.from);
+    if (from && t.weapon && t.kind !== "building" && !t.target && !t.moving && !ofTeam(from.owner, t.owner)) t.target = from.id;
+    if (t.hp <= 0) {
+      events.push({ type: "death", id: t.id, owner: t.owner, item: t.type, kind: t.kind, x: t.x, y: t.y, w: t.w, h: t.h, cx: t.cx, cy: t.cy, by: src.owner });
+      player(src.owner).kills++;
+      player(t.owner).losses++;
+    }
+  }
+
+  function flyProjectiles(ents) {
+    for (let k = projectiles.length - 1; k >= 0; k--) {
+      const p = projectiles[k];
+      const t = ents.get(p.target);
+      if (t && t.hp > 0) { p.tx = t.x; p.ty = t.y; }
+      const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), step = p.speed * DT;
+      if (d > step) { p.x += (dx / d) * step; p.y += (dy / d) * step; continue; }
+      projectiles.splice(k, 1);
+      const w = p.w;
+      if (t && t.hp > 0) damage(t, w.damage * (w.vs[t.armour] ?? 1), p);
+      if (w.splash) {
+        for (const o of entities) {
+          if (o === t || o.hp <= 0 || ofTeam(o.owner, p.owner) || o.flies) continue;
+          if (Math.hypot(o.x - p.tx, o.y - p.ty) - (o.radius || 0) <= w.splash) damage(o, w.damage * 0.5 * (w.vs[o.armour] ?? 1), p);
+        }
+      }
+      events.push({ type: "impact", kind: p.kind, x: p.tx, y: p.ty });
+    }
+  }
+
+  function removeEntity(e) {
+    const k = entities.indexOf(e);
+    if (k >= 0) entities.splice(k, 1);
+    if (e.kind === "building") for (const c of e.cells) { occupied[c] = 0; grid.cost[c] = baseCost[c]; }
+  }
+
+  function capture() {
+    for (const e of entities) {
+      if (e.order?.type !== "capture" || e.hp <= 0) continue;
+      const b = entities.find((x) => x.id === e.order.target);
+      if (!b || ofTeam(b.owner, e.owner)) { e.order = null; continue; }
+      if (reach(e, b) > 0.75) { if (!e.moving) { const [dx, dy] = exitPoint(b); routeTo(e, dx, dy); } continue; }
+      events.push({ type: "captured", id: b.id, from: b.owner, owner: e.owner, item: b.type });
+      b.owner = e.owner;
+      b.target = 0;
+      e.hp = 0; // the lobbyist moves in
+      e.captured = true;
+    }
+  }
+
+  function reap() {
+    for (const e of [...entities]) if (e.hp <= 0) removeEntity(e);
+  }
+
+  /** A player is out when they have no buildings and no mobile camp; the game ends when one team stands. */
+  function checkResult() {
+    if (result) return;
+    for (const P of Object.values(players)) {
+      if (P.defeated) continue;
+      const alive = entities.some((e) => e.owner === P.id && (e.kind === "building" || e.type === "mobile_camp"));
+      if (alive) P.hadBase = true;
+      else if (P.hadBase) { P.defeated = true; events.push({ type: "defeated", owner: P.id }); }
+    }
+    const teams = new Set(Object.values(players).filter((P) => !P.defeated).map((P) => P.team));
+    if (teams.size <= 1 && Object.values(players).some((P) => P.defeated)) {
+      const [team] = [...teams];
+      result = { tick, winners: Object.values(players).filter((P) => P.team === team && !P.defeated).map((P) => P.id), losers: Object.values(players).filter((P) => P.defeated).map((P) => P.id) };
+      events.push({ type: "result", ...result });
+    }
+  }
+
   // --- movement ------------------------------------------------------------------------------------------------------
 
   function move(e) {
     if (!e.moving || !e.path) return;
     const terrain = grid.costAt(grid.cellAt(e.x, e.y)) || 1;
-    let budget = ((e.groupSpeed || e.speed) * (e.speedMult || 1) * DT) / terrain;
+    const surge = player(e.owner).surge > 0 ? SURGE_BOOST : 1;
+    let budget = ((e.groupSpeed || e.speed) * (e.speedMult || 1) * surge * DT) / (e.flies ? 1 : terrain);
     while (budget > 0 && e.wp < e.path.length) {
       const [tx, ty] = e.path[e.wp];
       const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
@@ -555,7 +804,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   // Separation: overlapping units push apart (moving units push harder), never into a blocked cell.
   function separate() {
     const B = new Map();
-    const units = entities.filter((e) => e.kind !== "building");
+    const units = entities.filter((e) => e.kind !== "building" && !e.flies);
     for (const e of units) {
       const k = Math.floor(e.x / 2) * 65536 + Math.floor(e.y / 2);
       if (!B.has(k)) B.set(k, []);
@@ -619,7 +868,9 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
 
   function step() {
     tick++;
+    events = [];
     for (const e of entities) { e.px = e.x; e.py = e.y; }
+    for (const c of controllers) c(api);
     const cmds = queue.get(tick);
     if (cmds) {
       queue.delete(tick);
@@ -628,9 +879,20 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     updatePower();
     for (const P of Object.values(players)) { produce(P); refine(P); }
     for (const e of entities) if (e.job) harvest(e);
+    const ents = byIdMap();
+    for (const e of entities) fight(e, ents);
+    flyProjectiles(ents);
+    capture();
+    reap();
+    // Arrived: a unit on a plain move or attack-move takes up its new post there.
+    for (const e of entities) {
+      if (!e.moving && (e.order?.type === "move" || e.order?.type === "attackmove") && !e.target) { e.guard = [e.x, e.y]; e.order = null; }
+    }
     for (const e of entities) move(e);
     separate();
+    for (const P of Object.values(players)) if (P.surge > 0) P.surge--;
     if (tick % FOG_EVERY === 0) updateFog();
+    if (tick % 20 === 0) checkResult();
   }
 
   /** FNV-1a over tick, every entity's id and position (to 1 m) and every player's credits and stock. */
@@ -641,16 +903,21 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       h ^= (v >>> 16) & 0xffff; h = Math.imul(h, 0x01000193);
     };
     mix(tick);
-    for (const e of entities) { mix(e.id); mix(Math.round(e.x * 1000)); mix(Math.round(e.y * 1000)); }
+    for (const e of entities) { mix(e.id); mix(Math.round(e.x * 1000)); mix(Math.round(e.y * 1000)); mix(Math.round(e.hp * 10)); }
     for (const P of Object.values(players)) { mix(Math.round(P.credits)); mix(Math.round(P.stock)); }
     return (h >>> 0).toString(16).padStart(8, "0");
   }
 
-  return {
-    grid, entities, fog, types, tech, eco, players, ore, issue, step, hash, rng, canPlace, options, prereqsMet,
-    spawn: spawnUnit, spawnBuilding, player, exitPoint,
+  const api = {
+    grid, entities, fog, types, tech, eco, players, ore, projectiles, issue, step, hash, rng, canPlace, options, prereqsMet,
+    spawn: spawnUnit, spawnBuilding, player, exitPoint, reach, ownsRole, producerOf, ofTeam, nearestOre,
+    occupiedAt: (c) => occupied[c],
+    addController: (fn) => controllers.push(fn),
     get tick() { return tick; },
     get fogVersion() { return fogVersion; },
+    get events() { return events; },
+    get result() { return result; },
     pending: () => [...queue.values()].flat(),
   };
+  return api;
 }

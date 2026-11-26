@@ -30,7 +30,9 @@ export function drawUnit(ctx, e, x, y, faction, px, t) {
   ctx.beginPath();
   ctx.ellipse(r * 0.25, r * 0.35, r * 0.95, r * 0.55, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (e.kind === "infantry") drawSoldier(ctx, e, r, F, px, t);
+  if (e.type === "lobbyist") drawLobbyist(ctx, e, r, F, px, t);
+  else if (e.kind === "infantry") drawSoldier(ctx, e, r, F, px, t);
+  else if (e.kind === "drone") drawDrone(ctx, e, r, F, px, t);
   else drawVehicle(ctx, e, r, F, px);
   ctx.restore();
 }
@@ -64,7 +66,7 @@ function drawSoldier(ctx, e, r, F, px, t) {
   ctx.strokeStyle = "rgba(10,4,2,.9)";
   ctx.beginPath();
   ctx.arc(0, -r * 1.05, r * 0.3, 0, Math.PI * 2);
-  ctx.fillStyle = skinOf(e.id);
+  ctx.fillStyle = e.skin || skinOf(e.id);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
@@ -167,4 +169,71 @@ export function drawSelection(ctx, e, x, y, px, hpFrac = 1) {
   ctx.fillStyle = hpFrac > 0.5 ? "#36e05a" : hpFrac > 0.25 ? "#ffc23a" : "#ff3a2a";
   ctx.fillRect(-r, -r - bh - px * 2, bw * hpFrac, bh);
   ctx.restore();
+}
+
+/** The lobbyist: a dark suit, a gold tie and a briefcase. Unarmed. */
+function drawLobbyist(ctx, e, r, F, px, t) {
+  const walk = e.moving ? Math.sin(t * 12 + e.id) * 0.18 : 0;
+  ctx.lineWidth = px;
+  ctx.strokeStyle = "rgba(10,4,2,.9)";
+  ctx.fillStyle = "#101014";
+  ctx.fillRect(-r * 0.3, -r * 0.1 + walk * r, r * 0.24, r * 0.62);
+  ctx.fillRect(r * 0.06, -r * 0.1 - walk * r, r * 0.24, r * 0.62);
+  ctx.beginPath();
+  ctx.roundRect(-r * 0.4, -r * 0.82, r * 0.8, r * 0.8, r * 0.12);
+  ctx.fillStyle = "#1c1c26";
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#f0ece4";
+  ctx.fillRect(-r * 0.1, -r * 0.8, r * 0.2, r * 0.3);
+  ctx.fillStyle = F.trim;
+  ctx.fillRect(-r * 0.05, -r * 0.78, r * 0.1, r * 0.42);
+  ctx.fillStyle = "#5a3a20";
+  ctx.fillRect(r * 0.42, -r * 0.3, r * 0.42, r * 0.32);
+  ctx.strokeRect(r * 0.42, -r * 0.3, r * 0.42, r * 0.32);
+  ctx.beginPath();
+  ctx.arc(0, -r * 1.05, r * 0.3, 0, Math.PI * 2);
+  ctx.fillStyle = e.skin || skinOf(e.id);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -r * 1.14, r * 0.3, Math.PI * 1.1, Math.PI * 1.9);
+  ctx.fillStyle = "#2a2016";
+  ctx.fill();
+}
+
+/** A branded drone: four rotors round a gold-logo hull, hovering (its shadow sits below, the hull bobs). */
+function drawDrone(ctx, e, r, F, px, t) {
+  const hover = r * (1.2 + 0.15 * Math.sin(t * 6 + e.id));
+  ctx.translate(0, -hover);
+  ctx.rotate(e.dir);
+  ctx.lineWidth = px;
+  ctx.strokeStyle = "rgba(8,4,2,.95)";
+  for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    ctx.strokeStyle = "#4a4a52";
+    ctx.lineWidth = Math.max(px, r * 0.12);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(dx * r * 0.7, dy * r * 0.7);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(200,200,210,.35)";
+    ctx.beginPath();
+    ctx.arc(dx * r * 0.7, dy * r * 0.7, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.lineWidth = px;
+  ctx.strokeStyle = "rgba(8,4,2,.95)";
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = F.body;
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = F.trim;
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.22);
+  ctx.lineTo(r * 0.2, 0);
+  ctx.lineTo(0, r * 0.22);
+  ctx.lineTo(-r * 0.2, 0);
+  ctx.closePath();
+  ctx.fill();
 }

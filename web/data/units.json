@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Movement stats (speed in km per second of game time on open ground, sight and radius in km). Costs and build times are in techtree.json; combat stats arrive in M4.",
+  "note": "Movement (speed km/s on open ground, sight and radius km) and combat stats: hp, armour class, weapon {damage per hit, range km, rof shots/s, projectile, vs: multiplier by target armour, splash radius km}. Counters (spec): infantry beats lobbyists, war rigs beat infantry, turrets beat vehicles, drones beat turrets. Costs and build times are in techtree.json.",
   "types": {
     "security_crew": {
       "name": "Security crew",
@@ -8,7 +8,22 @@
       "kind": "infantry",
       "speed": 0.9,
       "sight": 5,
-      "radius": 0.18
+      "radius": 0.18,
+      "hp": 100,
+      "armour": "light",
+      "weapon": {
+        "damage": 9,
+        "range": 2.6,
+        "rof": 1.5,
+        "projectile": "bullet",
+        "vs": {
+          "light": 1.0,
+          "heavy": 0.3,
+          "drone": 0.6,
+          "structure": 0.25
+        },
+        "splash": 0
+      }
     },
     "heavy_infantry": {
       "name": "Leather heavy infantry",
@@ -16,7 +31,22 @@
       "kind": "infantry",
       "speed": 0.75,
       "sight": 5,
-      "radius": 0.2
+      "radius": 0.2,
+      "hp": 170,
+      "armour": "light",
+      "weapon": {
+        "damage": 28,
+        "range": 3.2,
+        "rof": 0.6,
+        "projectile": "rocket",
+        "vs": {
+          "light": 0.5,
+          "heavy": 1.0,
+          "drone": 0.8,
+          "structure": 0.7
+        },
+        "splash": 0.3
+      }
     },
     "war_rig": {
       "name": "Art-car war rig",
@@ -24,7 +54,22 @@
       "kind": "vehicle",
       "speed": 1.5,
       "sight": 6,
-      "radius": 0.42
+      "radius": 0.42,
+      "hp": 480,
+      "armour": "heavy",
+      "weapon": {
+        "damage": 20,
+        "range": 2.4,
+        "rof": 1.3,
+        "projectile": "flame",
+        "vs": {
+          "light": 1.5,
+          "heavy": 0.55,
+          "drone": 0.3,
+          "structure": 0.8
+        },
+        "splash": 0.45
+      }
     },
     "ute": {
       "name": "Ute",
@@ -32,7 +77,22 @@
       "kind": "vehicle",
       "speed": 2.6,
       "sight": 7,
-      "radius": 0.32
+      "radius": 0.32,
+      "hp": 200,
+      "armour": "light",
+      "weapon": {
+        "damage": 7,
+        "range": 3.0,
+        "rof": 3.0,
+        "projectile": "bullet",
+        "vs": {
+          "light": 0.9,
+          "heavy": 0.25,
+          "drone": 1.0,
+          "structure": 0.2
+        },
+        "splash": 0
+      }
     },
     "haul_crawler": {
       "name": "Haul crawler",
@@ -40,7 +100,9 @@
       "kind": "vehicle",
       "speed": 1.0,
       "sight": 4,
-      "radius": 0.45
+      "radius": 0.45,
+      "hp": 650,
+      "armour": "heavy"
     },
     "private_security": {
       "name": "Private security",
@@ -48,7 +110,22 @@
       "kind": "infantry",
       "speed": 0.95,
       "sight": 5,
-      "radius": 0.18
+      "radius": 0.18,
+      "hp": 95,
+      "armour": "light",
+      "weapon": {
+        "damage": 9,
+        "range": 2.6,
+        "rof": 1.5,
+        "projectile": "bullet",
+        "vs": {
+          "light": 1.0,
+          "heavy": 0.3,
+          "drone": 0.6,
+          "structure": 0.25
+        },
+        "splash": 0
+      }
     },
     "armoured_truck": {
       "name": "Armoured haul truck",
@@ -56,7 +133,9 @@
       "kind": "vehicle",
       "speed": 1.3,
       "sight": 5,
-      "radius": 0.45
+      "radius": 0.45,
+      "hp": 700,
+      "armour": "heavy"
     },
     "mobile_camp": {
       "name": "Mobile camp",
@@ -64,7 +143,51 @@
       "kind": "vehicle",
       "speed": 0.9,
       "sight": 6,
-      "radius": 0.48
+      "radius": 0.48,
+      "hp": 900,
+      "armour": "heavy"
+    },
+    "lobbyist": {
+      "name": "Lobbyist",
+      "faction": "compact",
+      "kind": "infantry",
+      "speed": 1.0,
+      "sight": 5,
+      "radius": 0.17,
+      "hp": 60,
+      "armour": "light",
+      "capture": true,
+      "note": "Walks into an enemy building and captures it. Unarmed."
+    },
+    "branded_drone": {
+      "name": "Branded drone",
+      "faction": "compact",
+      "kind": "drone",
+      "speed": 2.2,
+      "sight": 6,
+      "radius": 0.28,
+      "hp": 110,
+      "armour": "drone",
+      "weapon": {
+        "damage": 14,
+        "range": 2.4,
+        "rof": 1.2,
+        "projectile": "missile",
+        "vs": {
+          "light": 0.7,
+          "heavy": 0.8,
+          "drone": 0.5,
+          "structure": 1.6
+        },
+        "splash": 0.25
+      },
+      "flies": true
     }
+  },
+  "armour": {
+    "light": "Infantry and light vehicles",
+    "heavy": "Armoured vehicles",
+    "drone": "Drones (fly over terrain)",
+    "structure": "Buildings"
   }
 }

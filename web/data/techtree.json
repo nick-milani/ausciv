@@ -1,42 +1,473 @@
 {
   "version": 1,
-  "note": "Buildings, units and research for the Collective (M3). Costs in credits, times in seconds of game time, power in MW (+ supplies, - draws), footprints in 1 km cells (w x h). Prerequisites are building types the player must own. Tune balance here, not in code.",
+  "note": "Buildings, units and research for both factions. Costs in credits, times in seconds of game time, power in MW (+ supplies, - draws), footprints in 1 km cells (w x h). Roles (hq, power, refinery, barracks, factory, lab, defence...) let one AI play either faction. Prerequisites are building types the player must own. Tune balance here, not in code.",
   "economy": {
     "start_credits": 3000,
     "ore_value": 1,
-    "tiers": {"raw": 1, "refined": 3, "manufactured": 10},
+    "tiers": {
+      "raw": 1,
+      "refined": 3,
+      "manufactured": 10
+    },
     "truck_capacity": 200,
     "harvest_per_second": 25,
     "unload_per_second": 100,
     "refine_per_second": 40,
     "build_radius": 4,
-    "low_power_floor": 0.25
+    "low_power_floor": 0.25,
+    "sell_refund": 0.5,
+    "kickback_refund": 1.0
   },
   "buildings": {
-    "site_office":   {"name": "Site Office",    "category": "buildings", "cost": 0,    "time": 0,  "power": 15,  "size": [3, 2], "hp": 1500, "prereq": [], "buildable": false,
-                      "note": "Deployed from the mobile camp. Builds everything."},
-    "solar_farm":    {"name": "Solar Farm",     "category": "buildings", "cost": 300,  "time": 10, "power": 100, "size": [2, 2], "hp": 400,  "prereq": ["site_office"]},
-    "ore_processor": {"name": "Ore Processor",  "category": "buildings", "cost": 1600, "time": 20, "power": -40, "size": [3, 2], "hp": 900,  "prereq": ["site_office", "solar_farm"],
-                      "free_unit": "haul_crawler", "note": "Refines ore into credits at 3x raw value; comes with a haul crawler."},
-    "workers_camp":  {"name": "Workers' Camp",  "category": "buildings", "cost": 400,  "time": 12, "power": -20, "size": [2, 2], "hp": 600,  "prereq": ["site_office", "solar_farm"], "produces": "infantry"},
-    "machine_shop":  {"name": "Machine Shop",   "category": "buildings", "cost": 1500, "time": 20, "power": -30, "size": [3, 2], "hp": 1000, "prereq": ["ore_processor"], "produces": "vehicles"},
-    "rd_lab":        {"name": "R&D Lab",        "category": "buildings", "cost": 1000, "time": 18, "power": -40, "size": [2, 2], "hp": 600,  "prereq": ["ore_processor"], "note": "Spends Compute on research."},
-    "battery_fab":   {"name": "Battery Fab",    "category": "buildings", "cost": 2000, "time": 25, "power": -60, "size": [3, 2], "hp": 800,  "prereq": ["ore_processor", "rd_lab"],
-                      "note": "Manufacturing tier: while powered, processors pay 10x raw value."},
-    "data_centre":   {"name": "Data Centre",    "category": "buildings", "cost": 2500, "time": 25, "power": -120, "size": [2, 2], "hp": 700, "prereq": ["rd_lab"], "compute": 2,
-                      "note": "Produces Compute (PF): 2 a second at full power."},
-    "turret":        {"name": "Turret",         "category": "defences",  "cost": 600,  "time": 12, "power": -15, "size": [1, 1], "hp": 500,  "prereq": ["workers_camp"], "note": "Switches off on low power. Fires in M4."}
+    "site_office": {
+      "name": "Site Office",
+      "category": "buildings",
+      "cost": 0,
+      "time": 0,
+      "power": 15,
+      "size": [
+        3,
+        2
+      ],
+      "hp": 1500,
+      "prereq": [],
+      "buildable": false,
+      "note": "Deployed from the mobile camp. Builds everything.",
+      "role": "hq",
+      "faction": "collective",
+      "mobile": "mobile_camp"
+    },
+    "solar_farm": {
+      "name": "Solar Farm",
+      "category": "buildings",
+      "cost": 300,
+      "time": 10,
+      "power": 100,
+      "size": [
+        2,
+        2
+      ],
+      "hp": 400,
+      "prereq": [
+        "site_office"
+      ],
+      "role": "power",
+      "faction": "collective"
+    },
+    "ore_processor": {
+      "name": "Ore Processor",
+      "category": "buildings",
+      "cost": 1600,
+      "time": 20,
+      "power": -40,
+      "size": [
+        3,
+        2
+      ],
+      "hp": 900,
+      "prereq": [
+        "site_office",
+        "solar_farm"
+      ],
+      "free_unit": "haul_crawler",
+      "note": "Refines ore into credits at 3x raw value; comes with a haul crawler.",
+      "role": "refinery",
+      "faction": "collective",
+      "refinery": true
+    },
+    "workers_camp": {
+      "name": "Workers' Camp",
+      "category": "buildings",
+      "cost": 400,
+      "time": 12,
+      "power": -20,
+      "size": [
+        2,
+        2
+      ],
+      "hp": 600,
+      "prereq": [
+        "site_office",
+        "solar_farm"
+      ],
+      "produces": "infantry",
+      "role": "barracks",
+      "faction": "collective"
+    },
+    "machine_shop": {
+      "name": "Machine Shop",
+      "category": "buildings",
+      "cost": 1500,
+      "time": 20,
+      "power": -30,
+      "size": [
+        3,
+        2
+      ],
+      "hp": 1000,
+      "prereq": [
+        "ore_processor"
+      ],
+      "produces": "vehicles",
+      "role": "factory",
+      "faction": "collective"
+    },
+    "rd_lab": {
+      "name": "R&D Lab",
+      "category": "buildings",
+      "cost": 1000,
+      "time": 18,
+      "power": -40,
+      "size": [
+        2,
+        2
+      ],
+      "hp": 600,
+      "prereq": [
+        "ore_processor"
+      ],
+      "note": "Spends Compute on research.",
+      "role": "lab",
+      "faction": "collective"
+    },
+    "battery_fab": {
+      "name": "Battery Fab",
+      "category": "buildings",
+      "cost": 2000,
+      "time": 25,
+      "power": -60,
+      "size": [
+        3,
+        2
+      ],
+      "hp": 800,
+      "prereq": [
+        "ore_processor",
+        "rd_lab"
+      ],
+      "note": "Manufacturing tier: while powered, processors pay 10x raw value.",
+      "role": "fab",
+      "faction": "collective"
+    },
+    "data_centre": {
+      "name": "Data Centre",
+      "category": "buildings",
+      "cost": 2500,
+      "time": 25,
+      "power": -120,
+      "size": [
+        2,
+        2
+      ],
+      "hp": 700,
+      "prereq": [
+        "rd_lab"
+      ],
+      "compute": 2,
+      "note": "Produces Compute (PF): 2 a second at full power.",
+      "role": "compute",
+      "faction": "collective"
+    },
+    "turret": {
+      "name": "Turret",
+      "category": "defences",
+      "cost": 600,
+      "time": 12,
+      "power": -15,
+      "size": [
+        1,
+        1
+      ],
+      "hp": 500,
+      "prereq": [
+        "workers_camp"
+      ],
+      "note": "Switches off on low power. Strong against vehicles, weak against drones.",
+      "role": "defence",
+      "faction": "collective",
+      "weapon": {
+        "damage": 42,
+        "range": 4.8,
+        "rof": 0.8,
+        "projectile": "shell",
+        "vs": {
+          "light": 0.6,
+          "heavy": 1.3,
+          "drone": 0.25,
+          "structure": 0.5
+        },
+        "splash": 0.3
+      }
+    },
+    "compact_hq": {
+      "name": "Compact Tower",
+      "role": "hq",
+      "category": "buildings",
+      "cost": 0,
+      "time": 0,
+      "power": 20,
+      "size": [
+        3,
+        2
+      ],
+      "hp": 1800,
+      "prereq": [],
+      "buildable": false,
+      "note": "Black glass and gold. Builds everything.",
+      "faction": "compact"
+    },
+    "gas_plant": {
+      "name": "Gas Plant",
+      "role": "power",
+      "category": "buildings",
+      "cost": 350,
+      "time": 10,
+      "power": 110,
+      "size": [
+        2,
+        2
+      ],
+      "hp": 350,
+      "prereq": [
+        "compact_hq"
+      ],
+      "faction": "compact"
+    },
+    "export_terminal": {
+      "name": "Export Terminal",
+      "role": "refinery",
+      "refinery": true,
+      "export_only": true,
+      "category": "buildings",
+      "cost": 1400,
+      "time": 18,
+      "power": -30,
+      "size": [
+        3,
+        2
+      ],
+      "hp": 1000,
+      "prereq": [
+        "compact_hq",
+        "gas_plant"
+      ],
+      "free_unit": "armoured_truck",
+      "note": "Ships the dirt raw: pays 1x at once, never more. Mission 1's objective.",
+      "faction": "compact"
+    },
+    "security_office": {
+      "name": "Security Office",
+      "role": "barracks",
+      "category": "buildings",
+      "cost": 350,
+      "time": 10,
+      "power": -15,
+      "size": [
+        2,
+        2
+      ],
+      "hp": 550,
+      "prereq": [
+        "compact_hq",
+        "gas_plant"
+      ],
+      "produces": "infantry",
+      "faction": "compact"
+    },
+    "motor_pool": {
+      "name": "Motor Pool",
+      "role": "factory",
+      "category": "buildings",
+      "cost": 1200,
+      "time": 18,
+      "power": -25,
+      "size": [
+        3,
+        2
+      ],
+      "hp": 900,
+      "prereq": [
+        "export_terminal"
+      ],
+      "produces": "vehicles",
+      "faction": "compact"
+    },
+    "billboard": {
+      "name": "Propaganda Billboard",
+      "role": "lab",
+      "category": "buildings",
+      "cost": 500,
+      "time": 10,
+      "power": -10,
+      "size": [
+        2,
+        1
+      ],
+      "hp": 300,
+      "prereq": [
+        "security_office"
+      ],
+      "note": "DIRT IS FREEDOM. Unlocks lobbyists and drones.",
+      "faction": "compact"
+    },
+    "gun_tower": {
+      "name": "Gun Tower",
+      "role": "defence",
+      "category": "defences",
+      "cost": 500,
+      "time": 10,
+      "power": -12,
+      "size": [
+        1,
+        1
+      ],
+      "hp": 450,
+      "prereq": [
+        "security_office"
+      ],
+      "weapon": {
+        "damage": 38,
+        "range": 4.6,
+        "rof": 0.8,
+        "projectile": "shell",
+        "vs": {
+          "light": 0.6,
+          "heavy": 1.3,
+          "drone": 0.25,
+          "structure": 0.5
+        },
+        "splash": 0.3
+      },
+      "note": "Switches off on low power.",
+      "faction": "compact"
+    }
   },
   "units": {
-    "security_crew":  {"category": "infantry", "cost": 100, "time": 5,  "prereq": ["workers_camp"]},
-    "heavy_infantry": {"category": "infantry", "cost": 300, "time": 9,  "prereq": ["workers_camp", "rd_lab"]},
-    "ute":            {"category": "vehicles", "cost": 400, "time": 8,  "prereq": ["machine_shop"]},
-    "war_rig":        {"category": "vehicles", "cost": 900, "time": 15, "prereq": ["machine_shop"]},
-    "haul_crawler":   {"category": "vehicles", "cost": 1100, "time": 14, "prereq": ["machine_shop", "ore_processor"]},
-    "mobile_camp":    {"category": "vehicles", "cost": 3000, "time": 30, "prereq": ["machine_shop", "rd_lab"]}
+    "security_crew": {
+      "category": "infantry",
+      "cost": 100,
+      "time": 5,
+      "prereq": [
+        "workers_camp"
+      ],
+      "faction": "collective"
+    },
+    "heavy_infantry": {
+      "category": "infantry",
+      "cost": 300,
+      "time": 9,
+      "prereq": [
+        "workers_camp",
+        "rd_lab"
+      ],
+      "faction": "collective"
+    },
+    "ute": {
+      "category": "vehicles",
+      "cost": 400,
+      "time": 8,
+      "prereq": [
+        "machine_shop"
+      ],
+      "faction": "collective"
+    },
+    "war_rig": {
+      "category": "vehicles",
+      "cost": 900,
+      "time": 15,
+      "prereq": [
+        "machine_shop"
+      ],
+      "faction": "collective"
+    },
+    "haul_crawler": {
+      "category": "vehicles",
+      "cost": 1100,
+      "time": 14,
+      "prereq": [
+        "machine_shop",
+        "ore_processor"
+      ],
+      "faction": "collective"
+    },
+    "mobile_camp": {
+      "category": "vehicles",
+      "cost": 3000,
+      "time": 30,
+      "prereq": [
+        "machine_shop",
+        "rd_lab"
+      ],
+      "faction": "collective"
+    },
+    "private_security": {
+      "category": "infantry",
+      "cost": 90,
+      "time": 5,
+      "prereq": [
+        "security_office"
+      ],
+      "faction": "compact"
+    },
+    "lobbyist": {
+      "category": "infantry",
+      "cost": 250,
+      "time": 8,
+      "prereq": [
+        "security_office",
+        "billboard"
+      ],
+      "faction": "compact"
+    },
+    "branded_drone": {
+      "category": "vehicles",
+      "cost": 500,
+      "time": 9,
+      "prereq": [
+        "motor_pool",
+        "billboard"
+      ],
+      "faction": "compact"
+    },
+    "armoured_truck": {
+      "category": "vehicles",
+      "cost": 1000,
+      "time": 14,
+      "prereq": [
+        "motor_pool",
+        "export_terminal"
+      ],
+      "faction": "compact"
+    }
   },
   "research": {
-    "smelter_tuning": {"name": "Smelter tuning", "compute": 60, "effect": {"refine_rate": 1.5}, "note": "Processors refine 50% faster."},
-    "haul_routing":   {"name": "Autonomous haul routing", "compute": 90, "effect": {"truck_speed": 1.25}, "note": "Haul crawlers drive 25% faster."}
+    "smelter_tuning": {
+      "name": "Smelter tuning",
+      "compute": 60,
+      "effect": {
+        "refine_rate": 1.5
+      },
+      "note": "Processors refine 50% faster."
+    },
+    "haul_routing": {
+      "name": "Autonomous haul routing",
+      "compute": 90,
+      "effect": {
+        "truck_speed": 1.25
+      },
+      "note": "Haul crawlers drive 25% faster."
+    }
+  },
+  "factions": {
+    "collective": {
+      "name": "The Collective",
+      "special": "vibe",
+      "note": "Vibe fills as the army deals damage (1 per 20 damage, to 100). At 100, Surge: every unit moves and fires 40% faster for 15 s."
+    },
+    "compact": {
+      "name": "The Iron Compact",
+      "special": "kickbacks",
+      "note": "Kickbacks: selling a building refunds 100% (others get 50%)."
+    }
   }
 }

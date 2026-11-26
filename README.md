@@ -20,7 +20,14 @@ simulation is deterministic (`web/js/game/`), tested headless in Node.
 build from the sidebar (Solar Farm, Ore Processor, Workers' Camp, Machine Shop, R&D Lab, Battery Fab, Data Centre,
 turrets), place with the ghost, and watch the haul crawler harvest. Ore exported raw pays 1x at once; refined it pays
 3x over time; with a Battery Fab, 10x. Low power slows everything and switches turrets off. Data centres make Compute
-for research. Balance lives in `web/data/techtree.json`. See [docs/DEV_PLAN.md](docs/DEV_PLAN.md) for the milestones and
+for research. Balance lives in `web/data/techtree.json`.
+
+**M4 (combat and the enemy AI):** **Battle** opens `#battle=m4-test`: hold the Pilbara against the Iron Compact, whose
+AI (`web/js/game/ai.js`) builds a base, harvests, and sends three escalating waves; destroy its base to win. Units
+auto-target, chase and return fire; counters come from `units.json` (infantry beats lobbyists, war rigs beat infantry,
+turrets beat vehicles, drones beat turrets). Lobbyists capture buildings; the Compact sells buildings for full
+kickbacks; the Collective's Vibe meter fills in combat and triggers a Surge. Tracers, explosions, wrecks, burning
+buildings, screen shake and "Base under attack" callouts. `#battle=ai-vs-ai` lets the AI play both sides. See [docs/DEV_PLAN.md](docs/DEV_PLAN.md) for the milestones and
 [docs/SPEC.md](docs/SPEC.md) for the game. Both are local copies; the online docs are the source of truth.
 
 ## Run it

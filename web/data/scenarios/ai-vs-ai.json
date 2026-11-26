@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "ai-vs-ai",
+  "name": "AI versus AI: the Collective against the Iron Compact",
+  "map": "pilbara",
+  "seed": 7,
+  "players": [
+    {"id": 0, "faction": "collective", "name": "The Collective", "human": false, "credits": 5000, "ai": {}},
+    {"id": 1, "faction": "compact", "name": "The Iron Compact", "human": false, "credits": 5000, "ai": {}}
+  ],
+  "camera": {"cell": [64, 40], "scale": 12},
+  "deposits": [
+    {"kind": "iron", "cell": [44, 34], "radius": 3.2, "richness": 900},
+    {"kind": "lithium", "cell": [27, 38], "radius": 2.4, "richness": 700},
+    {"kind": "iron", "cell": [96, 34], "radius": 3.4, "richness": 1000},
+    {"kind": "rare_earth", "cell": [108, 44], "radius": 2.4, "richness": 800},
+    {"kind": "copper", "cell": [70, 40], "radius": 3, "richness": 900}
+  ],
+  "buildings": [{"type": "compact_hq", "owner": 1, "cell": [100, 26]}],
+  "units": [
+    {"type": "mobile_camp", "owner": 0, "cell": [35.5, 30.5]},
+    {"type": "security_crew", "owner": 0, "cell": [32.5, 33.5], "count": 3},
+    {"type": "private_security", "owner": 1, "cell": [101.5, 30.5], "count": 3}
+  ]
+}

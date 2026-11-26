@@ -21,6 +21,8 @@ import { drawFort, drawWonder, drawPlaque, WONDER_MOTIFS, MOTIF_LABELS } from ".
 import { drawCitizen, citizenSVG, CITIZEN_KINDS, CITIZEN_ROWS } from "../js/render/art/people.js";
 import { createModel, SITE_RULES } from "../js/ext/layers/model.js";
 import { makeLayers } from "../js/ext/layers/layers.js";
+import { drawUnit, SKIN_TONES, FACTIONS } from "../js/ext/battle/units.js";
+import { drawBuilding } from "../js/ext/battle/buildings.js";
 
 const R = 25; // km, as in world.json
 const TIERS = [8, 14, 28, 60]; // hex radius in css px: far, mid, near, close
@@ -673,11 +675,85 @@ function renderCitizens() {
 
 // --- go ------------------------------------------------------------------------------------------------------------
 
+// --- battle units and buildings (ext/battle) ---------------------------------------------------------------------
+
+/** Spec rule "no faction is a race": every infantry type of every faction, across every skin tone. */
+function renderBattleUnits() {
+  const sec = section("battle-units", "Battle units: infantry across skin tones",
+    "Every infantry type of both factions drawn with each of the ten skin tones (<code>ext/battle/units.js SKIN_TONES</code>). " +
+    "In battle each figure gets its tone from its unit id, so every squad on every side is mixed; factions differ by uniform, " +
+    "colours and kit only. Bottom row: the vehicles and the drone.");
+  const rows = [["security_crew", "collective"], ["heavy_infantry", "collective"], ["private_security", "compact"], ["lobbyist", "compact"]];
+  const S = 46, cv = document.createElement("canvas");
+  cv.width = (SKIN_TONES.length + 2) * S * DPR;
+  cv.height = (rows.length + 1) * S * DPR;
+  cv.style.width = `${cv.width / DPR}px`;
+  const g = cv.getContext("2d");
+  g.scale(DPR, DPR);
+  g.fillStyle = "#b8683a";
+  g.fillRect(0, 0, cv.width, cv.height);
+  g.font = "11px sans-serif";
+  rows.forEach(([type, faction], r) => {
+    g.fillStyle = "#1a0e08";
+    g.fillText(type.replace("_", " "), 4, r * S + S / 2 + 4);
+    SKIN_TONES.forEach((skin, k) => {
+      g.save();
+      g.translate((k + 2) * S + S / 2, r * S + S * 0.72);
+      const kk = S / 1.1;
+      g.scale(kk, kk);
+      drawUnit(g, { id: k + 1, type, kind: "infantry", radius: 0.3, dir: 0, moving: false, skin }, 0, 0, faction, 1 / kk, 0);
+      g.restore();
+    });
+  });
+  ["war_rig", "ute", "haul_crawler", "mobile_camp", "armoured_truck", "branded_drone"].forEach((type, k) => {
+    g.save();
+    g.translate((k * 2 + 1.2) * S + S / 2, rows.length * S + S * 0.6);
+    const kk = S / 1.6;
+    g.scale(kk, kk);
+    drawUnit(g, { id: k + 3, type, kind: type === "branded_drone" ? "drone" : "vehicle", radius: 0.42, dir: -0.3, moving: false, job: type.includes("cr") ? { load: 120 } : null },
+      0, 0, ["armoured_truck", "branded_drone"].includes(type) ? "compact" : "collective", 1 / kk, 0);
+    g.restore();
+  });
+  sec.appendChild(cv);
+}
+
+function renderBattleBuildings() {
+  const sec = section("battle-buildings", "Battle buildings: both factions",
+    "Every building of <code>web/data/techtree.json</code>, drawn by <code>ext/battle/buildings.js</code> on its dirt pad, " +
+    "before the 90s palette (the battle snaps sprites to it).");
+  const list = [["site_office", 3, 2], ["solar_farm", 2, 2], ["ore_processor", 3, 2], ["workers_camp", 2, 2], ["machine_shop", 3, 2],
+    ["rd_lab", 2, 2], ["battery_fab", 3, 2], ["data_centre", 2, 2], ["turret", 1, 1],
+    ["compact_hq", 3, 2], ["gas_plant", 2, 2], ["export_terminal", 3, 2], ["security_office", 2, 2], ["motor_pool", 3, 2],
+    ["billboard", 2, 1], ["gun_tower", 1, 1]];
+  const S = 40, cols = 6, cellW = 4.4, cellH = 4.2;
+  const cv = document.createElement("canvas");
+  cv.width = cols * cellW * S * DPR;
+  cv.height = Math.ceil(list.length / cols) * cellH * S * DPR;
+  cv.style.width = `${cv.width / DPR}px`;
+  const g = cv.getContext("2d");
+  g.scale(DPR, DPR);
+  g.fillStyle = "#b8683a";
+  g.fillRect(0, 0, cv.width, cv.height);
+  const grid = { ox: 0, oy: 0 };
+  list.forEach(([type, w, h], k) => {
+    const c = k % cols, r = Math.floor(k / cols);
+    g.save();
+    g.scale(S, S);
+    const cx = c * cellW + (cellW - w) / 2, cy = r * cellH + 1.7;
+    drawBuilding(g, { type, cx, cy, w, h, powered: true }, grid, type.startsWith("compact") || ["gas_plant", "export_terminal", "security_office", "motor_pool", "billboard", "gun_tower"].includes(type) ? "compact" : "collective", S);
+    g.restore();
+    g.fillStyle = "#1a0e08";
+    g.font = "11px sans-serif";
+    g.fillText(type.replace(/_/g, " "), c * cellW * S + 6, (r + 1) * cellH * S - 6);
+  });
+  sec.appendChild(cv);
+}
+
 async function renderAll() {
   const main = document.getElementById("gallery");
   main.innerHTML = '<p class="muted" id="status">Rendering…</p>';
   const t0 = performance.now();
-  const steps = [renderTerrain, renderScene, renderCities, renderWater, renderLayers, renderSites, renderCitizens, renderIcons, renderBanners];
+  const steps = [renderTerrain, renderScene, renderCities, renderWater, renderBattleUnits, renderBattleBuildings, renderLayers, renderSites, renderCitizens, renderIcons, renderBanners];
   for (const step of steps) {
     try {
       await step();

@@ -1,0 +1,180 @@
+// The enemy AI (M4): a controller that plays one player through the same commands a human issues, so it is as
+// deterministic as the rest of the simulation (it reads only sim state; ties break by id).
+//
+//   const ai = createAI(sim, owner, {waves, buildOrder})   then sim.addController(ai.tick)
+//   ai.wavesSent → [{at (s), size, target}]                 for tests and the HUD
+//
+// It thinks in building roles (power, refinery, barracks, factory, lab, defence: techtree.json `role`), so one AI
+// plays either faction:
+//   * deploys its mobile camp if it has no HQ
+//   * works through a build order, adds power when it runs short, keeps a harvester per refinery (+1)
+//   * places buildings around its HQ with a one-cell lane round each, so its own exits never get boxed in
+//   * trains a mixed army whenever it has credits to spare
+//   * sends escalating attack waves on a timer: attack-move to the enemy's nearest building; lobbyists go to
+//     capture it. A wave goes when it is due and the army is big enough, or a minute late with what there is
+//   * defends: idle units at home rush any of its buildings under attack
+//   * pulls units under 30% health back home
+
+const THINK = 10; // ticks between decisions (half a second)
+const DEFAULT_ORDER = ["power", "refinery", "barracks", "power", "factory", "defence", "lab", "defence", "power", "refinery", "defence"];
+const DEFAULT_WAVES = [{ at: 150, size: 4 }, { at: 300, size: 7 }, { at: 450, size: 11 }];
+const ARMY = {
+  collective: { infantry: ["security_crew", "security_crew", "heavy_infantry"], vehicles: ["war_rig", "ute"] },
+  compact: { infantry: ["private_security", "private_security", "lobbyist"], vehicles: ["branded_drone"] },
+};
+const HARVESTER = { collective: "haul_crawler", compact: "armoured_truck" };
+
+export function createAI(sim, owner, opts = {}) {
+  const P = sim.players[owner];
+  const order = [...(opts.buildOrder || DEFAULT_ORDER)];
+  const waves = (opts.waves || DEFAULT_WAVES).map((w) => ({ ...w }));
+  const wavesSent = [];
+  let nextWave = 0;
+  let step = 0, pick = 0, defendAt = -999;
+  const typeOf = (role) => Object.keys(sim.tech.buildings).find((k) => {
+    const b = sim.tech.buildings[k];
+    return b.role === role && (!b.faction || b.faction === P.faction) && b.buildable !== false;
+  });
+  const mine = () => sim.entities.filter((e) => e.owner === owner);
+  const hq = () => mine().find((e) => e.kind === "building" && sim.tech.buildings[e.type].role === "hq");
+  const count = (role) => mine().filter((e) => e.kind === "building" && sim.tech.buildings[e.type].role === role).length;
+  const combat = () => mine().filter((e) => e.kind !== "building" && e.weapon || e.capture);
+  const secs = () => sim.tick / 20;
+
+  /** A free spot for `item` near the HQ with a one-cell lane all round (spiral; first fit wins). */
+  function spot(item) {
+    const h = hq();
+    if (!h) return null;
+    const [w, hgt] = sim.tech.buildings[item].size;
+    const g = sim.grid;
+    for (let r = 2; r < 12; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const cx = h.cx + dx, cy = h.cy + dy;
+          if (!sim.canPlace(owner, item, cx, cy).ok) continue;
+          let lane = true;
+          for (let j = -1; j <= hgt && lane; j++) {
+            for (let i = -1; i <= w; i++) {
+              if (j >= 0 && j < hgt && i >= 0 && i < w) continue;
+              const x = cx + i, y = cy + j;
+              if (g.inBounds(x, y) && sim.occupiedAt(y * g.W + x)) { lane = false; break; }
+            }
+          }
+          if (lane) return [cx, cy];
+        }
+      }
+    }
+    return null;
+  }
+
+  function buildings() {
+    const q = P.queues.buildings;
+    if (q?.ready) {
+      const at = spot(q.item);
+      if (at) sim.issue({ type: "place", owner, item: q.item, cx: at[0], cy: at[1] });
+      else sim.issue({ type: "cancel", owner, category: "buildings" });
+      return;
+    }
+    if (q) return;
+    // Short of power comes first; then the build order; then more defences and refineries as money allows.
+    let role = null;
+    if (P.power.demand > 0 && P.power.supply < P.power.demand * 1.05 && count("power") < 8) role = "power";
+    else if (order.length) role = order[0];
+    else if (P.credits > 1500 && count("defence") < 6) role = "defence";
+    else if (P.credits > 2500 && count("refinery") < 3) role = "refinery";
+    if (!role) return;
+    const item = typeOf(role);
+    if (!item) { if (role === order[0]) order.shift(); return; }
+    const def = sim.tech.buildings[item];
+    const cat = def.category;
+    if (P.queues[cat]) return;
+    if (!sim.prereqsMet(owner, item)) { if (role === order[0]) order.push(order.shift()); return; }
+    if (P.credits < def.cost) return;
+    sim.issue({ type: "build", owner, item });
+    if (role === order[0]) order.shift();
+  }
+
+  function units() {
+    const harvesters = mine().filter((e) => e.job).length;
+    const want = count("refinery") + 1;
+    const hv = HARVESTER[P.faction];
+    if (harvesters < want && hv && !P.queues.vehicles && sim.prereqsMet(owner, hv) && P.credits >= sim.tech.units[hv].cost) {
+      sim.issue({ type: "build", owner, item: hv });
+      return;
+    }
+    // Save for the next building in the order first, so the base grows as well as the army.
+    const next = order.length ? typeOf(order[0]) : null;
+    const reserve = 300 + (next && sim.prereqsMet(owner, next) ? sim.tech.buildings[next].cost : 0);
+    for (const cat of ["infantry", "vehicles"]) {
+      if (P.queues[cat]) continue;
+      const list = (ARMY[P.faction]?.[cat] || []).filter((t) => sim.tech.units[t] && sim.prereqsMet(owner, t));
+      if (!list.length) continue;
+      const item = list[pick++ % list.length];
+      if (P.credits - sim.tech.units[item].cost >= reserve) sim.issue({ type: "build", owner, item });
+    }
+  }
+
+  function enemyTarget(from) {
+    let best = null, bd = Infinity;
+    for (const e of sim.entities) {
+      if (sim.ofTeam(e.owner, owner) || e.kind !== "building") continue;
+      const d = (e.x - from.x) ** 2 + (e.y - from.y) ** 2;
+      if (d < bd || (d === bd && e.id < best.id)) { bd = d; best = e; }
+    }
+    return best;
+  }
+
+  function attack() {
+    const w = waves[nextWave];
+    if (!w || secs() < w.at) return;
+    const home = hq();
+    const ready = combat().filter((e) => !e.wave && !e.retreating);
+    if (ready.length < w.size && secs() < w.at + 60) return;
+    if (!ready.length) return;
+    const target = enemyTarget(home || ready[0]);
+    if (!target) return;
+    const group = ready.slice(0, Math.max(w.size, Math.min(ready.length, w.size + 4)));
+    for (const e of group) e.wave = nextWave + 1;
+    const fighters = group.filter((e) => e.weapon).map((e) => e.id);
+    const lobby = group.filter((e) => e.capture).map((e) => e.id);
+    if (fighters.length) sim.issue({ type: "attackmove", ids: fighters, x: target.x, y: target.y });
+    if (lobby.length) sim.issue({ type: "capture", ids: lobby, target: target.id });
+    wavesSent.push({ at: secs(), size: group.length, target: target.type });
+    nextWave++;
+  }
+
+  function defend() {
+    const hit = sim.events.find((ev) => ev.type === "attacked" && ev.owner === owner);
+    if (!hit || secs() - defendAt < 5) return;
+    defendAt = secs();
+    const ids = combat().filter((e) => !e.wave && !e.target && e.weapon).map((e) => e.id);
+    if (ids.length) sim.issue({ type: "attackmove", ids, x: hit.x, y: hit.y });
+  }
+
+  function retreat() {
+    const home = hq();
+    if (!home) return;
+    for (const e of combat()) {
+      if (e.retreating || e.hp > e.maxHp * 0.3) continue;
+      e.retreating = true;
+      const [x, y] = sim.exitPoint(home);
+      sim.issue({ type: "move", ids: [e.id], x, y });
+    }
+  }
+
+  function tick() {
+    if (P.defeated) return;
+    defend(); // every tick: an attack is answered at once
+    if ((step++ + owner) % THINK) return;
+    const camp = mine().find((e) => e.type === "mobile_camp");
+    if (camp && !hq()) { sim.issue({ type: "deploy", id: camp.id }); return; }
+    buildings();
+    units();
+    attack();
+    retreat();
+    if (P.faction === "collective" && P.vibe >= 100 && wavesSent.length) sim.issue({ type: "surge", owner });
+  }
+
+  return { tick, wavesSent, get nextWave() { return nextWave; } };
+}

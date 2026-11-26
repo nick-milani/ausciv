@@ -28,7 +28,7 @@ function unitIcon(type, faction, px = 64, quantize = null) {
   return cv;
 }
 
-export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRadar }) {
+export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRadar, onSurge }) {
   const el = document.createElement("aside");
   el.id = "battle-sidebar";
   el.className = "battle-sidebar";
@@ -39,6 +39,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
       <div class="sb-credits" title="Credits"><span class="sb-cr">0</span></div>
       <div class="sb-power" title="Power: supply / demand"><div class="sb-bar"><i></i></div><span class="sb-pw"></span></div>
       <div class="sb-compute" title="Compute (PF)">▣ <span class="sb-pf">0</span> PF</div>
+      <div class="sb-vibe" hidden title="Vibe: fills as your army deals damage. At 100, Surge: every unit moves and fires 40% faster for 15 s."><span>VIBE</span><div class="sb-bar"><i></i></div><button class="sb-surge" disabled>Surge</button></div>
       <button class="sb-export" aria-pressed="false" title="Export raw ore: haul crawlers are paid 1x at once instead of feeding the processors (3x, or 10x with a Battery Fab, over time)">Export raw ore: OFF</button>
     </div>
     <div class="sb-tabs" role="tablist">${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}">${label}</button>`).join("")}</div>
@@ -57,6 +58,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
     sig = "";
   });
   el.querySelector(".sb-export").addEventListener("click", () => onExport());
+  el.querySelector(".sb-surge").addEventListener("click", () => onSurge?.());
   const grid = el.querySelector(".sb-grid");
   grid.addEventListener("click", (e) => {
     const c = e.target.closest("[data-item]");
@@ -115,6 +117,13 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
     bar.className = ratio >= 1 ? "ok" : ratio >= 0.5 ? "low" : "out";
     el.querySelector(".sb-pw").textContent = `${supply} / ${demand} MW`;
     el.querySelector(".sb-pf").textContent = Math.floor(P.compute);
+    const vibe = el.querySelector(".sb-vibe");
+    vibe.hidden = P.faction !== "collective";
+    vibe.querySelector("i").style.width = `${P.surge > 0 ? 100 : P.vibe}%`;
+    vibe.querySelector("i").className = P.surge > 0 ? "surge" : P.vibe >= 100 ? "full" : "";
+    const sb = vibe.querySelector(".sb-surge");
+    sb.disabled = P.vibe < 100 || P.surge > 0;
+    sb.textContent = P.surge > 0 ? "SURGING" : "Surge";
     const ex = el.querySelector(".sb-export");
     ex.setAttribute("aria-pressed", String(!!P.exportRaw));
     ex.textContent = `Export raw ore: ${P.exportRaw ? "ON (1x now)" : "OFF"}`;

@@ -320,6 +320,125 @@ const ART = {
     g.arc(0.5, 0.05, 0.06, 0, Math.PI * 2);
     g.fill();
   },
+  // --- The Iron Compact: black glass, gold trim, branding ----------------------------------------------------------
+  compact_hq(g, F, px) {
+    box(g, 0.3, 0.5, 1.4, 1.2, 1.9, "#1c1c22", px, { top: 0.25, front: -0.15 });
+    // Glass curtain wall: gold mullions and a sky reflection.
+    const gl = g.createLinearGradient(0.3, -1.4, 1.7, 1.7);
+    gl.addColorStop(0, "rgba(120,160,200,.35)");
+    gl.addColorStop(0.5, "rgba(20,20,30,0)");
+    gl.addColorStop(1, "rgba(200,170,90,.25)");
+    g.fillStyle = gl;
+    g.fillRect(0.3, -0.2, 1.4, 1.9);
+    g.strokeStyle = F.trim;
+    g.lineWidth = px;
+    for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(0.3 + k * 0.23, -0.2); g.lineTo(0.3 + k * 0.23, 1.7); g.stroke(); }
+    box(g, 1.75, 0.95, 1.1, 0.8, 0.6, "#26262c", px);
+    g.fillStyle = F.trim;
+    g.fillRect(1.8, 1.3, 1.0, 0.07);
+    // Gold crest on the roof.
+    g.fillStyle = F.trim;
+    g.beginPath();
+    g.moveTo(1.0, -1.65);
+    g.lineTo(1.25, -1.4);
+    g.lineTo(1.0, -1.15);
+    g.lineTo(0.75, -1.4);
+    g.closePath();
+    g.fill();
+  },
+  gas_plant(g, F, px) {
+    cylinder(g, 0.55, 1.4, 0.4, 0.7, "#4a4a52", px);
+    cylinder(g, 1.4, 1.2, 0.36, 0.6, "#4a4a52", px);
+    g.fillStyle = F.trim;
+    g.fillRect(0.2, 0.95, 0.7, 0.06);
+    box(g, 1.55, 0.25, 0.15, 0.1, 1.2, "#2a2a30", px);
+    // Flare.
+    g.fillStyle = "rgba(255,150,40,.9)";
+    g.beginPath();
+    g.ellipse(1.62, -1.02, 0.1, 0.2, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "rgba(255,240,160,.95)";
+    g.beginPath();
+    g.ellipse(1.62, -0.98, 0.05, 0.1, 0, 0, Math.PI * 2);
+    g.fill();
+  },
+  export_terminal(g, F, px) {
+    // A raw-ore stockpile, a gold-trimmed shed, and a shiploader gantry pointing at the sea: the dirt goes out as dirt.
+    g.fillStyle = "#8a4a2a";
+    g.strokeStyle = "rgba(10,6,4,.9)";
+    g.lineWidth = px;
+    g.beginPath();
+    g.moveTo(0.1, 1.75);
+    g.quadraticCurveTo(0.65, 0.6, 1.25, 1.75);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    box(g, 1.3, 0.7, 1.55, 1.0, 0.7, "#26262c", px);
+    g.fillStyle = F.trim;
+    g.fillRect(1.35, 1.15, 1.45, 0.07);
+    g.font = "bold 0.22px sans-serif";
+    g.fillStyle = F.trim;
+    g.fillText("EXPORT", 1.55, 1.55);
+    g.strokeStyle = "#b89a50";
+    g.lineWidth = px * 3;
+    g.beginPath();
+    g.moveTo(2.1, 0.6);
+    g.lineTo(2.1, -0.6);
+    g.lineTo(3.1, -0.9);
+    g.stroke();
+  },
+  security_office(g, F, px) {
+    box(g, 0.15, 0.6, 1.7, 1.15, 0.55, "#2a2a30", px);
+    g.fillStyle = F.trim;
+    for (let k = 0; k < 4; k++) g.fillRect(0.25 + k * 0.42, 1.35, 0.25, 0.08);
+    g.fillStyle = "#101014";
+    g.fillRect(0.7, 1.25, 0.5, 0.45);
+    g.strokeStyle = "#8a8a92";
+    g.lineWidth = px * 1.5;
+    g.beginPath();
+    g.moveTo(1.6, 0.05);
+    g.lineTo(1.6, -0.45);
+    g.stroke();
+    g.fillStyle = "#ff3a2a";
+    g.beginPath();
+    g.arc(1.6, -0.5, 0.06, 0, Math.PI * 2);
+    g.fill();
+  },
+  motor_pool(g, F, px) {
+    box(g, 0.15, 0.4, 2.6, 1.3, 0.8, "#2a2a30", px, { top: 0.15 });
+    g.fillStyle = "#14141a";
+    for (let k = 0; k < 3; k++) g.fillRect(0.35 + k * 0.8, 1.15, 0.6, 0.55);
+    g.fillStyle = F.trim;
+    g.fillRect(0.2, 1.0, 2.5, 0.07);
+  },
+  gun_tower(g, F, px, powered = true) {
+    cylinder(g, 0.5, 0.75, 0.36, 0.45, "#2a2a30", px);
+    box(g, 0.3, 0.15, 0.4, 0.3, 0.2, "#1c1c22", px);
+    g.strokeStyle = F.trim;
+    g.lineWidth = px * 4;
+    g.beginPath();
+    g.moveTo(0.5, 0.1);
+    g.lineTo(0.95, -0.2);
+    g.stroke();
+    g.fillStyle = powered ? F.trim : "#ff3a2a";
+    g.beginPath();
+    g.arc(0.5, -0.1, 0.06, 0, Math.PI * 2);
+    g.fill();
+  },
+  billboard(g, F, px) {
+    g.strokeStyle = "#4a4a52";
+    g.lineWidth = px * 3;
+    for (const x of [0.4, 1.6]) { g.beginPath(); g.moveTo(x, 0.9); g.lineTo(x, 0.0); g.stroke(); }
+    g.fillStyle = "#14141a";
+    g.strokeStyle = F.trim;
+    g.lineWidth = px * 2;
+    g.fillRect(0.05, -0.75, 1.9, 0.8);
+    g.strokeRect(0.05, -0.75, 1.9, 0.8);
+    g.fillStyle = F.trim;
+    g.font = "bold 0.22px sans-serif";
+    g.fillText("DIRT IS", 0.3, -0.42);
+    g.fillText("FREEDOM", 0.3, -0.14);
+  },
 };
 
 /** A cached sprite for (type, faction, powered) at about `scale` css px per km. */
