@@ -395,6 +395,77 @@
           "caption": "DEEP SEAM CORE"
         }
       ]
+    },
+    "outro": {
+      "title": "Mission 1: the Pilbara is ours",
+      "shots": [
+        {
+          "still": "camp",
+          "image": "assets/cutscenes/outro-1.jpg",
+          "dur": 7,
+          "speaker": "",
+          "line": "The export terminal is scrap. For the first time in nine years, the Pilbara's ore stays home.",
+          "prompt": "Morning on the Pilbara coast: the Deep Seam's export terminal, a giant black ship loader with gold trim, toppled into the turquoise shallows and smoking; on the wreck a Collective crew of clearly mixed skin tones (pale, freckled, olive, brown and dark brown) in feathered leather, welding aprons and hi-vis plants a cyan banner with no symbol on it and waves; inland, a line of haul trucks loaded with red ore turns away from the sea towards a glowing refinery and geodesic domes. No flags, no signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ]
+        },
+        {
+          "still": "furnace",
+          "image": "assets/cutscenes/briefing-3.jpg",
+          "dur": 6.5,
+          "speaker": "DR AURORA QUILL",
+          "line": "Refined here, it's worth three times as much. Made into batteries, ten. Now we make things.",
+          "prompt": "A roaring ore furnace inside a cathedral built from stacked shipping containers, stained-glass windows made of circuit boards, molten orange light, a sweaty worker in a leather apron and a welding mask shaped like a cockatoo raising a glowing ladle like a trophy, sparks everywhere.",
+          "generate": false
+        },
+        {
+          "still": "quill",
+          "image": "assets/cutscenes/briefing-2.jpg",
+          "dur": 7,
+          "speaker": "DR AURORA QUILL",
+          "line": "The Foreman's lease isn't cancelled. It's in arrears. He'll be back, with lawyers and crocodiles.",
+          "prompt": "Medium close-up portrait of Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised, cyan hologram glow on one side of her face, jabbing a soldering iron at the camera with intense conviction; a whiteboard behind her covered in arrows from 'DIRT' to 'BATTERIES'.",
+          "cast": "QUILL",
+          "from": [
+            0.5,
+            0.45,
+            1.05
+          ],
+          "to": [
+            0.5,
+            0.42,
+            1.25
+          ],
+          "generate": false
+        },
+        {
+          "still": "war_room",
+          "image": "assets/cutscenes/briefing-4.jpg",
+          "dur": 7,
+          "speaker": "DR AURORA QUILL",
+          "line": "Next, the WA coast: the ports and the factories. We stop shipping dirt and start making things.",
+          "prompt": "Top-down view of the spa-bath hologram table: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, hands of different skin tones pointing at it, a mug with a peace sign.",
+          "from": [
+            0.6,
+            0.45,
+            1.25
+          ],
+          "to": [
+            0.62,
+            0.42,
+            1.55
+          ],
+          "generate": false
+        }
+      ]
     }
   },
   "briefing": {

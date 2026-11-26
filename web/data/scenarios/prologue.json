@@ -324,7 +324,7 @@
     "objectives": [
       {
         "id": "hq",
-        "text": "Destroy the Compact Tower",
+        "text": "Destroy the Iron Compact's headquarters (the tower in the middle of their base)",
         "when": {
           "destroyed": {
             "type": "compact_hq",
@@ -363,7 +363,7 @@
       }
     },
     {
-      "text": "Gun towers first, then the Tower. Press Surge when the Vibe meter fills.",
+      "text": "Gun towers first, then their HQ. Press Surge when the Vibe meter fills.",
       "done": {
         "after": 90
       }
@@ -383,11 +383,30 @@
       "title": "The vault",
       "shots": [
         {
-          "still": "vault",
+          "still": "camp",
           "image": "assets/cutscenes/twist-1.jpg",
           "dur": 5.0181818181818185,
           "speaker": "",
-          "line": "The Iron Compact's last tower falls. The war is over. Or so the Collective thought.",
+          "line": "The Iron Compact's last tower falls. The Collective throws the party of the decade.",
+          "prompt": "Night in the Collective's desert camp after victory: a wild celebration around a flaming war-totem built from a windmill and a shopping trolley, flares and fireworks overhead, art cars with neon tubes and fairy lights, crew of clearly mixed skin tones (pale, freckled, olive, brown and dark brown) in feathered leather, welding aprons, hi-vis and lab coats dancing, hugging and spraying fizzy drink; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised stands on the bonnet of a ute raising a lit welding torch like a champagne flute, laughing; on the far horizon the black-glass tower of the defeated Compact smokes in ruins.",
+          "cast": "QUILL",
+          "from": [
+            0.45,
+            0.55,
+            1.1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1
+          ]
+        },
+        {
+          "still": "vault",
+          "image": "assets/cutscenes/twist-2.jpg",
+          "dur": 5.563636363636364,
+          "speaker": "",
+          "line": "Then someone opens the vault under the tower. A screen inside is already on.",
           "prompt": "Inside the ruined Compact boardroom, a gold chandelier made of drill bits swinging and sparking, four Collective soldiers of mixed skin tones in hi-vis armour made from wheelie-bin lids and studded leather, one in a welding-mask helmet with fairy lights, heaving open a giant round vault door shaped like a gold coin; blinding white light and dust pour out; heroic dramatic poses.",
           "from": [
             0.45,
@@ -401,30 +420,12 @@
           ]
         },
         {
-          "still": "server_hall",
-          "image": "assets/cutscenes/twist-2.jpg",
-          "dur": 5.563636363636364,
-          "speaker": "",
-          "line": "Under the vault, a flooded pit of servers. Someone has been growing a Carbonite Mythic.",
-          "prompt": "A flooded open-cut mine pit lit from below, endless black server racks floating on rusty pontoons with blinking red and amber lights receding into steam, cables strung like jungle vines, two tiny Collective soldiers in a tinnie boat with torches in the foreground, mouths open in awe.",
-          "from": [
-            0.5,
-            0.45,
-            1
-          ],
-          "to": [
-            0.5,
-            0.42,
-            1.3
-          ]
-        },
-        {
           "still": "foreman",
           "image": "assets/cutscenes/twist-3.jpg",
           "dur": 5.290909090909091,
           "speaker": "THE FOREMAN",
-          "line": "Bravo, Collective. You beat the Compact. We're what was under it: the Deep Seam.",
-          "prompt": "A flickering orange hologram broadcast projected onto smoke in the vault: the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, seated on a throne welded from mine-truck tyres and gold bars, slow-clapping at the camera.",
+          "line": "Do keep dancing, Collective. I do so enjoy watching people celebrate the wrong thing.",
+          "prompt": "A flickering orange hologram broadcast projected onto smoke in a ruined vault, showing the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a fluoro-orange hi-vis vest with reflective silver strips, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing, seated on a throne built from stacked giant mine-truck tyres in his lair at the bottom of a flooded open-cut mine pit: red rock walls rising into darkness, black water, catwalks and gold trim, a huge glass tank full of saltwater crocodiles glowing green behind him, a laser-drill console of chunky red buttons and levers, and a magenta machine eye on a giant CRT; he strokes the cockatoo and smiles calmly at the camera.",
           "cast": "FOREMAN",
           "from": [
             0.5,
@@ -442,8 +443,8 @@
           "image": "assets/cutscenes/twist-4.jpg",
           "dur": 8.381818181818183,
           "speaker": "THE FOREMAN",
-          "line": "Nine years ago an offshore Carbonite Mythic stopped the ships. We've leased its little brother. Rent's paid in ore.",
-          "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, hologram scanlines rolling across his face, the drill rig on his hat spinning, monocle glinting, one gloved fist raised, over-acting wildly; behind him a wall of frozen shipping-container cranes.",
+          "line": "You beat the Compact. I'm what was under it: the Deep Seam. I've leased the machine that stopped the ships.",
+          "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a fluoro-orange hi-vis vest with reflective silver strips, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing, hologram scanlines rolling across his face, lit from below in ember orange, one gloved finger raised, the cockatoo's crest raised beside his ear; behind him, out of focus, the glowing crocodile tank of his flooded mine-pit lair.",
           "cast": "FOREMAN",
           "from": [
             0.5,
@@ -461,7 +462,7 @@
           "image": "assets/cutscenes/twist-5.jpg",
           "dur": 6.5,
           "speaker": "THE FOREMAN",
-          "line": "Ours goes live in twenty-five minutes. Then Australia is ours. On a lease, but ours.",
+          "line": "It wakes in twenty-five minutes. Do I expect you to stop me? No, Collective. I expect you to pay rent.",
           "prompt": "A ridiculous industrial control console built into the front of a dump truck, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"CARBONITE MYTHIC CORE\", spinning orange beacons, a rubber chicken taped to a lever (this shot may show that text).",
           "digits": "25:00",
           "caption": "DEEP SEAM CORE"
@@ -472,7 +473,7 @@
           "dur": 6.5,
           "speaker": "",
           "line": "From the Compact's ashes, something crazier rises. Two sides left. Choose yours.",
-          "prompt": "Dusk over red Pilbara dirt: the smoking ruin of a black-glass corporate tower with gold trim, and bursting up out of the ground beneath it a column of soot-black drill-tanks with ember-orange trim and spinning drill noses, magenta light pouring from the hole behind them; towering over the smoke, a giant flickering orange hologram of the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, arms spread wide like a game-show host. In the foreground on a rocky ridge, seen from behind and the side, a small Collective crew in feathered leather, welding aprons and hi-vis, clearly of mixed skin tones (pale, freckled, olive, brown and dark brown), lower their binoculars in disbelief beside a battered ute.",
+          "prompt": "Dusk over red Pilbara dirt: the smoking ruin of a black-glass corporate tower with gold trim, and bursting up out of the ground beneath it a column of soot-black drill-tanks with ember-orange trim and spinning drill noses, magenta light pouring from the hole behind them; towering over the smoke, a giant flickering orange hologram of the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a fluoro-orange hi-vis vest with reflective silver strips, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing, arms spread wide like a game-show host. In the foreground on a rocky ridge, seen from behind and the side, a small Collective crew in feathered leather, welding aprons and hi-vis, clearly of mixed skin tones (pale, freckled, olive, brown and dark brown), lower their binoculars in disbelief beside a battered ute.",
           "cast": "FOREMAN",
           "from": [
             0.45,
@@ -508,8 +509,8 @@
   },
   "cast": {
     "FOREMAN": {
-      "description": "the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin",
-      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a fluoro-orange hi-vis vest with reflective silver strips, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a fluoro-orange hi-vis vest with reflective silver strips, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
       "ref": "assets/cutscenes/cast/foreman.png"
     },
     "QUILL": {
