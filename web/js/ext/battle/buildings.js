@@ -594,9 +594,23 @@ export function buildingIcon(type, size, faction, px = 64, quantize = null) {
     const grd = g.createLinearGradient(0, 0, 0, cv.height);
     grd.addColorStop(0, "#12304a"); grd.addColorStop(1, "#061222");
     g.fillStyle = grd; g.fillRect(0, 0, cv.width, cv.height);
-    const s = Math.min(cv.width / (w + 0.9), cv.height / (h + 1.6));
-    g.setTransform(s, 0, 0, s, cv.width / 2 - (w / 2) * s, cv.height / 2 - (h / 2 - 0.5) * s);
-    drawBuildingV(g, 1 / s, 1.2, type, 0, 0, w, h, factionOf(faction), {});
+    // Draw it large on a scratch canvas, find what it actually covers (towers, chimneys, flags), and fit that to the
+    // card, so a 1x1 turret fills its icon as well as a 3x2 office does.
+    const S = 64, pad = 3, scratch = document.createElement("canvas");
+    scratch.width = Math.ceil((w + 2 * pad) * S); scratch.height = Math.ceil((h + 2 * pad) * S);
+    const sg = scratch.getContext("2d", { willReadFrequently: true });
+    sg.setTransform(S, 0, 0, S, pad * S, pad * S);
+    drawBuildingV(sg, 1 / S, 1.2, type, 0, 0, w, h, factionOf(faction), {});
+    const d = sg.getImageData(0, 0, scratch.width, scratch.height).data;
+    let x0 = scratch.width, y0 = scratch.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < scratch.height; y++) for (let x = 0; x < scratch.width; x++) {
+      if (d[(y * scratch.width + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return cv;
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1, m = 0.1;
+    const k = Math.min((cv.width * (1 - 2 * m)) / bw, (cv.height * (1 - 2 * m)) / bh);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(scratch, x0, y0, bw, bh, (cv.width - bw * k) / 2, (cv.height - bh * k) / 2, bw * k, bh * k);
     return cv;
   }
   const cv = document.createElement("canvas");
