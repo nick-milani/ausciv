@@ -850,3 +850,5 @@ body.intro-shake { animation: intro-shake .09s linear infinite; }
 #btn-music .lbl, #btn-sfx .lbl { display: inline !important; }
 #btn-music.muted, #btn-sfx.muted { opacity: .55; }
 #btn-music.muted .lbl, #btn-sfx.muted .lbl { text-decoration: line-through; }
+.cm-credit { margin: 14px 0 0; font-size: 11px; color: var(--ink-dim); }
+.cm-credit a { color: inherit; }

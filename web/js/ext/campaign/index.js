@@ -200,19 +200,14 @@ export function install(app) {
   menuEl.setAttribute("role", "dialog");
   menuEl.setAttribute("aria-label", "Main menu");
   let wasPaused = false;
+  /** The main menu, kept ruthlessly short (Nick: "it's a simple game"). */
   function menuItems() {
-    const s = save.get();
     const inBattle = app.mode === "battle";
     const id = app.modeParams?.scenario;
     const items = [["resume", "Resume"]];
-    if (inBattle && app.battle?.demo) items.push(["takeover", "Take command"]);
-    if (inBattle && CAMPAIGN.has(id) && !app.battle?.demo) items.push(["restart", "Restart this battle"]);
-    if (s.prologueDone) items.push(["campaign", "Campaign map"]);
-    items.push(["intro", "Watch the intro again"], ["prologue", "Play the prologue"]);
-    if (s.prologueDone) items.push(["scene:twist", "Cutscene: the vault"], ["scene:briefing", "Cutscene: Mission 1 briefing"]);
-    if (s.endingSeen) items.push(["scene:ending", "Cutscene: the Core"], ["endcard", "The end card"]);
-    items.push(["explore", "Explore the map"], ["essay", "Read the essay"], ["credits", "Credits"]);
-    if (s.prologueDone) items.push(["erase", "Erase saved progress"]);
+    if (inBattle && CAMPAIGN.has(id) && !app.battle?.demo) items.push(["restart", "Restart"]);
+    if (save.get().prologueDone && app.mode !== "campaign") items.push(["campaign", "Campaign map"]);
+    items.push(["essay", "Read the essay"]);
     return items;
   }
   function openMenu() {
@@ -220,7 +215,7 @@ export function install(app) {
       <nav>${menuItems().map(([a, label]) => a === "essay"
         ? `<a class="btn" href="${ESSAY_URL}" target="_blank" rel="noopener">${label}</a>`
         : `<button class="btn" data-a="${a}">${label}</button>`).join("")}</nav>
-      <p class="muted">Esc closes this menu.</p></div>`;
+      <p class="cm-credit">Map engine forked from <a href="${USACIV_URL}" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy (MIT)</p></div>`;
     menuEl.hidden = false;
     wasPaused = !!app.battle?.paused;
     app.battle?.pause?.(true);
