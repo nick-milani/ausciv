@@ -50,11 +50,15 @@ export function install(app) {
   const music = createMusic();
   const pill = overlay("sound-pill", "🔇 Click anywhere for sound");
   pill.hidden = true;
-  const muteBtn = app.ui.addTopButton({ id: "btn-music", icon: "♪", label: "Music", title: "Music on or off", onClick: () => music.setMuted(!music.muted) });
-  const sfxBtn = app.ui.addTopButton({ id: "btn-sfx", icon: "🔊", label: "Sound", title: "Sound effects and voices on or off", onClick: () => { music.ensure(); music.setSfxMuted(!music.sfxMuted); } });
+  // Two switches, always labelled: the score, and the sound effects with the voices.
+  const muteBtn = app.ui.addTopButton({ id: "btn-music", icon: "♫", label: "Music", title: "Music on or off", onClick: () => { music.ensure(); music.setMuted(!music.muted); } });
+  const sfxBtn = app.ui.addTopButton({ id: "btn-sfx", icon: "💥", label: "SFX", title: "Sound effects and voices on or off", onClick: () => { music.ensure(); music.setSfxMuted(!music.sfxMuted); } });
+  const setLabel = (btn, text) => { const l = btn?.querySelector(".lbl"); if (l) l.textContent = text; };
   music.onchange = () => {
     sfxBtn?.classList.toggle("muted", music.sfxMuted);
     sfxBtn?.setAttribute("aria-pressed", String(!music.sfxMuted));
+    setLabel(sfxBtn, music.sfxMuted ? "SFX off" : "SFX on");
+    setLabel(muteBtn, music.muted ? "Music off" : "Music on");
     pill.hidden = !(music.playing && !music.muted && music.needsGesture);
     muteBtn?.setAttribute("aria-pressed", String(!music.muted));
     muteBtn?.classList.toggle("muted", music.muted);
@@ -71,13 +75,19 @@ export function install(app) {
   window.addEventListener("pointerdown", firstGesture, true);
   window.addEventListener("keydown", firstGesture, true);
   // The intro tracks for menus, the cold open and the prologue; the marches for the missions; the Core's for the end.
+  // The score follows the levels, nothing else: each level (a battle) starts its own song from the top and loops it
+  // for the whole level (scenario "music": {src, start}). Cutscene songs play on through the cards, the map and the
+  // briefing that follow, until the next level starts; menus never change the music.
   const scoreFor = (name, params) => {
-    const sc = params?.scenario;
-    music.setTrack(name !== "battle" || sc === "prologue" ? "intro" : sc === "ending" ? "core" : "battle");
-    if (music.playing) music.setLevel(name === "battle" ? 0.45 : 0.6, 1.5);
+    if (name !== "battle" || document.body.classList.contains("intro-fake")) return; // the cold open runs its own (intro.js)
+    const id = params?.scenario;
+    scenarioFile(id).then((sc) => {
+      if (app.mode !== "battle" || app.modeParams?.scenario !== id) return;
+      if (sc?.music) music.playLevel(sc.music);
+    });
   };
   app.on("mode", ({ name, params }) => scoreFor(name, params));
-  scoreFor(app.mode, app.modeParams); // a link that opened a battle before this extension loaded
+  queueMicrotask(() => scoreFor(app.mode, app.modeParams)); // a link that opened a battle before this extension loaded
   const files = new Map();
   const scenarioFile = (id) => {
     if (!files.has(id)) files.set(id, fetch(`data/scenarios/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
@@ -153,13 +163,12 @@ export function install(app) {
     if (!scene) return;
     playing = id;
     app.hash.soon();
-    const prevTrack = music.track;
     if (id === "twist") music.restart("twist", { fadeIn: 0.8 }); // the vault: its own thriller cue, from the top
     app.battle?.pause?.(true);
     try { await playCutscene(scene); } finally {
       playing = null;
       app.hash.soon();
-      if (id === "twist" && music.track === "twist") music.setTrack(prevTrack === "twist" ? "intro" : prevTrack);
+      // (The cue plays on through the title, the map and the briefing: the next level brings its own song.)
     }
   }
   function titleCard() {
@@ -195,19 +204,14 @@ export function install(app) {
   menuEl.setAttribute("role", "dialog");
   menuEl.setAttribute("aria-label", "Main menu");
   let wasPaused = false;
+  /** The main menu, kept ruthlessly short (Nick: "it's a simple game"). */
   function menuItems() {
-    const s = save.get();
     const inBattle = app.mode === "battle";
     const id = app.modeParams?.scenario;
     const items = [["resume", "Resume"]];
-    if (inBattle && app.battle?.demo) items.push(["takeover", "Take command"]);
-    if (inBattle && CAMPAIGN.has(id) && !app.battle?.demo) items.push(["restart", "Restart this battle"]);
-    if (s.prologueDone) items.push(["campaign", "Campaign map"]);
-    items.push(["intro", "Watch the intro again"], ["prologue", "Play the prologue"]);
-    if (s.prologueDone) items.push(["scene:twist", "Cutscene: the vault"], ["scene:briefing", "Cutscene: Mission 1 briefing"]);
-    if (s.endingSeen) items.push(["scene:ending", "Cutscene: the Core"], ["endcard", "The end card"]);
-    items.push(["explore", "Explore the map"], ["essay", "Read the essay"], ["credits", "Credits"]);
-    if (s.prologueDone) items.push(["erase", "Erase saved progress"]);
+    if (inBattle && CAMPAIGN.has(id) && !app.battle?.demo) items.push(["restart", "Restart"]);
+    if (save.get().prologueDone && app.mode !== "campaign") items.push(["campaign", "Campaign map"]);
+    items.push(["essay", "Read the essay"]);
     return items;
   }
   function openMenu() {
@@ -215,7 +219,7 @@ export function install(app) {
       <nav>${menuItems().map(([a, label]) => a === "essay"
         ? `<a class="btn" href="${ESSAY_URL}" target="_blank" rel="noopener">${label}</a>`
         : `<button class="btn" data-a="${a}">${label}</button>`).join("")}</nav>
-      <p class="muted">Esc closes this menu.</p></div>`;
+      <p class="cm-credit">Map engine forked from <a href="${USACIV_URL}" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy (MIT)</p></div>`;
     menuEl.hidden = false;
     wasPaused = !!app.battle?.paused;
     app.battle?.pause?.(true);
@@ -351,8 +355,8 @@ export function install(app) {
       app.home();
       const s = save.get();
       campaignPanel = overlay("camp-panel panel", `<h2>The story so far</h2>
-        <p class="cp-story">Nine years ago a Mega AI crashed world trade and the ships stopped. Australia only dug and
-        shipped dirt, so it fell apart. Now the Deep Seam is building the next Mega AI. Stop them, and build things here.</p>
+        <p class="cp-story">Nine years ago a Carbonite Mythic crashed world trade and the ships stopped. Australia only dug and
+        shipped dirt, so it fell apart. Now the Deep Seam is building the next Carbonite Mythic. Stop them, and build things here.</p>
         <h2>Campaign</h2>
         <ol>
           <li class="done">Prologue: Final Strike <span>✔</span></li>
@@ -360,7 +364,7 @@ export function install(app) {
           <li class="locked">2. WA coast: Manufacture <span>🔒</span></li>
           <li class="locked">3. Portland: Compute <span>🔒</span></li>
           <li class="locked">4. Snowy to the coast: Models, Robots <span>🔒</span></li>
-          <li class="locked">5. The continent: Mega AI <span>🔒</span></li>
+          <li class="locked">5. The continent: Carbonite Mythic <span>🔒</span></li>
         </ol>
         ${s.mission1Done ? '<button class="btn" data-a="ending">The Core (ending)</button>' : ""}
         <p class="muted">Missions 2 to 5 come after v1.</p>`);
@@ -411,7 +415,7 @@ export function install(app) {
     const st = save.get().stats || {};
     const m1 = st.mission1;
     showCard("camp-end", `<h2>Game over. For everyone.</h2>
-      <p class="ce-thesis">The question was never which side builds the Mega AI. It's whether Australia owns the stack, this time.</p>
+      <p class="ce-thesis">The question was never which side builds the Carbonite Mythic. It's whether Australia owns the stack, this time.</p>
       ${m1 ? `<dl><dt>Mission 1 time</dt><dd>${fmtTime(m1.secs)}</dd><dt>Enemies destroyed</dt><dd>${m1.kills}</dd>
         <dt>Losses</dt><dd>${m1.losses}</dd><dt>Credits earned (refined, not shipped)</dt><dd>${m1.earned.toLocaleString("en-AU")}</dd></dl>` : ""}
       <p><a class="btn primary ce-essay" href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>

@@ -29,6 +29,7 @@ const MUTE_KEY = "ausciv.music-muted";
 // The real score (Gemini Lyria tracks Nick picked): one song per part of the game, looped (Nick: "each level should
 // only have one song"). The synth riff below is only the fallback if a file will not load.
 const TRACKS = {
+  calm: [{ src: "assets/music/calm-map.mp3", start: 0 }], // the cold open's bait: a peaceful board-game map theme
   intro: [{ src: "assets/music/black-ridge.mp3", start: 16 }], // the cold open, the menus, the prologue
   battle: [{ src: "assets/music/iron-march.mp3", start: 16 }], // Mission 1
   core: [{ src: "assets/music/neon-foundry.mp3", start: 0 }], // the ending
@@ -42,7 +43,7 @@ export function createMusic() {
   // On unless the player muted it with the ♪ button.
   let muted = false;
   try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
-  let track = "intro", trackNode = null, trackGain = null, synth = false;
+  let track = "calm", trackNode = null, trackGain = null, synth = false;
   const trackBufs = new Map(); // src → Promise<AudioBuffer|null>
   const turn = { intro: 0, battle: 0, core: 0, twist: 0 }; // which of each part's tracks plays next
   // Sound effects and voices have their own switch, on unless the player turned them off.
@@ -479,6 +480,26 @@ export function createMusic() {
       }
       applyGain(fadeIn);
       api.onchange?.();
+    },
+    /** A level's own song ({src, start}: from the scenario's "music"), from its top, looping for the whole level. */
+    playLevel(m) {
+      if (!m?.src) return;
+      const name = `level:${m.src}`;
+      TRACKS[name] = [{ src: m.src, start: m.start || 0 }];
+      api.restart(name, { fadeIn: 1.5 });
+    },
+    /** Kill the score like a tape machine losing power: the pitch sinks to nothing over `secs`. */
+    tapeStop(secs = 0.8) {
+      if (!ctx || !trackNode) return;
+      const now = ctx.currentTime, src = trackNode, g = trackGain;
+      src.playbackRate.cancelScheduledValues(now);
+      src.playbackRate.setValueAtTime(src.playbackRate.value, now);
+      src.playbackRate.exponentialRampToValueAtTime(0.06, now + secs);
+      g.gain.cancelScheduledValues(now);
+      g.gain.setValueAtTime(g.gain.value, now);
+      g.gain.linearRampToValueAtTime(0, now + secs);
+      trackNode = null;
+      setTimeout(() => { try { src.stop(); } catch { /* done */ } }, secs * 1000 + 50);
     },
     /** Switch the score: "intro" (menus, the cold open, the prologue), "battle" (the missions), "core" (the ending). */
     setTrack(name) {

@@ -205,7 +205,7 @@ const STILLS = {
     g.fillStyle = "#ff2a3a";
     g.textAlign = "center";
     g.font = `bold ${Math.round(h * 0.09)}px sans-serif`;
-    g.fillText(shot?.caption || "MEGA AI CORE", w / 2, h * 0.32);
+    g.fillText(shot?.caption || "CARBONITE MYTHIC CORE", w / 2, h * 0.32);
     g.font = `bold ${Math.round(h * 0.34)}px monospace`;
     g.fillText(shot?.digits || "29:59", w / 2, h * 0.7);
     glow(g, w / 2, h * 0.58, h * 0.6, "rgba(255,40,60,A)", 0.25);

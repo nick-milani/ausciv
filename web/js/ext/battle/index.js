@@ -9,7 +9,7 @@
 //   left click a unit or building = select (Shift adds or removes) · left drag = box select (units)
 //   right click = the smart command: move here; with haul crawlers over ore, harvest it; with a building selected,
 //     set its rally point; on an enemy, go to it (combat arrives in M4)
-//   right or middle drag, arrow keys / WASD, or the radar = scroll · wheel = zoom
+//   right or middle drag, WASD / arrow keys, two-finger trackpad, or the radar = scroll (no edge scrolling) · wheel = zoom
 //   Ctrl+1–9 = set a control group, 1–9 = select it (twice: centre) · E Army · T Attack · R Defend base · G Stop
 //   Sidebar: click an icon to build, click READY to place (left click on the map; right click or Esc cancels the
 //     placement), right-click an icon to cancel and refund. Deploy: the mobile camp's button (or double-click it).

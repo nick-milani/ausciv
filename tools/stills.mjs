@@ -10,11 +10,13 @@
 //   node tools/stills.mjs --cast-only         # just the character portraits (check them before the shots)
 //   node tools/stills.mjs --dry               # list what it would make, no calls
 //   node tools/stills.mjs --heads             # the talking-head frames for the in-game cards (--only QUILL)
+//   node tools/stills.mjs --edit assets/cutscenes/twist-5.jpg "the sign reads X"   # one change to an existing still
 //
 // The key: GEMINI_API_KEY in the environment or in ausciv/.env (gitignored). It is never printed. The model: the
 // newest Gemini image model the key can use (GEMINI_IMAGE_MODEL to pin one).
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -70,7 +72,7 @@ async function generate(model, key, prompt, refs = [], { aspect = "16:9", edit =
   const parts = [];
   if (edit) {
     // An edit of an existing frame: same picture, one change (talking-head frames).
-    parts.push({ inline_data: { mime_type: "image/png", data: readFileSync(join(WEB, edit)).toString("base64") } });
+    parts.push({ inline_data: { mime_type: /\.jpe?g$/i.test(edit) ? "image/jpeg" : "image/png", data: readFileSync(join(WEB, edit)).toString("base64") } });
     parts.push({ text: `Edit this exact image. Change only this: ${prompt}. Keep everything else identical: the framing, pose, head position, lighting, background, costume and colours, so the two images can be flipped between like frames of a video.` });
     return image(await call(`models/${model}:generateContent`, {
       contents: [{ role: "user", parts }],
@@ -106,6 +108,23 @@ async function main() {
   console.log(`model: ${model}`);
   mkdirSync(join(WEB, OUT, "cast"), { recursive: true });
   const docs = FILES.map((f) => ({ f, d: JSON.parse(readFileSync(join(SCEN, f), "utf8")) }));
+
+  // --edit <path under web/> "<change>": the same still with one change (a renamed sign, say). The picture is written
+  // back in place; a .jpg is re-encoded by macOS sips.
+  if (flag("--edit")) {
+    const rel = args[args.indexOf("--edit") + 1], change = args[args.indexOf("--edit") + 2];
+    if (!rel || !change) { console.error('usage: --edit <path under web/> "<change>"'); process.exit(2); }
+    const png = await generate(model, key, change, [], { edit: rel });
+    const dest = join(WEB, rel);
+    if (/\.jpe?g$/i.test(rel)) {
+      const tmp = dest.replace(/\.jpe?g$/i, ".edit.png");
+      writeFileSync(tmp, png);
+      execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "88", tmp, "--out", dest], { stdio: "ignore" });
+      unlinkSync(tmp);
+    } else writeFileSync(dest, png);
+    console.log(`edited ${rel}`);
+    return;
+  }
 
   // 0. --heads: the talking-head frames for the in-game cards (web/assets/heads/<name>-<frame>.png).
   if (flag("--heads")) {
