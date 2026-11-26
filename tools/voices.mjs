@@ -24,6 +24,15 @@ function apiKey() {
   try { return readFileSync(join(ROOT, ".env"), "utf8").match(/^\s*GEMINI_API_KEY\s*=\s*["']?([^"'\s]+)/m)?.[1] || null; } catch { return null; }
 }
 
+/** Cut the silence before and after the words (below -40 dBFS), keeping 30 ms either side. */
+function trim(pcm, rate) {
+  const n = pcm.length / 2, th = 328, pad = Math.round(rate * 0.03);
+  let a = 0, b = n - 1;
+  while (a < n && Math.abs(pcm.readInt16LE(a * 2)) < th) a++;
+  while (b > a && Math.abs(pcm.readInt16LE(b * 2)) < th) b--;
+  return pcm.subarray(Math.max(0, a - pad) * 2, Math.min(n, b + pad + 1) * 2);
+}
+
 /** 16-bit little-endian mono PCM → a WAV file. */
 function wav(pcm, rate) {
   const h = Buffer.alloc(44);
@@ -33,8 +42,8 @@ function wav(pcm, rate) {
   return Buffer.concat([h, pcm]);
 }
 
-async function speak(key, model, voice, direction, line) {
-  for (let attempt = 0; attempt < 5; attempt++) {
+async function speak(key, model, voice, direction, line, maxSecs = 4.5) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     const r = await fetch(`${API}/models/${model}:generateContent`, {
       method: "POST",
       headers: { "x-goog-api-key": key, "content-type": "application/json" },
@@ -50,12 +59,13 @@ async function speak(key, model, voice, direction, line) {
     const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
     if (!part) throw new Error(`no audio (${j.candidates?.[0]?.finishReason || "unknown"})`);
     const rate = +(/rate=(\d+)/.exec(part.inlineData.mimeType || "")?.[1] || 24000);
-    const pcm = Buffer.from(part.inlineData.data, "base64");
-    // An acknowledgement is a second or three; a long clip means the model read the direction aloud: ask again.
-    if (pcm.length / 2 / rate > 4.5 && attempt < 4) continue;
+    const pcm = trim(Buffer.from(part.inlineData.data, "base64"), rate);
+    // An acknowledgement is a second or three (a cry under one); longer means the model read the direction aloud or
+    // talked: ask again.
+    if (pcm.length / 2 / rate > maxSecs) continue;
     return wav(pcm, rate);
   }
-  throw new Error("gave up after retries");
+  throw new Error(`no take under ${maxSecs} s after retries`);
 }
 
 async function main() {
@@ -81,8 +91,9 @@ async function main() {
         if (flag("--dry")) continue;
         try {
           const tmp = path.replace(/\.m4a$/, ".wav");
-          const dir = ev === "death" ? `${u.direction}, cut down in battle: a short, comic, over-the-top cartoon death cry` : u.direction;
-          writeFileSync(tmp, await speak(key, V.model, voice, dir, line));
+          // A death cry: no acting notes from the unit (a bored guard would read it out), just a hit, and under 1.1 s.
+          const dir = ev === "death" ? "a soldier hit by an explosion, a sudden short pained wordless cry, no words" : u.direction;
+          writeFileSync(tmp, await speak(key, V.model, voice, dir, line, ev === "death" ? 1.1 : 4.5));
           execFileSync("afconvert", ["-f", "m4af", "-d", "aac", "-b", "64000", tmp, path]);
           rmSync(tmp);
           manifest.units[unit][ev].push(`assets/voices/${name}`);

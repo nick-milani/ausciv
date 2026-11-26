@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Unit acknowledgements, voiced with Gemini text-to-speech by tools/voices.mjs into web/assets/voices/. Each unit type has voices (Gemini prebuilt voice names, rotated line by line so a squad sounds like several people), an acting direction, and lines for select (clicked), move (ordered to move) and attack (ordered to attack), and for infantry death (a comic cry when cut down). All lines are original; accents are Australian or corporate, never tied to a faction's ethnicity. Announcers: one voice per faction for its base's announcements (ready = construction complete, a building waiting to be placed).",
+  "note": "Unit acknowledgements, voiced with Gemini text-to-speech by tools/voices.mjs into web/assets/voices/. Each unit type has voices (Gemini prebuilt voice names, rotated line by line so a squad sounds like several people), an acting direction, and lines for select (clicked), move (ordered to move) and attack (ordered to attack), and for infantry death (a short wordless cry when cut down, under a second). All lines are original; accents are Australian or corporate, never tied to a faction's ethnicity. Announcers: one voice per faction for its base's announcements (ready = construction complete, a building waiting to be placed).",
   "model": "gemini-3.8-flash-tts",
   "units": {
     "security_crew": {
@@ -30,9 +30,9 @@
         "Fair cop, here we come!"
       ],
       "death": [
-        "Ah, strewth!",
-        "Tell me mum!",
-        "Not on a Friday!"
+        "Argh!",
+        "Aagh!",
+        "Gah!"
       ]
     },
     "heavy_infantry": {
@@ -58,9 +58,9 @@
         "Encore? Encore!"
       ],
       "death": [
-        "My final scene!",
-        "Remember me fabulous!",
-        "Not the costume!"
+        "Aaargh!",
+        "Ungh!",
+        "Raagh!"
       ]
     },
     "war_rig": {
@@ -160,9 +160,9 @@
         "Removing the obstruction."
       ],
       "death": [
-        "This will be reported!",
-        "I need a form!",
-        "Not covered by the policy!"
+        "Ugh!",
+        "Urgh!",
+        "Agh!"
       ]
     },
     "lobbyist": {
@@ -184,9 +184,9 @@
         "Let's make this a win-win. For me."
       ],
       "death": [
-        "My portfolio!",
-        "I'll circle back!",
-        "This is not a win-win!"
+        "Ow!",
+        "Aah!",
+        "Oof!"
       ]
     },
     "armoured_truck": {
