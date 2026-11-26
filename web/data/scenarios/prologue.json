@@ -460,9 +460,9 @@
         {
           "still": "countdown",
           "image": "assets/cutscenes/twist-5.jpg",
-          "dur": 6.5,
+          "dur": 11,
           "speaker": "THE FOREMAN",
-          "line": "It wakes in twenty-five minutes. Do I expect you to stop me? No, Collective. I expect you to pay rent.",
+          "line": "Core Zero's new node switches on at our coast terminal in twenty-five minutes. After that, every mine, every panel and every truck in Australia answers to Core Zero, and to me. Do I expect you to stop me? No, Collective. I expect you to pay rent.",
           "prompt": "A ridiculous industrial control console built into the front of a black dump truck in the Deep Seam's mine, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"CARBONITE MYTHIC CORE\", spinning orange beacons, a rubber chicken taped to a lever; two Deep Seam operators {deepseam} sit in the cab behind the console and one leans in at the side pulling a lever (this shot may show that text).",
           "digits": "25:00",
           "caption": "DEEP SEAM CORE"
@@ -491,19 +491,19 @@
   },
   "choice": {
     "prompt": "Choose your side",
-    "detail": "Australia, 2045. Serve Core Zero, or build a Carbonite Mythic of our own to beat it.",
+    "detail": "Australia, 2045. Plug into Core Zero, or build a whole AI ecosystem of our own: the mines, the chips, the power and the model.",
     "left": {
       "side": "good",
       "faction": "collective",
       "label": "The Collective",
-      "text": "Beat Core Zero: dig, refine and make Australia's own Carbonite Mythic, right after a short consensus circle.",
+      "text": "Build it all here: mine the ore, make the chips, power the data centres and train our own AI, the Carbonite Mythic. Owned by Australia, top to bottom.",
       "emblem": "assets/ui/emblem-collective.jpg"
     },
     "right": {
       "side": "bad",
       "faction": "deepseam",
       "label": "The Deep Seam",
-      "text": "Serve Core Zero: ship the dirt raw, pay the landlord, and run Australia on a lease.",
+      "text": "Plug into Core Zero: ship the dirt raw, keep its node fed, and run Australia on its lease.",
       "emblem": "assets/ui/emblem-deepseam.jpg"
     }
   },
