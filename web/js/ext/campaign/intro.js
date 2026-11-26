@@ -31,12 +31,11 @@ export function playIntro(app, { music, startBattle }) {
   if (brand) brand.innerHTML = '<span class="brand-emblem" aria-hidden="true">★</span><span class="brand-text">Australia</span>';
   app.ui.setMapToggle("hologram", false);
   app.ui.setMapToggle("retro", false);
-  // Every time: from black, on the whole continent at the furthest zoom (no flight out from wherever we were), with
-  // the calm theme playing until the strike, then the thriller from its top.
+  // Every time: from black, on the whole continent at the furthest zoom (no flight out from wherever we were), in
+  // silence until the player clicks the target; then the thriller from its top.
   const black = document.createElement("div");
   black.className = "intro-black";
   body.append(black);
-  // The bait has its own music: a calm, pleasant board-game map theme (the strike kills it with a tape-stop).
   music?.setLevel?.(undefined, 0); // full level again (a New game comes here with the battle's lower level still set)
   music?.stop?.({ fadeOut: 0.3 }); // free roam is silent: the score starts with the click on the target
   app.home();

@@ -128,7 +128,7 @@ export function install(app) {
   // The intro tracks for menus, the cold open and the prologue; the marches for the missions; the Core's for the end.
   // The score: each level (a battle) starts its own song from the top and loops it for the whole level (scenario
   // "music": {src, start}); the campaign map and the menus play the Bourne-style thriller takes; a cutscene's own song
-  // plays on through the cards after it until the map or the next level takes over. The lullaby is the cold open's.
+  // plays on through the cards after it until the map or the next level takes over. The cold open is silent until the target is clicked.
   const scoreFor = (name, params) => {
     if (document.body.classList.contains("intro-fake")) return; // the cold open runs its own (intro.js)
     if (name !== "battle") { music.setTrack("map"); return; } // the map and menus: the thriller takes

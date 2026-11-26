@@ -31,7 +31,6 @@ const MUTE_KEY = "ausciv.music-muted";
 import { createFx } from "./fx.js";
 
 const TRACKS = {
-  calm: [{ src: "assets/music/calm-map.mp3", start: 0 }], // the cold open's bait only: the lullaby joke
   // The campaign map and the menus: the Bourne-style thriller takes, in turn (the vault cutscene keeps violas take 2).
   map: [{ src: "assets/music/vault-chase-take1.mp3", start: 0 }, { src: "assets/music/vault-chase-take2.mp3", start: 0 },
     { src: "assets/music/vault-chase-violas-take1.mp3", start: 0 }],
