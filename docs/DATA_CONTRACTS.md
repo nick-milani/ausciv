@@ -163,6 +163,8 @@ units[].tag: "commander"    kept on the entity (the cold open's marker)
             "winText"?, "loseText"?, "noLose"?}          see web/js/game/mission.js for the conditions
 "tutorial": [{"text", "done" (a condition, or {selected: type} | {selectedArmy: n} | {ordered: true} | {after: s})}]
 "briefing": {"from", "subject", "portrait": "quill"|"foreman"|"core", "memo": [paragraph...]}
+"music": {"src": "assets/music/<file>.mp3", "start": seconds}   the level's own song, from its top, looping for the
+             whole level; cutscene songs play on until the next level starts (ext/campaign/index.js scoreFor)
 "cutscenes": {<id>: {"title", "shots": [{"still" (placeholder key, web/js/ext/campaign/stills.js), "image" (a file
              under web/, or null), "dur" (s), "from"/"to": [cx, cy, zoom], "speaker", "line", "prompt" (for the
              real still), "digits"?/"caption"? (the countdown still)}]}}

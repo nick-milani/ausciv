@@ -75,14 +75,19 @@ export function install(app) {
   window.addEventListener("pointerdown", firstGesture, true);
   window.addEventListener("keydown", firstGesture, true);
   // The intro tracks for menus, the cold open and the prologue; the marches for the missions; the Core's for the end.
+  // The score follows the levels, nothing else: each level (a battle) starts its own song from the top and loops it
+  // for the whole level (scenario "music": {src, start}). Cutscene songs play on through the cards, the map and the
+  // briefing that follow, until the next level starts; menus never change the music.
   const scoreFor = (name, params) => {
-    if (document.body.classList.contains("intro-fake")) return; // the cold open runs its own score (intro.js)
-    const sc = params?.scenario;
-    music.setTrack(name !== "battle" || sc === "prologue" ? "intro" : sc === "ending" ? "core" : "battle");
-    if (music.playing) music.setLevel(name === "battle" ? 0.45 : 0.6, 1.5);
+    if (name !== "battle" || document.body.classList.contains("intro-fake")) return; // the cold open runs its own (intro.js)
+    const id = params?.scenario;
+    scenarioFile(id).then((sc) => {
+      if (app.mode !== "battle" || app.modeParams?.scenario !== id) return;
+      if (sc?.music) music.playLevel(sc.music);
+    });
   };
   app.on("mode", ({ name, params }) => scoreFor(name, params));
-  scoreFor(app.mode, app.modeParams); // a link that opened a battle before this extension loaded
+  queueMicrotask(() => scoreFor(app.mode, app.modeParams)); // a link that opened a battle before this extension loaded
   const files = new Map();
   const scenarioFile = (id) => {
     if (!files.has(id)) files.set(id, fetch(`data/scenarios/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
@@ -158,13 +163,12 @@ export function install(app) {
     if (!scene) return;
     playing = id;
     app.hash.soon();
-    const prevTrack = music.track;
     if (id === "twist") music.restart("twist", { fadeIn: 0.8 }); // the vault: its own thriller cue, from the top
     app.battle?.pause?.(true);
     try { await playCutscene(scene); } finally {
       playing = null;
       app.hash.soon();
-      if (id === "twist" && music.track === "twist") music.setTrack(prevTrack === "twist" ? "intro" : prevTrack);
+      // (The cue plays on through the title, the map and the briefing: the next level brings its own song.)
     }
   }
   function titleCard() {

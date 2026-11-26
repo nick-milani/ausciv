@@ -413,5 +413,9 @@
       "ref_prompt": "Character reference still: Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
       "ref": "assets/cutscenes/cast/quill.png"
     }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
   }
 }

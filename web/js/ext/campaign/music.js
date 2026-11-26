@@ -43,7 +43,7 @@ export function createMusic() {
   // On unless the player muted it with the ♪ button.
   let muted = false;
   try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
-  let track = "intro", trackNode = null, trackGain = null, synth = false;
+  let track = "calm", trackNode = null, trackGain = null, synth = false;
   const trackBufs = new Map(); // src → Promise<AudioBuffer|null>
   const turn = { intro: 0, battle: 0, core: 0, twist: 0 }; // which of each part's tracks plays next
   // Sound effects and voices have their own switch, on unless the player turned them off.
@@ -480,6 +480,13 @@ export function createMusic() {
       }
       applyGain(fadeIn);
       api.onchange?.();
+    },
+    /** A level's own song ({src, start}: from the scenario's "music"), from its top, looping for the whole level. */
+    playLevel(m) {
+      if (!m?.src) return;
+      const name = `level:${m.src}`;
+      TRACKS[name] = [{ src: m.src, start: m.start || 0 }];
+      api.restart(name, { fadeIn: 1.5 });
     },
     /** Kill the score like a tape machine losing power: the pitch sinks to nothing over `secs`. */
     tapeStop(secs = 0.8) {

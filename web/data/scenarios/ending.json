@@ -375,5 +375,9 @@
       ]
     }
   },
-  "cast": {}
+  "cast": {},
+  "music": {
+    "src": "assets/music/neon-foundry.mp3",
+    "start": 0
+  }
 }
