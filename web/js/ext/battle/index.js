@@ -597,6 +597,11 @@ export function install(app) {
               && x >= g.ox + b.cx && x < g.ox + b.cx + b.w && y >= g.oy + b.cy && y < g.oy + b.cy + b.h);
           if (foe && p.button === 0) { if (!e.shiftKey) select([], { quiet: true }); B.inspect = foe.id; showSel(); }
           else if (!e.shiftKey) { B.inspect = null; select([]); }
+          // A double click on open ground centres the view there (the camera glides; the zoom stays).
+          if (!foe && p.button === 0 && B.lastGround && now - B.lastGround.t < 350 && Math.hypot(x - B.lastGround.x, y - B.lastGround.y) < 12 / app.cam.scale) {
+            centreOn(x, y, 300);
+            B.lastGround = null;
+          } else if (!foe && p.button === 0) B.lastGround = { t: now, x, y };
         }
       }
       app.requestDraw();
