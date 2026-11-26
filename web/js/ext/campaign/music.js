@@ -29,7 +29,10 @@ const MUTE_KEY = "ausciv.music-muted";
 // The real score (Gemini Lyria tracks Nick picked): one song per part of the game, looped (Nick: "each level should
 // only have one song"). The synth riff below is only the fallback if a file will not load.
 const TRACKS = {
-  calm: [{ src: "assets/music/calm-map.mp3", start: 0 }], // the cold open's bait: a peaceful board-game map theme
+  calm: [{ src: "assets/music/calm-map.mp3", start: 0 }], // the cold open's bait only: the lullaby joke
+  // The campaign map and the menus: the Bourne-style thriller takes, in turn (the vault cutscene keeps violas take 2).
+  map: [{ src: "assets/music/vault-chase-take1.mp3", start: 0 }, { src: "assets/music/vault-chase-take2.mp3", start: 0 },
+    { src: "assets/music/vault-chase-violas-take1.mp3", start: 0 }],
   intro: [{ src: "assets/music/black-ridge.mp3", start: 16 }], // the cold open, the menus, the prologue
   battle: [{ src: "assets/music/iron-march.mp3", start: 16 }], // Mission 1
   core: [{ src: "assets/music/neon-foundry.mp3", start: 0 }], // the ending
@@ -43,7 +46,7 @@ export function createMusic() {
   // On unless the player muted it with the ♪ button.
   let muted = false;
   try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
-  let track = "calm", trackNode = null, trackGain = null, synth = false;
+  let track = "map", trackNode = null, trackGain = null, synth = false;
   const trackBufs = new Map(); // src → Promise<AudioBuffer|null>
   const turn = {}; // which of each part's tracks plays next (a part not yet played starts at its first)
   // Sound effects and voices have their own switch, on unless the player turned them off.

@@ -75,11 +75,12 @@ export function install(app) {
   window.addEventListener("pointerdown", firstGesture, true);
   window.addEventListener("keydown", firstGesture, true);
   // The intro tracks for menus, the cold open and the prologue; the marches for the missions; the Core's for the end.
-  // The score follows the levels, nothing else: each level (a battle) starts its own song from the top and loops it
-  // for the whole level (scenario "music": {src, start}). Cutscene songs play on through the cards, the map and the
-  // briefing that follow, until the next level starts; menus never change the music.
+  // The score: each level (a battle) starts its own song from the top and loops it for the whole level (scenario
+  // "music": {src, start}); the campaign map and the menus play the Bourne-style thriller takes; a cutscene's own song
+  // plays on through the cards after it until the map or the next level takes over. The lullaby is the cold open's.
   const scoreFor = (name, params) => {
-    if (name !== "battle" || document.body.classList.contains("intro-fake")) return; // the cold open runs its own (intro.js)
+    if (document.body.classList.contains("intro-fake")) return; // the cold open runs its own (intro.js)
+    if (name !== "battle") { music.setTrack("map"); return; } // the map and menus: the thriller takes
     const id = params?.scenario;
     scenarioFile(id).then((sc) => {
       if (app.mode !== "battle" || app.modeParams?.scenario !== id) return;
