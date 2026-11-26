@@ -149,7 +149,9 @@ export function install(app) {
       B.marker = { x, y, t0: performance.now() };
       return;
     }
-    const units = sel.filter((e) => e.kind !== "building");
+    // A mixed group's orders are for the fighters: haul crawlers in it keep mining (they take orders only on their own).
+    const all = sel.filter((e) => e.kind !== "building");
+    const units = all.some((e) => !e.job) ? all.filter((e) => !e.job) : all;
     const f = B.sim.fog[B.me];
     const enemy = pickUnit(B.sim.entities.filter((e) => e.owner !== B.me && f.visible[g.cellAt(e.x, e.y)]), x, y, 0.5);
     const cell = g.cellAt(x, y);
@@ -248,10 +250,12 @@ export function install(app) {
     if (B.demo || B.rogue) return; // the cold open plays itself; the Core's rampage speaks for itself
     for (const ev of events) {
       const mineEv = ev.owner === B.me;
-      if ((ev.type === "attacked" || ev.type === "unit" || ev.type === "ready") && mineEv && ev.x != null) B.alertAt = [ev.x, ev.y];
+      if ((ev.type === "attacked" || ev.type === "unit" || ev.type === "ready" || (ev.type === "death" && ev.item === "haul_crawler")) && mineEv && ev.x != null) B.alertAt = [ev.x, ev.y];
       if (ev.type === "attacked" && mineEv) say("Base under attack", now, "alarm", 12000);
       else if (ev.type === "ready" && mineEv) say("Construction complete", now, "", 500);
+      else if (ev.type === "unit" && mineEv && ev.free) say("Out of crawlers: a free haul crawler is on its way", now, "", 0);
       else if (ev.type === "unit" && mineEv) say("Unit ready", now, "", 1500);
+      else if (ev.type === "death" && mineEv && ev.item === "haul_crawler") say("Haul crawler destroyed", now, "alarm", 0);
       else if (ev.type === "death" && mineEv) say(ev.kind === "building" ? "Building lost" : "Unit lost", now, "warn", ev.kind === "building" ? 3000 : 6000);
       else if (ev.type === "captured" && ev.from === B.me) say("Building captured by a lobbyist", now, "alarm", 3000);
       else if (ev.type === "captured" && mineEv) say("Building captured", now, "", 3000);
@@ -469,7 +473,12 @@ export function install(app) {
       }
       if (p.button === 0 && B.box) {
         const [ax, ay] = app.cam.toWorld(B.box.x0, B.box.y0);
-        select(mergeSelection(B.selected, boxSelect(B.sim.entities, B.me, ax, ay, x, y), e.shiftKey));
+        // Haul crawlers stay on their rounds: a box that catches any fighters leaves the crawlers out (click one, or a
+        // box around crawlers alone, to command them).
+        let got = boxSelect(B.sim.entities, B.me, ax, ay, x, y);
+        const job = new Set(B.sim.entities.filter((u) => u.job && got.includes(u.id)).map((u) => u.id));
+        if (job.size && job.size < got.length) got = got.filter((id) => !job.has(id));
+        select(mergeSelection(B.selected, got, e.shiftKey));
         B.box = null;
       } else if (p.moved <= 4) {
         const own = pickUnit(mine().filter((u) => u.kind !== "building"), x, y, 0.35 + 6 / app.cam.scale)

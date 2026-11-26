@@ -70,7 +70,7 @@ const DEFAULT_TECH = {
   economy: {
     start_credits: 0, ore_value: 1, tiers: { raw: 1, refined: 3, manufactured: 10 }, truck_capacity: 200,
     harvest_per_second: 25, unload_per_second: 100, refine_per_second: 40, build_radius: 4, low_power_floor: 0.25,
-    sell_refund: 0.5, kickback_refund: 1,
+    sell_refund: 0.5, kickback_refund: 1, free_crawler_after: 0,
   },
   buildings: {}, units: {}, research: {},
 };
@@ -345,7 +345,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     const units = byId(cmd.ids).filter((e) => e.speed > 0);
     if (!units.length) return;
     for (const e of units) {
-      if (e.job) e.job.state = "idle"; // a direct order takes a haul crawler off its round
+      if (e.job) { e.job.state = "idle"; e.job.resume = true; } // a move takes a crawler off its round, until it arrives
       e.order = { type: cmd.attackmove ? "attackmove" : "move", x: cmd.x, y: cmd.y };
       e.target = 0;
     }
@@ -527,7 +527,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     if (MANUAL.has(cmd.type) && !cmd.keepAssault && cmd.ids) for (const e of byId(cmd.ids)) { e.assault = false; e.assaultTarget = 0; }
     switch (cmd.type) {
       case "move": return doMove(cmd);
-      case "stop": for (const e of byId(cmd.ids)) { e.path = null; e.moving = false; e.order = null; e.target = 0; e.guard = [e.x, e.y]; if (e.job) e.job.state = "idle"; } return;
+      case "stop": for (const e of byId(cmd.ids)) { e.path = null; e.moving = false; e.order = null; e.target = 0; e.guard = [e.x, e.y]; if (e.job) { e.job.state = "idle"; e.job.resume = false; } } return;
       case "harvest": return doHarvest(cmd);
       case "deploy": return doDeploy(cmd);
       case "build": return doBuild(cmd);
@@ -603,6 +603,26 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     }
   }
 
+  /** No dead ends: a player with an ore processor, no haul crawler (none on order either) and too little money to buy
+   * one gets a free crawler from that processor after `economy.free_crawler_after` seconds. */
+  function lifeline(P) {
+    const wait = eco.free_crawler_after || 0;
+    if (!(wait > 0)) return;
+    const proc = entities.find((e) => e.kind === "building" && e.owner === P.id && tech.buildings[e.type]?.refinery
+      && !tech.buildings[e.type].export_only && tech.buildings[e.type].free_unit);
+    const type = proc && tech.buildings[proc.type].free_unit;
+    const onOrder = type && (Object.values(P.queues).some((q) => q?.item === type) || Object.values(P.backlog).some((l) => l.includes(type)));
+    const stuck = type && !onOrder && P.credits < (tech.units[type]?.cost ?? 0)
+      && !entities.some((e) => e.owner === P.id && e.type === type);
+    if (!stuck) { P.dry = 0; return; }
+    P.dry = (P.dry || 0) + DT;
+    if (P.dry < wait) return;
+    P.dry = 0;
+    const [ex, ey] = exitPoint(proc);
+    const u = spawnUnit({ type, owner: P.id, x: ex, y: ey, dir: Math.PI / 2 });
+    events.push({ type: "unit", id: u.id, owner: P.id, item: type, free: true });
+  }
+
   function refine(P) {
     const procs = entities.filter((e) => e.kind === "building" && e.owner === P.id && tech.buildings[e.type]?.refinery
       && !tech.buildings[e.type].export_only).length;
@@ -613,6 +633,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       P.credits += amt * eco.ore_value * tier;
       P.earned += amt * eco.ore_value * tier;
     }
+    lifeline(P);
     for (const e of entities) {
       if (e.kind === "building" && e.owner === P.id && tech.buildings[e.type].compute) {
         P.compute += tech.buildings[e.type].compute * DT * P.power.factor;
@@ -657,6 +678,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     }
     switch (J.state) {
       case "idle":
+        // Back to work from where a move order left it (Stop parks it for good).
+        if (J.resume && !e.moving) { J.resume = false; J.near = [e.x, e.y]; J.state = J.load >= eco.truck_capacity ? "return" : "seek"; }
         return;
       case "seek": {
         if (J.load >= eco.truck_capacity) { J.state = "return"; return; }
