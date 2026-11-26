@@ -268,3 +268,33 @@ test("no dead end: out of crawlers and money, the processor sends a free crawler
   run(sim, techtree.economy.free_crawler_after + 5);
   assert.equal(crawlers().length, 0, "you can buy one, so you buy one");
 });
+
+test("repair: health comes back over time for credits, stalls without money, ends at full, toggles off", () => {
+  const sim = newSim();
+  deploy(sim);
+  const so = building(sim, "site_office"), P = sim.players[so.owner], def = techtree.buildings.site_office;
+  so.hp = so.maxHp * 0.5;
+  const c0 = P.credits;
+  sim.issue({ type: "repair", owner: so.owner, ids: [so.id] });
+  run(sim, 5);
+  assert.ok(so.repairing && so.hp > so.maxHp * 0.5 && so.hp < so.maxHp);
+  const healed = so.hp - so.maxHp * 0.5;
+  const rate = techtree.economy.repair_per_second, share = techtree.economy.repair_cost;
+  assert.ok(Math.abs(healed - so.maxHp * rate * 5) < so.maxHp * rate * 0.2, "about repair_per_second of max hp a second");
+  const value = def.cost || techtree.units[def.mobile].cost;
+  assert.ok(c0 - P.credits > 0 && Math.abs((c0 - P.credits) - value * share * (healed / so.maxHp)) < 1, "paid pro rata");
+  // Broke: it stalls (the order stays), then carries on once there is money.
+  const keep = P.credits; P.credits = 0;
+  const hp1 = so.hp; run(sim, 2);
+  assert.equal(so.hp, hp1); assert.ok(so.repairing);
+  P.credits = keep;
+  run(sim, 30);
+  assert.equal(so.hp, so.maxHp); assert.equal(so.repairing, false);
+  assert.ok(sim.events !== undefined);
+  // A toggle stops it; another enemy's order does nothing.
+  so.hp = so.maxHp * 0.6;
+  sim.issue({ type: "repair", owner: so.owner, ids: [so.id] }); run(sim, 1);
+  sim.issue({ type: "repair", owner: so.owner, ids: [so.id] }); run(sim, 1);
+  const hp2 = so.hp; run(sim, 2); assert.equal(so.hp, hp2);
+  sim.issue({ type: "repair", owner: so.owner + 1, ids: [so.id] }); run(sim, 2); assert.equal(so.hp, hp2);
+});

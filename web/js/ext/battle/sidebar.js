@@ -39,7 +39,7 @@ function unitIcon(type, faction, px = 64, quantize = null) {
   return cv;
 }
 
-export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRadar, onSurge }) {
+export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRadar, onSurge, onRepair }) {
   const el = document.createElement("aside");
   el.id = "battle-sidebar";
   el.className = "battle-sidebar";
@@ -51,6 +51,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
       <div class="sb-power" title="Power: supply / demand"><div class="sb-bar"><i></i></div><span class="sb-pw"></span></div>
       <div class="sb-compute" title="Compute (PF)">▣ <span class="sb-pf">0</span> PF</div>
       <div class="sb-vibe" hidden title="Vibe: fills as your army deals damage. At 100, Surge: every unit moves and fires 40% faster for 15 s."><span>VIBE</span><div class="sb-bar"><i></i></div><button class="sb-surge" disabled>Surge</button></div>
+      <button class="sb-repair" aria-pressed="false" title="Repair: click your damaged buildings to repair them (paid as it goes); click one again to stop. Right-click or Esc to finish."><span class="sb-wrench" aria-hidden="true"></span> Repair</button>
       <button class="sb-export" aria-pressed="false" title="Export raw ore: haul crawlers are paid 1x at once instead of feeding the processors (3x, or 10x with a Battery Fab, over time)">Export raw ore: OFF</button>
     </div>
     <div class="sb-tabs" role="tablist">${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}">${label}</button>`).join("")}</div>
@@ -69,6 +70,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
     sig = "";
   });
   el.querySelector(".sb-export").addEventListener("click", () => onExport());
+  el.querySelector(".sb-repair").addEventListener("click", () => onRepair?.());
   el.querySelector(".sb-surge").addEventListener("click", () => onSurge?.());
   const grid = el.querySelector(".sb-grid");
   // Left click: build one more (Shift: five more), or place a finished building. Right click: one fewer (Shift: none);
@@ -212,6 +214,8 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
 
   return {
     el,
+    /** The Repair button shows whether repair mode is on. */
+    setRepair(on) { const r = el.querySelector(".sb-repair"); r.classList.toggle("on", !!on); r.setAttribute("aria-pressed", String(!!on)); },
     show(B) { el.hidden = false; icons = new Map(); sig = ""; tab = "buildings"; update(B); },
     hide() { el.hidden = true; },
     update, info, drawRadar,

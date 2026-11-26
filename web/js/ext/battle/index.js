@@ -62,6 +62,7 @@ export function install(app) {
     <button class="btn" data-act="stop" title="Stop the selection (G)">Stop</button>
     <button class="btn" data-act="deploy" title="Unpack the mobile camp into a Site Office here" hidden>Deploy</button>
     <button class="btn" data-act="harvest" title="Send the selected haul crawlers back to harvesting" hidden>Harvest</button>
+    <button class="btn" data-act="repair" title="Repair the selected buildings (or stop repairing them)" hidden>Repair</button>
     <button class="btn" data-act="sell" title="Sell this building (50% back)" hidden>Sell</button>
     <span class="battle-sel" aria-live="polite"></span>
     <button class="btn battle-speed" data-act="speed" title="Game speed: 1x, 2x, 4x (F)"><span class="bs-icon">▶</span> <b>1×</b> <kbd>F</kbd></button>
@@ -76,6 +77,7 @@ export function install(app) {
     else if (act === "deploy") deploy();
     else if (act === "harvest") harvestSelected();
     else if (act === "sell") sellSelected();
+    else if (act === "repair") { const ids = selEntities().filter((e) => e.kind === "building" && e.owner === B.me).map((e) => e.id); if (ids.length) B.sim.issue({ type: "repair", owner: B.me, ids }); }
     else if (act === "exit") openMenu();
     else if (act === "speed") cycleSpeed();
   });
@@ -100,6 +102,14 @@ export function install(app) {
     if (!app.emit("menu", { from: "battle" })) app.setMode(null);
   }
 
+  /** Repair mode: the wrench cursor; clicks on your buildings toggle their repairs. */
+  function setRepairMode(on) {
+    if (!B) return;
+    B.repairMode = !!on;
+    if (on) B.placing = null;
+    document.body.classList.toggle("repair-mode", B.repairMode);
+    sidebar.setRepair(B.repairMode);
+  }
   /** Pause or resume; app "pause" {on} lets the score hold while the game is paused. */
   function setPaused(on) {
     if (!!B.paused === !!on) return;
@@ -127,6 +137,10 @@ export function install(app) {
     hud.querySelector('[data-act="deploy"]').hidden = !sel.some((e) => e.type === "mobile_camp");
     hud.querySelector('[data-act="harvest"]').hidden = !sel.some((e) => e.job);
     hud.querySelector('[data-act="sell"]').hidden = !(sel.length === 1 && sel[0].kind === "building");
+    const fixable = sel.filter((e) => e.kind === "building" && e.owner === B.me && (e.hp < e.maxHp || e.repairing));
+    const rb = hud.querySelector('[data-act="repair"]');
+    rb.hidden = !fixable.length;
+    rb.textContent = fixable.length && fixable.every((e) => e.repairing) ? "Stop repair" : "Repair";
     const b = sel.length === 1 && sel[0].kind === "building" ? sel[0] : null;
     sidebar.info(b ? `<b>${B.sim.tech.buildings[b.type].name}</b>${b.powered ? "" : ' <span class="warn">· no power</span>'}<br>
       <span class="muted">${B.sim.tech.buildings[b.type].note || ""}${B.sim.tech.buildings[b.type].produces ? " Right-click the map to set its rally point." : ""}</span>` : "");
@@ -289,6 +303,9 @@ export function install(app) {
       if ((ev.type === "attacked" || ev.type === "unit" || ev.type === "ready" || (ev.type === "death" && ev.item === "haul_crawler")) && mineEv && ev.x != null) B.alertAt = [ev.x, ev.y];
       if (ev.type === "attacked" && mineEv) say("Base under attack", now, "alarm", 12000);
       else if (ev.type === "ready" && mineEv) say("Construction complete", now, "", 500);
+      else if (ev.type === "repairing" && mineEv) say("Repairing", now, "", 800);
+      else if (ev.type === "repaired" && mineEv) say("Repair complete", now, "", 800);
+      else if (ev.type === "repair-stalled" && mineEv) say("Insufficient funds: repairs on hold", now, "warn", 6000);
       else if (ev.type === "unit" && mineEv && ev.free) say("Out of crawlers: a free haul crawler is on its way", now, "", 0);
       else if (ev.type === "unit" && mineEv) { B.trained++; say("Unit ready", now, "", 1500); }
       else if (ev.type === "death" && mineEv && ev.item === "haul_crawler") say("Haul crawler destroyed", now, "alarm", 0);
@@ -458,6 +475,7 @@ export function install(app) {
     onPlace: (item) => { if (B) { B.placing = item; app.ui.toast(`Place the ${B.sim.tech.buildings[item].name}: left click · right click cancels`); } },
     onExport: () => B && B.sim.issue({ type: "export", owner: B.me, on: !B.sim.players[B.me].exportRaw }),
     onSurge: () => B && B.sim.issue({ type: "surge", owner: B.me }),
+    onRepair: () => B && setRepairMode(!B.repairMode),
     onRadar: (fx, fy) => {
       if (!B) return;
       const [x, y] = sidebar.radarToWorld(B, fx, fy);
@@ -551,6 +569,15 @@ export function install(app) {
         if (job.size && job.size < got.length) got = got.filter((id) => !job.has(id));
         select(mergeSelection(B.selected, got, e.shiftKey));
         B.box = null;
+      } else if (p.moved <= 4 && B.repairMode) {
+        // Repair mode (the sidebar's wrench): left-click your buildings to start or stop repairs; right-click ends it.
+        if (p.button === 2) setRepairMode(false);
+        else {
+          const g = B.sim.grid;
+          const b = mine().find((b) => b.kind === "building" && x >= g.ox + b.cx && x < g.ox + b.cx + b.w && y >= g.oy + b.cy && y < g.oy + b.cy + b.h);
+          if (b && (b.hp < b.maxHp || b.repairing)) B.sim.issue({ type: "repair", owner: B.me, ids: [b.id] });
+          else if (b) say("Already at full health", performance.now(), "", 800);
+        }
       } else if (p.moved <= 4) {
         const own = pickUnit(mine().filter((u) => u.kind !== "building"), x, y, 0.35 + 6 / app.cam.scale)
           || mine().find((b) => b.kind === "building" && x >= B.sim.grid.ox + b.cx && x < B.sim.grid.ox + b.cx + b.w && y >= B.sim.grid.oy + b.cy && y < B.sim.grid.oy + b.cy + b.h);
@@ -710,6 +737,7 @@ export function install(app) {
           if (!drawBuildingV(ctx, px / bk, tsec, e.type, g.ox + e.cx, g.oy + e.cy, e.w, e.h, F, { ...an, aim: aim ?? -0.4 + Math.sin(tsec * 0.4 + e.id) * 0.8, powered: e.powered }))
             drawBuilding(ctx, e, g, B.factionOf[e.owner], cam.scale, { quantize: q });
           if (bk > 1) ctx.restore();
+          if (e.repairing && e.owner === B.me) drawWrench(ctx, e.x, g.oy + e.cy - 0.15, px, now, e.repairStalled);
           continue;
         }
         else {
@@ -789,6 +817,23 @@ export function install(app) {
   };
   /** Targeting: when you order an attack, red brackets snap onto the target from wide and lock on (then pulse while it
    * lives); whatever your selected units are shooting at keeps small red corners. Drawn over the units. */
+  /** A repairing building's badge: a wrench on a green disc, blinking like Red Alert's (amber while stalled). */
+  function drawWrench(ctx, x, y, px, now, stalled) {
+    if (Math.floor(now / 400) % 2) return;
+    const r = Math.max(px * 11, 0.22);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = stalled ? "rgba(255,190,60,.95)" : "rgba(40,200,90,.95)";
+    ctx.strokeStyle = "#000"; ctx.lineWidth = px * 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.rotate(-Math.PI / 4);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(-r * 0.12, -r * 0.15, r * 0.24, r * 0.85); // handle
+    ctx.beginPath(); ctx.arc(0, -r * 0.35, r * 0.34, 0, Math.PI * 2); ctx.fill(); // head
+    ctx.fillStyle = stalled ? "rgba(255,190,60,1)" : "rgba(40,200,90,1)";
+    ctx.fillRect(-r * 0.11, -r * 0.75, r * 0.22, r * 0.4); // the jaw's gap
+    ctx.restore();
+  }
   function drawTargets(ctx, now, px, a, f, g) {
     const byId = new Map(B.sim.entities.map((e) => [e.id, e]));
     const corners = (x, y, half, len, col, lw) => {
@@ -1054,7 +1099,7 @@ export function install(app) {
     app.cam.insets = null;
     app.setMapChrome({ labels: true, banners: true });
     app.setPixelRatioCap(Infinity);
-    document.body.classList.remove("in-battle");
+    document.body.classList.remove("in-battle", "repair-mode");
     hud.hidden = true;
     sidebar.hide();
     callout.hidden = true;
@@ -1073,6 +1118,7 @@ export function install(app) {
     exit,
     onEscape: () => {
       if (B?.paused) { openMenu(); return true; } // the menu is open over the battle: Esc closes it
+      if (B?.repairMode) { setRepairMode(false); return true; }
       if (B?.placing) { B.placing = null; app.requestDraw(); return true; }
       if (B?.selected.length) { select([]); return true; } // Esc clears the selection first
       openMenu(); // and otherwise opens the main menu over the battle

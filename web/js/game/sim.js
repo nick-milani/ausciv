@@ -28,6 +28,9 @@
 //   {type: "attackmove", ids, x, y}  move, fighting anything met on the way
 //   {type: "capture", ids, target}   lobbyists walk into an enemy building and take it over
 //   {type: "sell", id}               sell a building (50% back; the Compact's kickbacks: 100%)
+//   {type: "repair", ids, on?}       repair buildings (on: true/false, else toggle): health comes back over time,
+//                                    paid as it goes (economy.repair_per_second of max hp, economy.repair_cost of the
+//                                    build price for a full repair); it stalls while you can't pay and ends at full
 //   {type: "surge", owner}           the Collective's Vibe surge, when the meter is full
 //   {type: "autopilot", owner, on}   hand a player's side to its AI (on) or to the human (off): the cold open
 //   {type: "lock", owner, on}        stop a player's build queues taking orders (the Core has the stack)
@@ -70,7 +73,7 @@ const DEFAULT_TECH = {
   economy: {
     start_credits: 0, ore_value: 1, tiers: { raw: 1, refined: 3, manufactured: 10 }, truck_capacity: 200,
     harvest_per_second: 25, unload_per_second: 100, refine_per_second: 40, build_radius: 4, low_power_floor: 0.25,
-    sell_refund: 0.5, kickback_refund: 1, free_crawler_after: 0,
+    sell_refund: 0.5, kickback_refund: 1, free_crawler_after: 0, repair_per_second: 0.05, repair_cost: 0.5, repair_value_default: 2000,
   },
   buildings: {}, units: {}, research: {},
 };
@@ -419,6 +422,23 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     removeEntity(b);
   }
 
+  /** Repairing buildings heal a little each tick and pay for it; no money, no progress (the order stays). */
+  function repairStep() {
+    for (const b of entities) {
+      if (!b.repairing || b.hp <= 0) continue;
+      if (b.hp >= b.maxHp) { b.repairing = false; events.push({ type: "repaired", id: b.id, owner: b.owner, x: b.x, y: b.y }); continue; }
+      const P = player(b.owner), def = tech.buildings[b.type] || {};
+      const heal = Math.min(b.maxHp - b.hp, (b.maxHp * (eco.repair_per_second ?? 0.05)) / 20);
+      // Priced on the build cost; a building nobody buys (the Site Office, an HQ) on its mobile unit or a default.
+      const value = def.cost || (def.mobile && tech.units?.[def.mobile]?.cost) || (eco.repair_value_default ?? 2000);
+      const price = (value * (eco.repair_cost ?? 0.5) * heal) / b.maxHp;
+      if (P.credits < price) { if (!b.repairStalled) events.push({ type: "repair-stalled", id: b.id, owner: b.owner }); b.repairStalled = true; continue; }
+      b.repairStalled = false;
+      P.credits -= price;
+      b.hp += heal;
+    }
+  }
+
   function doSurge(cmd) {
     const P = player(cmd.owner);
     if (P.faction !== "collective" || P.vibe < 100) return;
@@ -543,6 +563,14 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       case "attackmove": return doMove({ ...cmd, attackmove: true });
       case "capture": return doCapture(cmd);
       case "sell": return doSell(cmd);
+      case "repair":
+        for (const b of byId(cmd.ids || [cmd.id])) {
+          if (b.kind !== "building" || (cmd.owner != null && b.owner !== cmd.owner)) continue;
+          const on = cmd.on == null ? !b.repairing : !!cmd.on;
+          b.repairing = on && b.hp < b.maxHp;
+          if (b.repairing) events.push({ type: "repairing", id: b.id, owner: b.owner, x: b.x, y: b.y });
+        }
+        return;
       case "surge": return doSurge(cmd);
       case "autopilot": player(cmd.owner).autopilot = !!cmd.on; return;
       case "assault":
@@ -1015,6 +1043,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     for (const e of entities) fight(e, ents);
     flyProjectiles(ents);
     capture();
+    repairStep();
     reap();
     // Arrived: a unit on a plain move or attack-move takes up its new post there.
     for (const e of entities) {
