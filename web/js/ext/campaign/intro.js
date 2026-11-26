@@ -151,7 +151,7 @@ export function playIntro(app, { music, startBattle }) {
   /** The red target on the Pilbara (a DOM button that follows the map), a banner, and a promise that resolves on click.
    *  Nothing shows at first: the player gets CTA_AFTER ms of what looks like the plain map, then the target fades in,
    *  and the banner slides up a few seconds after it. */
-  const CTA_AFTER = 18000, BANNER_AFTER = 4000;
+  const CTA_AFTER = 10000, BANNER_AFTER = 4000;
   function callToAction([tx, ty]) {
     return new Promise((resolve) => {
       const el = document.createElement("button");
