@@ -341,6 +341,15 @@ export function install(app) {
     if (step?.when) return tipDone(step.when) ? step : null;
     return step && now - B.tipsFrom <= TIPS_FOR ? step : null;
   }
+  /** Search during a battle: a town on this battlefield centres the camera on it; anything else (a town elsewhere, a
+   *  state) is out of reach, so say so instead of flying the camera off the map and opening the strategic card. */
+  function searchPick(r) {
+    if (!B) return false;
+    const c = r.city, b = B.terrain.bounds, now = performance.now();
+    if (c && c.x >= b.x0 && c.x <= b.x1 && c.y >= b.y0 && c.y <= b.y1) { centreOn(c.x, c.y); say(c.name, now, "", 0); }
+    else say(`${r.name || "That place"} is off this battlefield`, now, "warn", 0);
+    return true;
+  }
   /** The cold open: hand the Collective from its autopilot to the player. */
   function takeOver(unit) {
     if (!B?.demo) return;
@@ -933,6 +942,7 @@ export function install(app) {
       app.registerOverlay(fogOverlay),
       app.registerOverlay(worldOverlay),
       app.registerOverlay(boxOverlay),
+      app.on("searchpick", searchPick),
     ];
     app.setInputHook(onInput);
     hud.hidden = B.demo || B.cinematic;

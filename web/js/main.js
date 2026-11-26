@@ -664,6 +664,7 @@ async function main() {
     cities,
     states: w.raw.states.map((s, i) => ({ name: states?.[i]?.name || s.name, abbr: s.abbr, population: states?.[i]?.population })),
     onPick(r) {
+      if (events.emit("searchpick", r)) return; // a mode (the battle) may handle it, e.g. a town off its map
       if (r.kind === "city") selectCity(r.city, { fly: true });
       else selectState(r.index, { fly: true });
     },

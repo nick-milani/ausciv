@@ -592,7 +592,7 @@ export function buildingIcon(type, size, faction, px = 64, quantize = null) {
     cv.width = px * 2; cv.height = Math.round(px * 0.75) * 2;
     const g = cv.getContext("2d");
     const grd = g.createLinearGradient(0, 0, 0, cv.height);
-    grd.addColorStop(0, "#2a2422"); grd.addColorStop(1, "#141212");
+    grd.addColorStop(0, "#12304a"); grd.addColorStop(1, "#061222");
     g.fillStyle = grd; g.fillRect(0, 0, cv.width, cv.height);
     const s = Math.min(cv.width / (w + 0.9), cv.height / (h + 1.6));
     g.setTransform(s, 0, 0, s, cv.width / 2 - (w / 2) * s, cv.height / 2 - (h / 2 - 0.5) * s);

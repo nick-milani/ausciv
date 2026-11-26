@@ -90,7 +90,7 @@ export function initSearch(opts) {
     close();
     input.value = "";
     input.blur();
-    opts.onPick(e.kind === "city" ? { kind: "city", city: e.city } : { kind: "state", index: e.index });
+    opts.onPick(e.kind === "city" ? { kind: "city", city: e.city, name: e.name } : { kind: "state", index: e.index, name: e.name });
   }
 
   function close() {
