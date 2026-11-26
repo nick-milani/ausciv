@@ -51,7 +51,7 @@ export function install(app) {
     id: "holo",
     z: 86,
     snapshot: true,
-    visible: () => st.on && st.intensity > 0,
+    visible: () => st.on && st.intensity > 0 && app.mode !== "battle", // the hex grid is the strategic map's
     sig: () => `${st.intensity}`,
     draw(ctx, vp, w, o) {
       const k = st.intensity;

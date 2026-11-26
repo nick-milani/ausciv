@@ -104,6 +104,36 @@ The campaign's mission regions (`pipeline/build/regions.py`; boxes are game desi
 
 Missions run 1..5 in order; mission 5 (`continent`) has every home-land cell and `lonlat: null`.
 
+## tactical/<id>.json (battle maps)
+
+One per mission window (`pipeline/core/missions.py`, built by `pipeline/build/tactical.py` from full-resolution ETOPO1):
+
+```
+{"version": 1, "id": "pilbara", "name", "theatre": "desert", "cell_km": 1, "origin": [x0, y0] (map km, top-left),
+ "width": 128, "height": 96, "elev": [int m per cell], "ground": [ground id per cell],
+ "tables": {"ground": [{"id", "key", "name", "cost" (× time to cross; 0 = blocked), "rule"}]}}
+```
+
+Cell `(i, j)` covers map km `[x0 + i, x0 + i + 1) × [y0 + j, y0 + j + 1)`, index `j * width + i`, in the same km as
+world.json, so the battle map sits exactly on the strategic map. Ground ids (desert theatre): 0 deep water, 1
+shallows, 2 beach, 3 tidal flat, 4 red plain, 5 spinifex, 6 creek bed, 7 broken ground, 8 rock (0 and 1 and 8 block).
+
+## units.json
+
+`{"version", "note", "types": {"<type>": {"name", "faction", "kind": "infantry"|"vehicle", "speed" (km per second of
+game time on open ground), "sight" (km), "radius" (km)}}}`. Combat stats arrive in M4; tune here, not in code.
+
+## scenarios/<id>.json
+
+```
+{"version": 1, "id", "name", "map" (a tactical map id), "seed", "players": [{"id", "faction", "name", "human"}],
+ "camera": {"cell": [col, row], "scale" (css px per km)},
+ "units": [{"type", "owner" (player id), "cell": [col, row] (fractions allowed), "count"?, "dir"?}]}
+```
+
+`#battle=<id>` opens a scenario. The simulation (`web/js/game/sim.js`) is deterministic: a scenario, a seed and a list
+of commands stamped with their tick (`{tick, type: "move"|"stop", ids, x?, y?}`) always replay to the same state.
+
 ## sources.json
 
 The provenance list written by the `catalog` builder (source info + downloaded files with URL, sha256, size, date).

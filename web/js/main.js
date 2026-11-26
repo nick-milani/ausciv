@@ -118,7 +118,7 @@ async function main() {
   }).join(";");
   const cacheKey = () =>
     `${state.lens?.id ?? "terrain"}|${state.band ? state.band.join(",") : ""}|${state.showResources ? 1 : 0}|${dpr}|${cam.w}x${cam.h}` +
-    `|${state.selectedCity?.id ?? ""}|${resourceFilterSig(state.resourceFilter)}|${layersSig()}`;
+    `|${state.selectedCity?.id ?? ""}|${resourceFilterSig(state.resourceFilter)}|${layersSig()}|${state.hideLabels ? 1 : 0}`;
 
   // lead: [-1|0|1, -1|0|1], the direction a pan ran off the cache; the new cache reaches further that way (and less
   // the other way, same size), so a steady pan re-renders less often.
@@ -140,7 +140,7 @@ async function main() {
     const hitsOut = {};
     drawStatic(cctx, vp, w, {
       lens: state.lens, showResources: state.showResources, resourceFilter: state.resourceFilter, selectedCity: state.selectedCity, hits: hitsOut,
-      layers: staticLayers, app,
+      layers: staticLayers, app, labels: !state.hideLabels,
     });
     cache.hits = { resources: hitsOut.resources || [] };
     cache.vp = vp;
@@ -243,7 +243,7 @@ async function main() {
     // Plates of cities beside an open dock stay clear of it (desktop docks only; phones use a bottom sheet).
     const d = isMobile() ? null : dockState();
     state.bannerBounds = d && d.open ? { x0: d.l, x1: cam.w - d.r } : null;
-    hits = drawBanners(ctx, cam, w, state, nation.yields, nation);
+    hits = state.hideBanners ? [] : drawBanners(ctx, cam, w, state, nation.yields, nation);
     if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMin: 100 });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     minimap.draw();
@@ -883,6 +883,19 @@ async function main() {
       camTimer = setTimeout(fire, 120); // trailing event with the settled view
     }
   }
+  // An extension (a battle) can take the pointer: inputHook(type, event) returning true consumes the event, so the map's
+  // own pan, click and hover handling never sees it. app.setInputHook(fn) installs one (null removes it).
+  let inputHook = null;
+  const hooked = (e) => {
+    if (!inputHook) return false;
+    try {
+      return inputHook(e.type, e) === true;
+    } catch (err) {
+      console.error("input hook failed", err);
+      return false;
+    }
+  };
+  canvas.addEventListener("contextmenu", (e) => { if (hooked(e)) e.preventDefault(); });
   const pointers = new Map(); // pointerId -> {x, y}
   let drag = null; // {moved}
   let pinch = null; // {dist, cx, cy}
@@ -913,6 +926,7 @@ async function main() {
   }
 
   canvas.addEventListener("pointerdown", (e) => {
+    if (hooked(e)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
     cam.stop();
@@ -925,6 +939,7 @@ async function main() {
     }
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (hooked(e)) return;
     const p = pointers.get(e.pointerId);
     if (!p) {
       if (e.pointerType === "mouse") hover(e.clientX, e.clientY);
@@ -956,6 +971,7 @@ async function main() {
     }
   });
   canvas.addEventListener("pointerup", (e) => {
+    if (hooked(e)) return;
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
     if (gestureZoom && pointers.size < 2) { gestureZoom = false; requestDraw(); } // render the settled zoom
@@ -1014,6 +1030,7 @@ async function main() {
     hideTooltip();
   });
   canvas.addEventListener("pointercancel", (e) => {
+    if (hooked(e)) return;
     pointers.delete(e.pointerId);
     pinch = null;
     if (gestureZoom) { gestureZoom = false; requestDraw(); }
@@ -1161,6 +1178,15 @@ async function main() {
       return h ? { layer: h.layer.id, item: h.item } : null;
     },
     setHighlight(h) { state.highlight = h || null; requestDraw(); },
+    setInputHook(fn) { inputHook = typeof fn === "function" ? fn : null; },
+    /** Hide the big state names (static map) and/or the city banners, e.g. while a battle has the screen. */
+    setMapChrome({ labels = true, banners = true } = {}) {
+      state.hideLabels = !labels;
+      state.hideBanners = !banners;
+      cache.key = null;
+      requestDraw();
+    },
+    moved: () => { userMoved = true; moved(); },
     highlightBounds: (h = state.highlight) => highlightBounds(w, h),
     setResourceFilter(f) { state.resourceFilter = f || null; requestDraw(); },
     setShowResources(on) {

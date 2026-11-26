@@ -1,0 +1,29 @@
+"""Mission battle maps: the windows of the strategic map that missions are fought on (game design, not data).
+
+Each battle map is a rectangle of 1 km cells, `size_km` wide and tall, centred on a lon/lat point. Its top-left
+corner is snapped to whole map km so cell (i, j) covers map km [x0 + i, x0 + i + 1) × [y0 + j, y0 + j + 1).
+`etopo_tactical` downloads full-resolution ETOPO1 for each window (plus a margin) and the `tactical` builder turns
+it into web/data/tactical/<id>.json.
+"""
+
+from __future__ import annotations
+
+# id: (name, theatre, centre (lon, lat), (width km, height km))
+BATTLE_MAPS = {
+    # Mission 1 and the M2 test map: the coast around Karratha and Dampier, the tidal flats, the Fortescue and
+    # Maitland plains and the first ranges of the Chichester and Hamersley country inland.
+    "pilbara": ("Pilbara: Karratha hinterland", "desert", (117.20, -21.05), (128, 96)),
+}
+
+MARGIN_DEG = 0.35  # extra ETOPO1 around each window, so interpolation never runs off the samples
+
+
+def lonlat_window(centre, size_km, margin=MARGIN_DEG):
+    """A generous lon/lat box around a battle map (km → degrees at its latitude), for downloading samples."""
+    import math
+
+    lon, lat = centre
+    w, h = size_km
+    dlat = h / 2 / 111.0
+    dlon = w / 2 / (111.0 * math.cos(math.radians(lat)))
+    return (round(lon - dlon - margin, 2), round(lat - dlat - margin, 2), round(lon + dlon + margin, 2), round(lat + dlat + margin, 2))

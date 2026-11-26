@@ -19,6 +19,13 @@ const ROWS = [
     [["H"], "Hologram command layer on or off"],
     [["P"], "90s colour palette on or off"],
   ]],
+  ["Battle", [
+    [["Click", "Drag"], "Select a unit / box-select (Shift adds)"],
+    [["Right-click"], "Move here (on an enemy: go to it)"],
+    [["Right-drag"], "Scroll the battle map"],
+    [[`${MOD} 1–9`, "1–9"], "Set / select a control group (twice: centre)"],
+    [["E", "R", "G"], "Army · Defend base · Stop"],
+  ]],
   ["Panels", [
     [["?"], "This help"],
     [["Esc"], "Close help, search, then the panel"],

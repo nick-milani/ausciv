@@ -9,7 +9,12 @@ materials.
 
 **Status: M1 (the Australia map).** The page opens on a painted, holographic hex map of Australia from real elevation
 data: red dunes, spinifex, gibber, salt lakes, the Nullarbor, wheatbelts, gum forests, savanna and the Alps, with the
-five mission regions in `web/data/regions.json`. The RTS arrives in M2. See [docs/DEV_PLAN.md](docs/DEV_PLAN.md) for the milestones and
+five mission regions in `web/data/regions.json`.
+
+**M2 (the RTS core):** press **Battle** (or open `#battle=m2-test`) for the Pilbara test battle on a 1 km battle map
+built from full-resolution ETOPO1: drag-select units, right-click to move them (they path around water and rock),
+right-drag to scroll, `Ctrl`+`1`–`9` for control groups, `E` / `R` / `G` for Army, Defend base and Stop. The
+simulation is deterministic (`web/js/game/`), tested headless in Node. See [docs/DEV_PLAN.md](docs/DEV_PLAN.md) for the milestones and
 [docs/SPEC.md](docs/SPEC.md) for the game. Both are local copies; the online docs are the source of truth.
 
 ## Run it

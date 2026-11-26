@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "m2-test",
+  "name": "M2 test: Karratha hinterland",
+  "map": "pilbara",
+  "seed": 1,
+  "players": [
+    {"id": 0, "faction": "collective", "name": "The Collective", "human": true},
+    {"id": 1, "faction": "compact", "name": "The Iron Compact", "human": false}
+  ],
+  "camera": {"cell": [32, 18], "scale": 34},
+  "units": [
+    {"type": "security_crew", "owner": 0, "cell": [30.5, 16.5], "count": 4},
+    {"type": "heavy_infantry", "owner": 0, "cell": [30.5, 19.5], "count": 2},
+    {"type": "war_rig", "owner": 0, "cell": [34.5, 15.5], "count": 2},
+    {"type": "ute", "owner": 0, "cell": [34.5, 18.5], "count": 2},
+    {"type": "private_security", "owner": 1, "cell": [104.5, 22.5], "count": 4},
+    {"type": "armoured_truck", "owner": 1, "cell": [108.5, 24.5]}
+  ]
+}

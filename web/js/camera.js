@@ -21,6 +21,10 @@ export class Camera {
     this.zoomTarget = null; // {scale, sx, sy}: eased wheel/keyboard zoom around a screen anchor
     this.flight = null; // {path, x1, y1, s1, t, ms}
     this.pan = { x: 0, y: 0 }; // keyboard panning, screen px per second
+    // Optional overrides (a battle locks the view to its map): bounds {x0, y0, x1, y1} in km keep the centre where the
+    // view stays inside them; limits {min, max} replace minScale / maxScale.
+    this.bounds = null;
+    this.limits = null;
   }
 
   resize(w, h) {
@@ -52,7 +56,8 @@ export class Camera {
   }
 
   clampScale(s) {
-    return Math.min(this.maxScale, Math.max(this.minScale, Math.max(1e-4, s)));
+    const lo = this.limits ? this.limits.min : this.minScale, hi = this.limits ? this.limits.max : this.maxScale;
+    return Math.min(hi, Math.max(lo, Math.max(1e-4, s)));
   }
 
   // Immediate zoom keeping the world point under (sx, sy) fixed.
@@ -143,6 +148,14 @@ export class Camera {
   }
 
   clamp() {
+    const b = this.bounds;
+    if (b) {
+      if (this.limits) this.scale = this.clampScale(this.scale);
+      const hw = this.w / 2 / this.scale, hh = this.h / 2 / this.scale;
+      this.x = b.x1 - b.x0 <= 2 * hw ? (b.x0 + b.x1) / 2 : Math.min(b.x1 - hw, Math.max(b.x0 + hw, this.x));
+      this.y = b.y1 - b.y0 <= 2 * hh ? (b.y0 + b.y1) / 2 : Math.min(b.y1 - hh, Math.max(b.y0 + hh, this.y));
+      return;
+    }
     this.x = Math.min(this.worldW, Math.max(0, this.x));
     this.y = Math.min(this.worldH, Math.max(0, this.y));
   }

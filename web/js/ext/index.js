@@ -6,8 +6,8 @@
 // kept for its art and the dev gallery, but not installed: its US data files are gone. The game's own extension
 // is added here from M2. hologram/: the cyan command layer over the map (H).
 // retro/: the mid-90s digitised look, a 256-colour ramp palette at full resolution (P); installed after the
-// hologram so it quantises the finished map.
-const MODULES = ["./hologram/index.js", "./retro/index.js"];
+// hologram so it quantises the finished map. battle/: battle mode, the RTS on a mission's 1 km battle map (#battle=m2-test).
+const MODULES = ["./hologram/index.js", "./retro/index.js", "./battle/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));
