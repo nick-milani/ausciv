@@ -693,11 +693,39 @@ export function install(app) {
     id: "battle-terrain",
     z: 88, // over the strategic map, under the 90s palette pass (89) and the state names
     visible: () => !!B && !B.hidden,
-    sig: () => (B ? B.scenario.id : ""),
+    sig: () => (B ? `${B.scenario.id}${B.cinematic ? "|dive" : ""}` : ""),
     draw(ctx, vp, w, o) {
-      B.terrain.draw(ctx, vp, o.s);
+      if (!B.cinematic) { B.terrain.draw(ctx, vp, o.s); return; }
+      // The dive: the battle map shows only where the player has explored (the shroud's own lumpy edges), fading in
+      // as the camera closes (zoom 1.2 → 8); everything else fades evenly to the black shroud, so no rectangle shows.
+      const u = Math.min(1, Math.max(0, Math.log(o.s / 1.2) / Math.log(8 / 1.2)));
+      const a = u * u * (3 - 2 * u);
+      if (a <= 0) return;
+      const c = ctx.canvas, T = ctx.getTransform();
+      diveCanvas.width = c.width; diveCanvas.height = c.height;
+      const g = diveCanvas.getContext("2d");
+      g.setTransform(T);
+      B.terrain.draw(g, vp, o.s);
+      const b = B.terrain.bounds;
+      g.globalCompositeOperation = "destination-out";
+      g.imageSmoothingEnabled = true;
+      g.drawImage(B.fog.shroudFor(B.sim.fog[B.me], B.sim.fogVersion), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+      g.globalCompositeOperation = "source-over";
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = a;
+      ctx.drawImage(diveCanvas, 0, 0);
+      ctx.restore();
     },
   };
+  const diveCanvas = document.createElement("canvas"); // scratch for the dive's feathered battle map
+  const fogCanvas = document.createElement("canvas"); // scratch for the dive's fading shroud
+  function fogScratch(ctx) {
+    fogCanvas.width = ctx.canvas.width; fogCanvas.height = ctx.canvas.height;
+    const g = fogCanvas.getContext("2d");
+    g.setTransform(ctx.getTransform());
+    return g;
+  }
   const worldOverlay = {
     id: "battle-world",
     z: 40,
@@ -925,17 +953,26 @@ export function install(app) {
       // The cold open's dive: the shroud and the black beyond the map fade in as the camera closes on the battle.
       const fade = B.cinematic ? Math.min(1, Math.max(0, Math.log(cam.scale / 1.5) / Math.log(12 / 1.5))) : 1;
       if (fade <= 0) return;
-      ctx.save();
-      ctx.globalAlpha = fade;
-      B.fog.draw(ctx, B.sim.fog[B.me], B.sim.fogVersion);
+      // While fading in (the dive), the shroud and the black beyond the map go onto one scratch layer at full strength,
+      // overlapping a little, and that layer fades as one: two separate fades would leave a seam at the map's edge.
+      const g0 = fade < 1 ? fogScratch(ctx) : ctx;
+      g0.save();
+      B.fog.draw(g0, B.sim.fog[B.me], B.sim.fogVersion, { dimmed: !B.cinematic }); // no dimming in the dive: it would show the map's edge
       // Beyond the battle map: black, as if the shroud ran on.
-      const b = B.terrain.bounds, v = cam.view(), m = 1e3;
-      ctx.fillStyle = "#000";
-      ctx.fillRect(v.x0 - m, v.y0 - m, b.x0 - v.x0 + m, v.y1 - v.y0 + 2 * m);
-      ctx.fillRect(b.x1, v.y0 - m, v.x1 - b.x1 + m, v.y1 - v.y0 + 2 * m);
-      ctx.fillRect(b.x0, v.y0 - m, b.x1 - b.x0, b.y0 - v.y0 + m);
-      ctx.fillRect(b.x0, b.y1, b.x1 - b.x0, v.y1 - b.y1 + m);
-      ctx.restore();
+      const b = B.terrain.bounds, v = cam.view(), m = 1e3, o = fade < 1 ? 2 / cam.scale : 0;
+      g0.fillStyle = "#000";
+      g0.fillRect(v.x0 - m, v.y0 - m, b.x0 - v.x0 + m + o, v.y1 - v.y0 + 2 * m);
+      g0.fillRect(b.x1 - o, v.y0 - m, v.x1 - b.x1 + m + o, v.y1 - v.y0 + 2 * m);
+      g0.fillRect(b.x0, v.y0 - m, b.x1 - b.x0, b.y0 - v.y0 + m + o);
+      g0.fillRect(b.x0, b.y1 - o, b.x1 - b.x0, v.y1 - b.y1 + m + o);
+      g0.restore();
+      if (g0 !== ctx) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = fade;
+        ctx.drawImage(g0.canvas, 0, 0);
+        ctx.restore();
+      }
     },
   };
   const boxOverlay = {

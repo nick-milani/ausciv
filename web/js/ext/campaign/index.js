@@ -150,7 +150,7 @@ export function install(app) {
     window.addEventListener("pointerdown", onSkip, true);
     window.addEventListener("keydown", onSkip, true);
     c.stop();
-    c.flyTo(to.x, to.y, to.scale, 6500);
+    c.flyTo(to.x, to.y, to.scale, 6500, { direct: true });
     while (c.flight && !skip) await new Promise((r) => setTimeout(r, 50));
     if (skip) { c.flyTo(to.x, to.y, to.scale, 700); while (c.flight) await new Promise((r) => setTimeout(r, 50)); }
     window.removeEventListener("pointerdown", onSkip, true);

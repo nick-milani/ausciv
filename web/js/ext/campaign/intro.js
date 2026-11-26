@@ -179,7 +179,7 @@ export function playIntro(app, { music, startBattle }) {
     const to = app.battle.startView;
     const cam = app.cam;
     cam.stop();
-    cam.flyTo(to.x, to.y, to.scale, DIVE_MS);
+    cam.flyTo(to.x, to.y, to.scale, DIVE_MS, { direct: true }); // a straight dive at a steady zoom rate
     const t0 = performance.now();
     let next = 0, holo = false;
     while (cam.flight && !skip) {

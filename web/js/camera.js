@@ -95,9 +95,21 @@ export class Camera {
 
   // Animate to centre (x, y) at `scale`. `ms` is the minimum duration: long trips that need to zoom out get
   // more time (up to ~2.4 s) so the motion keeps a steady perceived speed.
-  flyTo(x, y, scale = this.scale, ms = 700) {
+  // `direct: true` is a dive: no zoom-out first, the scale moves at a steady rate on a log scale (every second
+  // zooms by the same factor), the target slides to the centre in step with the zoom, and it takes exactly `ms`.
+  flyTo(x, y, scale = this.scale, ms = 700, { direct = false } = {}) {
     this.zoomTarget = null;
     const s1 = this.clampScale(scale);
+    if (direct) {
+      const x0 = this.x, y0 = this.y, s0 = this.scale, w = this.w, L0 = Math.log(s0), L1 = Math.log(s1);
+      const path = (u) => {
+        const s = Math.exp(L0 + (L1 - L0) * u);
+        const k = Math.abs(s1 - s0) < 1e-9 ? u : (1 - s0 / s) / (1 - s0 / s1); // the target keeps its screen pace
+        return [x0 + (x - x0) * k, y0 + (y - y0) * k, w / s];
+      };
+      this.flight = { path, x1: x, y1: y, s1, t: 0, ms: Math.max(1, ms), ease: (t) => t * t * (3 - 2 * t) };
+      return;
+    }
     const path = zoomPath(this.x, this.y, this.w / this.scale, x, y, this.w / s1);
     const dur = Math.min(Math.max(ms, 2400), Math.max(ms, path.S * 520));
     this.flight = { path, x1: x, y1: y, s1, t: 0, ms: Math.max(1, dur) };
@@ -130,7 +142,7 @@ export class Camera {
         this.scale = f.s1;
         this.flight = null;
       } else {
-        const [px, py, pw] = f.path(easeInOut(f.t));
+        const [px, py, pw] = f.path((f.ease || easeInOut)(f.t));
         this.x = px;
         this.y = py;
         this.scale = Math.max(this.minScale * 0.85, this.w / pw);

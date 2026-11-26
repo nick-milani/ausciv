@@ -71,12 +71,15 @@ export function createFog(grid) {
   }
 
   /** Draw over the battle map (world units, km). */
-  function draw(ctx, f, ver) {
+  function draw(ctx, f, ver, { dimmed = true } = {}) {
     update(f, ver);
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(dim, ox, oy, W, H);
+    if (dimmed) ctx.drawImage(dim, ox, oy, W, H);
     ctx.drawImage(shroud, ox, oy, W, H);
   }
 
-  return { draw, invalidate: () => { version = -1; exploredSum = -1; } };
+  /** The shroud (opaque where unexplored), current for fog `f` at version `ver`: the dive masks the battle map with it. */
+  function shroudFor(f, ver) { update(f, ver); return shroud; }
+
+  return { draw, shroudFor, invalidate: () => { version = -1; exploredSum = -1; } };
 }
