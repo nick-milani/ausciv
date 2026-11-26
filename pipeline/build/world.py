@@ -13,6 +13,9 @@ from ..core.geo import AlbersEllipsoid, MapProjection, Shape, ShapeIndex
 from ..core.hexgrid import SQRT3, HexGrid
 from ..core.store import load_interim, save_interim, write_web
 
+# AUSCIV M0: census_boundaries and nlcd were removed with the US sources, so this builder cannot run until M1
+# points it at Australia (Natural Earth outline + ETOPO1 + rule-based land cover). web/data/world.json is the
+# last US build and is kept so the map still loads.
 REQUIRES = ["census_boundaries", "natural_earth", "etopo", "nlcd"]
 PRODUCES = ["_world", "world.json"]
 

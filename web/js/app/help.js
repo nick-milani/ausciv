@@ -16,13 +16,10 @@ const ROWS = [
     [["Click city"], "Open the city screen"],
     [["Click land"], "Open that state"],
     [["/", `${MOD} K`], "Search cities and states"],
-    [["L", "Shift L"], "Next / previous lens"],
-    [["Legend"], "Hover or drag the scale to show only that range"],
-    [["R"], "Show or hide resources"],
   ]],
   ["Panels", [
     [["?"], "This help"],
-    [["Esc"], "Close help, search, Almanac, then the panel"],
+    [["Esc"], "Close help, search, then the panel"],
   ]],
 ];
 
@@ -38,9 +35,9 @@ export function initHelp() {
       <section><h3>${title}</h3>${rows.map(([keys, what]) => `
         <div class="help-row"><span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join("")}</span><span>${what}</span></div>`).join("")}
       </section>`).join("")}</div>
-    <p class="help-foot">Every number traces back to public data: open the <b>Almanac</b> for sources.
-      The link in the address bar always reopens this exact view.
-      Source code: <a href="usaciv-source.zip" download>usaciv-source.zip</a> (MIT; run it with uv, see its README).</p>`;
+    <p class="help-foot">The link in the address bar always reopens this exact view.
+      Source code: <a href="ausciv-source.zip" download>ausciv-source.zip</a> (MIT; run it with uv, see its README).
+      Map engine forked from <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy, MIT licence.</p>`;
 
   const close = () => {
     if (modal.hidden) return;

@@ -118,17 +118,13 @@ export function showPanel(spec) {
       ${spec.headExtra || ""}
     </div>
     ${spec.sections.filter(Boolean).map((s) => `<section class="cp-section"><h3>${s.title}</h3>${s.html}</section>`).join("")}
-    <div class="cp-foot">${spec.foot || ""} <a href="#" data-pedia>Almanac ›</a></div>`;
+    ${spec.foot ? `<div class="cp-foot">${spec.foot}</div>` : ""}`;
   panel.hidden = false;
   panel.scrollTop = 0;
   panel.classList.remove("dragging-sheet");
   panel.style.transform = "";
   document.body.classList.add("panel-open");
   panel.querySelector(".cp-close").onclick = spec.onClose;
-  panel.querySelector("[data-pedia]").onclick = (e) => {
-    e.preventDefault();
-    spec.onPedia?.();
-  };
   spec.wire?.(panel);
 }
 

@@ -4,11 +4,10 @@ import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
 import { renderTopbar } from "./ui/topbar.js";
 import { showCellTooltip, showCityTooltip, showHtmlTooltip, hideTooltip } from "./ui/tooltip.js";
-import { initLensDock, formatLensValue, lensValueAt } from "./ui/lenses.js";
+import { formatLensValue, lensValueAt } from "./ui/lenses.js";
 import { openCityPanel, closeCityPanel } from "./ui/cityPanel.js";
 import { openStatePanel } from "./ui/statePanel.js";
 import { installSheetSwipe } from "./ui/infoPanel.js";
-import { initPedia } from "./ui/pedia.js";
 import { initYieldReports } from "./ui/yieldReport.js";
 import { Minimap } from "./ui/minimap.js";
 import { icon } from "./ui/icon.js";
@@ -35,7 +34,8 @@ async function loadJSON(name, optional = false) {
 
 // Optional data files (docs/DATA_CONTRACTS.md). Small map-layer files are fetched right after the first frame; the
 // others only when something asks for them (app.loadData(name)). A missing file (404) loads as null.
-const EAGER_DATA = ["infrastructure", "military", "wonders", "trade"];
+// AUSCIV M0: the US map-layer files (infrastructure, military, wonders, trade) were removed with their sources.
+const EAGER_DATA = [];
 const DATA_NAME = /^[a-z0-9_-]+$/;
 
 // render/snapshot.js draws a whole view into any canvas; optional, with a local fallback.
@@ -50,11 +50,13 @@ const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
 const isMobile = () => matchMedia("(max-width: 700px)").matches;
 
 async function main() {
-  const [world, cities, nation, lenses, sources, resources, statesData] = await Promise.all([
-    loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
-    loadJSON("lenses", true), loadJSON("sources", true), loadJSON("resources", true), loadJSON("states", true),
+  // AUSCIV M0: lenses.json, sources.json and resources.json were removed with the US sources (and the lens picker
+  // and Almanac with them). The lens machinery stays, so an extension can still colour the map via app.setLens.
+  const [world, cities, nation, statesData] = await Promise.all([
+    loadJSON("world"), loadJSON("cities"), loadJSON("nation"), loadJSON("states", true),
   ]);
-  const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
+  const resources = null;
+  const lensFile = { vintage: "", groups: [], lenses: [] };
   const w = prepareWorld(world, cities, { resources });
   const state = {
     cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: !!w.resources,
@@ -96,7 +98,6 @@ async function main() {
     requestDraw();
     url.schedule();
   });
-  const pedia = initPedia({ world, nation, lenses: lensFile, sources: sources || [], w, resources, states });
   const help = initHelp();
 
   // --- static layer cache ----------------------------------------------------------------------------------------
@@ -490,12 +491,7 @@ async function main() {
   }
 
   // --- lens ------------------------------------------------------------------------------------------------------
-  const dock = initLensDock({
-    lenses: lensFile, sources: sources || [], w,
-    onPick: (lens) => setLens(lens),
-    onBand: (band) => setBand(band),
-  });
-
+  // No lens picker (removed in AUSCIV M0); app.setLens / app.setBand still colour the map.
   let minimapQueued = false;
   const rebuildMinimap = () => {
     if (minimapQueued) return;
@@ -508,7 +504,6 @@ async function main() {
     state.lens = lens;
     state.band = null;
     applyLens(w, lens, null);
-    dock.render(lens, null);
     rebuildMinimap();
     describeCanvas();
     requestDraw();
@@ -542,7 +537,6 @@ async function main() {
   const panelCtx = () => ({
     w, nation, states, cities,
     onClose: () => clearSelection(),
-    onPedia: () => pedia.open("Yields"),
     onState: (idx) => selectState(idx, { fly: true }),
     onCity: (city) => selectCity(city, { fly: true }),
   });
@@ -625,7 +619,6 @@ async function main() {
     apply(p, { initial }) {
       const lens = p.lens ? lensById.get(p.lens) || null : null;
       if (lens !== state.lens || state.band) setLens(lens);
-      if (lens) dock.remember(lens.id);
       const city = p.city ? cities.find((c) => c.id === p.city) : null;
       const sIdx = p.state ? stateFromHash(p.state) : -1;
       stateHashRef = sIdx >= 0 ? { idx: sIdx, raw: p.state } : null;
@@ -662,7 +655,6 @@ async function main() {
   };
   setBtn("btn-share", `${icon("share", "🔗", { size: 15 })}<span class="lbl">Share</span>`);
   setBtn("btn-help", icon("help", "?", { size: 15 }));
-  setBtn("btn-pedia", `${icon("pedia", "📖", { size: 16 })}<span class="lbl">Almanac</span>`);
   const searchIc = document.querySelector(".search-ic");
   if (searchIc) searchIc.innerHTML = icon("search", "🔍", { size: 14 });
   document.querySelector(".search-kbd")?.setAttribute("title", "Press / or Ctrl K to search");
@@ -806,14 +798,11 @@ async function main() {
     onCity: (city) => { selectCity(city, { fly: true }); focusPanel(); },
     onLens: (id) => {
       const lens = lensById.get(id);
-      if (!lens) return;
-      if (lens !== state.lens) setLens(lens);
-      dock.remember(lens.id);
+      if (lens && lens !== state.lens) setLens(lens);
     },
   });
 
   document.getElementById("btn-help").onclick = () => help.toggle();
-  document.getElementById("btn-pedia").onclick = () => pedia.open();
 
   // --- resources toggle + minimap toggle -------------------------------------------------------------------------
   const resBtn = document.getElementById("btn-res");
@@ -1081,17 +1070,15 @@ async function main() {
   };
   const typing = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
   // Focus on a control (a button, the legend slider) should keep arrow keys for that control.
-  const ownsArrows = (t) => t && t !== document.body && (t.getAttribute?.("role") === "slider" || t.closest?.("#lens-picker, #share-pop, #yield-report"));
+  const ownsArrows = (t) => t && t !== document.body && (t.getAttribute?.("role") === "slider" || t.closest?.("#share-pop, #yield-report"));
 
-  // Esc closes the topmost thing: help, search, share, a top-bar report, lens picker, Almanac, then the panel.
+  // Esc closes the topmost thing: help, search, share, a top-bar report, the map-layers menu, then the panel.
   function escape() {
     if (help.isOpen) return help.close();
     if (search.isOpen) return search.close();
     if (share.isOpen) return share.close();
     if (reports.isOpen) return reports.close();
-    if (dock.pickerOpen) return dock.closePicker();
     if (mapToggles.isOpen) return mapToggles.close();
-    if (pedia.isOpen) return pedia.close();
     if (modes.escape()) return; // the active mode (e.g. the City view) goes before the panels
     if (events.emit("escape", {})) return;
     if (state.selectedCity || state.selectedState != null) return clearSelection();
@@ -1102,13 +1089,13 @@ async function main() {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if ((e.metaKey || e.ctrlKey) && !e.altKey && k === "k") {
       e.preventDefault();
-      if (!help.isOpen && !pedia.isOpen) search.focus();
+      if (!help.isOpen) search.focus();
       return;
     }
     if (k === "Escape") { escape(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
     if (k === "?") { e.preventDefault(); help.toggle(); return; }
-    if (help.isOpen || pedia.isOpen) return;
+    if (help.isOpen) return;
     if (k === "/") {
       e.preventDefault();
       search.focus();
@@ -1118,11 +1105,7 @@ async function main() {
       updatePan();
     } else if (k === "+" || k === "=") { cam.zoomBy(cam.w / 2, cam.h / 2, 1.5); moved(); requestDraw(); }
     else if (k === "-" || k === "_") { cam.zoomBy(cam.w / 2, cam.h / 2, 1 / 1.5); moved(); requestDraw(); }
-    else if (k === "l") {
-      const all = [null, ...lensFile.lenses];
-      const step = e.shiftKey ? -1 : 1;
-      setLens(all[(all.indexOf(state.lens) + step + all.length) % all.length]);
-    } else if (k === "r" && w.resources) resBtn?.click();
+    else if (k === "r" && w.resources) resBtn?.click();
   });
   window.addEventListener("keyup", (e) => {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -1168,9 +1151,8 @@ async function main() {
   }
   Object.assign(app, {
     // data. Optional files arrive via loadData(name) (and the "data" event); see docs/DATA_CONTRACTS.md.
-    data: { world, cities, states, nation, lenses: lensFile, resources, sources: sources || [], counties: null },
+    data: { world, cities, states, nation, lenses: lensFile, resources },
     loadData,
-    loadCounties: () => loadData("counties"),
     w, cam, state, cityById, lensById,
     // drawing
     requestDraw,
@@ -1217,8 +1199,6 @@ async function main() {
     setLens(ref) {
       const lens = ref == null ? null : typeof ref === "string" ? lensById.get(ref) || null : ref;
       if (lens !== state.lens) setLens(lens);
-      // A mode's own lens (an advisor colouring the map) shows on the lens button but does not take a quick slot.
-      if (lens && !modes.mode) dock.remember(lens.id);
     },
     setBand,
     flyTo(x, y, scale = cam.scale, ms = 750) { flyToVisible(x, y, scale, ms); },
@@ -1241,7 +1221,7 @@ async function main() {
     ui,
     panels: { city: openCityPanel, state: openStatePanel, close: closeCityPanel, element: panelEl },
     // the built-in modules, for poking at things from the console
-    search, share, help, lensDock: dock, reports, pedia, minimap, shareInfo, url, perf,
+    search, share, help, reports, minimap, shareInfo, url, perf,
     stats() {
       const avg = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);
       return { staticAvg: avg(perf.static), staticLast: perf.static.at(-1), frameAvg: avg(perf.frame), frameLast: perf.frame.at(-1) };
@@ -1257,7 +1237,6 @@ async function main() {
   renderTopbar(nation);
   resize();
   setLens(null);
-  dock.render(null, null);
   url.applyCurrent(true); // after the home fit, so "at" zoom is relative to it
   document.getElementById("loading").remove();
   // Small optional map-layer files load once the first frame is on screen (extensions can await app.loadData).

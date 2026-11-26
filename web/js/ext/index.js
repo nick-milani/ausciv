@@ -2,8 +2,10 @@
 // `app` is the API object built in main.js (also window.__app). A missing folder is fine: it is reported with
 // console.info and skipped, so an extension can be left out without breaking the app. A failing install() is logged
 // as an error and does not stop the others. Modules are fetched in parallel and installed in list order.
-// layers/: static map layers (roads, rail, ports, forts, wonders, trade routes) and their toggles.
-const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js"];
+// AUSCIV M0: the City View and Advisors were removed. layers/ (roads, rail, ports, forts, wonders, trade routes) is
+// kept for its art and the dev gallery, but not installed: its US data files are gone. The game's own extension
+// is added here from M2.
+const MODULES = [];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

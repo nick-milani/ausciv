@@ -3,10 +3,13 @@
     uv run python -m pipeline check
 
 Part 1 checks each file's shape: required keys, types, per-cell array lengths
-and value ranges, cross references (lens sources, resource types, state order).
-Part 2 is a data-quality report: population conservation of the density lens,
-cities on water or sharing a cell, null yields, rivers outside the map, counties
-missing from the hex sampling and per-lens null shares.
+and value ranges, cross references (state order, city ranks).
+Part 2 is a data-quality report: cities on water or sharing a cell, null yields,
+growth coverage and rivers outside the map.
+
+AUSCIV M0: the US lens, resource, county and source checks were removed with
+their data. world/cities/nation/states are the US files usaciv built; M1
+replaces them (and this contract) for Australia.
 
 Every line is PASS, WARN or FAIL (NOTE for information). The exit code is 1 if
 anything FAILed. WARN thresholds are the constants below.
@@ -30,14 +33,8 @@ from pathlib import Path
 
 from .core.paths import INTERIM, WEB_DATA
 
-# Density lens total vs ACS county total. Tight because lenses.py uses the same
-# land-share formula, so this mainly catches dropped or double-counted people.
-CONSERVATION_TOLERANCE = 0.005
-LENS_NULL_WARN = 0.05  # share of US cells with a null lens value
-CONUS_EXCLUDE = {"02", "15", "60", "66", "69", "72", "78"}  # AK, HI, territories
 
-REQUIRED = ["world.json", "cities.json", "states.json", "nation.json", "lenses.json", "sources.json"]
-OPTIONAL = ["resources.json", "counties.json"]
+REQUIRED = ["world.json", "cities.json", "states.json", "nation.json"]
 
 WATER_IDS = range(0, 4)
 RELIEF_IDS = range(0, 4)
@@ -47,10 +44,6 @@ COVER_KEYS = [
 ]
 PCT_KEYS = ["forest", "crop", "pasture", "grass", "shrub", "wetland", "developed"]
 YIELD_KEYS = ["food", "production", "gold", "science", "culture"]
-LENS_FORMATS = {"int", "usd", "pct", "float", "minutes", "years", "category"}
-LENS_SCALES = {"log", "linear"}
-HIGHER_IS = {"good", "bad", "neutral"}
-RESOURCE_CATEGORIES = {"energy", "mineral", "agri"}
 COLOR = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$")
 ECON_NUMBERS = ["population", "employed", "median_income", "median_rent", "home_value", "unemployment", "rent_burden", "gdp"]
 # The economic shape shared by a city, a state and nation.json "nation" (gdp_by_industry is optional).
@@ -59,9 +52,6 @@ ECON_KEYS = ["population", "employed", "yields", "jobs", "median_income", "media
 GROWTH_MAX = 0.25  # the pipeline nulls |growth| above this (see pipeline/build/growth.py)
 CITY_RANK_BASE = ["population", "gdp", "gdp_per_capita", "growth"]
 PEERS = 5
-COUNTY_FORMATS = (LENS_FORMATS - {"category"}) | {"text", "km2"}  # categorical county columns are "text"
-COUNTY_TEXT = ["geoid", "name", "state", "cbsa"]
-NOT_ADDITIVE = {"oil", "gas"}  # resource types whose item values are play areas (summary value is null)
 
 
 # ---------------------------------------------------------------- reporting
@@ -480,278 +470,6 @@ def check_nation(r: Report, nat) -> list[str]:
     return keys
 
 
-def check_lenses(r: Report, doc, ctx: dict | None, source_ids: set | None) -> None:
-    if not need_keys(r, "lenses.json", doc, ["vintage", "groups", "lenses"]):
-        return
-    fails_before = r.count("FAIL")
-    groups = {g.get("id") for g in doc["groups"] if isinstance(g, dict) and "name" in g}
-    if len(groups) != len(doc["groups"]):
-        r.fail("lenses.json groups: every group needs id and name")
-    ids = Counter(l.get("id") for l in doc["lenses"] if isinstance(l, dict))
-    if any(k > 1 for k in ids.values()):
-        r.fail(f"lenses.json: duplicate lens ids {[i for i, k in ids.items() if k > 1]}")
-    keys = ["id", "group", "name", "icon", "emoji", "unit", "format", "scale", "domain", "ramp", "higher_is", "source", "description", "values"]
-    for lens in doc["lenses"]:
-        what = f"lenses.json {lens.get('id') if isinstance(lens, dict) else lens!r}"
-        if not need_keys(r, what, lens, keys):
-            continue
-        if lens["group"] not in groups:
-            r.fail(f"{what}: unknown group {lens['group']!r}")
-        if lens["format"] not in LENS_FORMATS or lens["scale"] not in LENS_SCALES or lens["higher_is"] not in HIGHER_IS:
-            r.fail(f"{what}: format/scale/higher_is must be one of {sorted(LENS_FORMATS)}/{sorted(LENS_SCALES)}/{sorted(HIGHER_IS)}")
-        d = lens["domain"]
-        if not (isinstance(d, list) and len(d) == 2 and all(is_num(v) for v in d) and d[0] < d[1]) or (lens["scale"] == "log" and d[0] <= 0):
-            r.fail(f"{what}: domain must be [lo, hi] with lo < hi (lo > 0 for log): {d!r}")
-        if not (isinstance(lens["ramp"], list) and len(lens["ramp"]) >= 2 and all(COLOR.match(str(c)) for c in lens["ramp"])):
-            r.fail(f"{what}: ramp must be ≥2 #hex colours")
-        if source_ids is not None and lens["source"] not in source_ids:
-            r.warn(f"{what}: source {lens['source']!r} is not in sources.json")
-        if "note" in lens and not (lens["note"] is None or isinstance(lens["note"], str)):
-            r.fail(f"{what}: note must be a string or null")
-        if lens["format"] == "category":
-            _check_categories(r, what, lens)
-        elif "categories" in lens:
-            r.fail(f"{what}: categories is only for format 'category'")
-        vals = lens["values"]
-        if ctx is None:
-            continue
-        if not isinstance(vals, list) or len(vals) != ctx["n"]:
-            r.fail(f"{what}: values must have {ctx['n']} entries, got {len(vals) if isinstance(vals, list) else type(vals).__name__}")
-            continue
-        bad = [i for i, v in enumerate(vals) if v is not None and not is_num(v)]
-        if bad:
-            r.fail(f"{what}: {len(bad)} values are neither number nor null (cells {_sample(bad)})")
-        if ctx["owner"]:
-            off = [i for i, v in enumerate(vals) if v is not None and ctx["owner"][i] < 0]
-            if off:
-                r.fail(f"{what}: {len(off)} values on non-US cells (must be null)")
-        if lens["format"] == "pct" and any(is_num(v) and not -1e-9 <= v <= 1 + 1e-9 for v in vals):
-            r.fail(f"{what}: format pct but some values are outside 0..1 (pct lenses are fractions)")
-        if lens["format"] == "category":
-            n = len(lens["categories"]) if isinstance(lens.get("categories"), list) else 0
-            if any(is_num(v) and not (is_int(v) and 0 <= v < n) for v in vals):
-                r.fail(f"{what}: category values must be integer indices into categories (0..{n - 1}) or null")
-    if r.count("FAIL") == fails_before:
-        r.ok(f"lenses.json: {len(doc['lenses'])} lenses in {len(groups)} groups ({doc['vintage']})")
-
-
-def _check_categories(r: Report, what: str, lens: dict) -> None:
-    """A categorical lens: categories [{id, name, color}], ramp = their colours, linear domain [0, n-1]."""
-    cats = lens.get("categories")
-    if not (isinstance(cats, list) and len(cats) >= 2
-            and all(isinstance(c, dict) and {"id", "name", "color"} <= c.keys() and COLOR.match(str(c["color"])) for c in cats)):
-        r.fail(f"{what}: format category needs categories: [{{id, name, color}}] (≥2, #hex colours)")
-        return
-    n = len(cats)
-    if [str(c).lower() for c in lens["ramp"]] != [str(c["color"]).lower() for c in cats]:
-        r.fail(f"{what}: ramp must list the categories' colours in order")
-    if lens["scale"] != "linear" or lens["domain"] != [0, n - 1]:
-        r.fail(f"{what}: a categorical lens needs scale 'linear' and domain [0, {n - 1}]")
-    if len({c["id"] for c in cats}) != n:
-        r.fail(f"{what}: duplicate category ids")
-
-
-def check_resources(r: Report, doc, ctx: dict | None, source_ids: set | None, city_ids: set | None = None) -> None:
-    if not need_keys(r, "resources.json", doc, ["types", "items"]):
-        return
-    fails_before = r.count("FAIL")
-    types = {}
-    for t in doc["types"]:
-        what = f"resources.json type {t.get('id') if isinstance(t, dict) else t!r}"
-        if not need_keys(r, what, t, ["id", "name", "category", "emoji", "icon", "color", "unit", "description", "source"]):
-            continue
-        types[t["id"]] = t
-        if t["category"] not in RESOURCE_CATEGORIES or not COLOR.match(str(t["color"])):
-            r.fail(f"{what}: category must be {sorted(RESOURCE_CATEGORIES)} and color #hex")
-        if source_ids is not None and t["source"] not in source_ids:
-            r.warn(f"{what}: source {t['source']!r} is not in sources.json")
-    abbrs = {s.get("abbr") for s in ctx["states"] if isinstance(s, dict)} if ctx and ctx["states"] else None
-    bad_type, bad_shape, outside, bad_place = Counter(), 0, 0, 0
-    for it in doc["items"]:
-        if not isinstance(it, dict) or not {"type", "name", "x", "y", "cell", "value", "detail", "state", "cbsa"} <= it.keys():
-            bad_shape += 1
-            continue
-        if it["type"] not in types:
-            bad_type[it["type"]] += 1
-        if (it["state"] is not None and abbrs is not None and it["state"] not in abbrs) or not (
-                it["cbsa"] is None or (city_ids is None and isinstance(it["cbsa"], str)) or (city_ids and it["cbsa"] in city_ids)):
-            bad_place += 1
-        if not (is_num(it["x"]) and is_num(it["y"]) and is_int(it["cell"])) or (it["value"] is not None and not is_num(it["value"])):
-            bad_shape += 1
-        elif ctx and (not 0 <= it["cell"] < ctx["n"] or not (0 <= it["x"] <= (ctx["width"] or math.inf) and 0 <= it["y"] <= (ctx["height"] or math.inf))):
-            outside += 1
-    if bad_shape:
-        r.fail(f"resources.json: {bad_shape} items malformed (need type, name, x, y, cell, value number|null, detail, state, cbsa)")
-    if bad_place:
-        r.fail(f"resources.json: {bad_place} items with a state that is not a world.json abbr or a cbsa that is not a cities.json id")
-    _check_resource_summary(r, doc.get("summary"), types, [it for it in doc["items"] if isinstance(it, dict)])
-    if bad_type:
-        r.fail(f"resources.json: items with unknown types {dict(bad_type)}")
-    if outside:
-        r.warn(f"resources.json: {outside} items outside the map")
-    if r.count("FAIL") == fails_before:
-        per = Counter(it.get("type") for it in doc["items"] if isinstance(it, dict))
-        r.ok(f"resources.json: {len(types)} types, {len(doc['items'])} items ({_sample(f'{k} {v}' for k, v in per.most_common())})")
-
-
-def _check_resource_summary(r: Report, summary, types: dict, items: list) -> None:
-    """summary.national/states recomputed from the items: counts and value sums must match."""
-    if not need_keys(r, "resources.json summary", summary, ["note", "national", "states"]):
-        return
-    expect_n: dict = defaultdict(lambda: [0, 0])
-    expect_s: dict = defaultdict(lambda: defaultdict(lambda: [0, 0]))
-    for it in items:
-        v = it.get("value") if is_num(it.get("value")) else 0
-        for row in [expect_n[it.get("type")]] + ([expect_s[it["state"]][it.get("type")]] if it.get("state") else []):
-            row[0] += 1
-            row[1] += v
-
-    def same(what, got, want, t):
-        if not (isinstance(got, dict) and {"count", "value", "unit"} <= got.keys()):
-            return f"{what}: needs count, value, unit"
-        if got["count"] != want[0] or (types.get(t) and got["unit"] != types[t]["unit"]):
-            return f"{what}: count/unit {got['count']}/{got['unit']!r} do not match the items ({want[0]})"
-        if t in NOT_ADDITIVE:
-            return None if got["value"] is None else f"{what}: value must be null (play areas are not additive)"
-        if not is_num(got["value"]) or abs(got["value"] - want[1]) > 1:
-            return f"{what}: value {got['value']!r} != sum of item values {round(want[1])}"
-        return None
-
-    errs = []
-    nat = summary["national"]
-    if not isinstance(nat, dict) or set(nat) != set(types):
-        errs.append(f"national must have exactly the types {sorted(types)}")
-    else:
-        errs += [e for t in types if (e := same(f"national.{t}", nat[t], expect_n[t], t))]
-    st = summary["states"]
-    if not isinstance(st, dict) or set(st) != set(expect_s):
-        errs.append(f"states must have exactly the states with items {sorted(expect_s)}")
-    else:
-        for a, rows in expect_s.items():
-            if not isinstance(st[a], dict) or set(st[a]) != set(rows):
-                errs.append(f"states.{a}: types {sorted(st[a]) if isinstance(st[a], dict) else st[a]!r} != {sorted(rows)}")
-                continue
-            errs += [e for t in rows if (e := same(f"states.{a}.{t}", st[a][t], rows[t], t))]
-    for e in errs[:5]:
-        r.fail(f"resources.json summary {e}")
-
-
-def check_counties(r: Report, doc, ctx: dict | None, city_ids: set | None) -> None:
-    if not need_keys(r, "counties.json", doc, ["vintage", "fields", "columns", "rows"]):
-        return
-    fails_before = r.count("FAIL")
-    fields, cols, rows = doc["fields"], doc["columns"], doc["rows"]
-    fkeys = ["key", "label", "format", "unit", "higher_is", "source", "description"]
-    if not (isinstance(fields, list) and all(isinstance(f, dict) and set(fkeys) <= f.keys() for f in fields)):
-        r.fail(f"counties.json fields: each needs {', '.join(fkeys)}")
-        return
-    if [f["key"] for f in fields] != cols:
-        r.fail("counties.json: fields[].key must equal columns, in order")
-        return
-    bad = [f["key"] for f in fields if f["format"] not in COUNTY_FORMATS or f["higher_is"] not in HIGHER_IS]
-    if bad:
-        r.fail(f"counties.json fields: bad format/higher_is for {_sample(bad)} (formats {sorted(COUNTY_FORMATS)})")
-    missing = [k for k in ["geoid", "name", "state", "population", "land_km2", "density", "cbsa"] if k not in cols]
-    if missing:
-        r.fail(f"counties.json: missing columns {missing}")
-        return
-    if not isinstance(rows, list) or any(not isinstance(row, list) or len(row) != len(cols) for row in rows):
-        r.fail(f"counties.json: rows must be lists of {len(cols)} values")
-        return
-    fmt = {f["key"]: f["format"] for f in fields}
-    errs = Counter()
-    for row in rows:
-        rec = dict(zip(cols, row))
-        for k, v in rec.items():
-            if v is None:
-                continue
-            if fmt[k] == "text":
-                if not isinstance(v, str):
-                    errs[f"{k} not text"] += 1
-            elif not is_num(v) or (fmt[k] == "pct" and not 0 <= v <= 1) or (k in ("population", "land_km2", "density") and v < 0):
-                errs[f"{k} out of range"] += 1
-        if not (isinstance(rec["geoid"], str) and re.fullmatch(r"\d{5}", rec["geoid"])):
-            errs["geoid not 5 digits"] += 1
-        if city_ids is not None and rec["cbsa"] is not None and rec["cbsa"] not in city_ids:
-            errs["cbsa not a cities.json id"] += 1
-    if errs:
-        r.fail(f"counties.json: {dict(errs)}")
-    if ctx and ctx["counties"]:
-        want = [c.get("geoid") for c in ctx["counties"] if isinstance(c, dict)]
-        if [row[cols.index("geoid")] for row in rows] != want:
-            r.fail("counties.json: rows must be world.json counties, in the same order")
-    if r.count("FAIL") == fails_before:
-        r.ok(f"counties.json: {len(rows)} counties × {len(cols)} columns ({doc['vintage']})")
-
-
-def check_sources(r: Report, doc) -> set | None:
-    if not isinstance(doc, list):
-        r.fail("sources.json: expected a list")
-        return None
-    fails_before = r.count("FAIL")
-    keys = ["id", "title", "publisher", "homepage", "license", "description", "used_for", "vintage", "files"]
-    ids = set()
-    for s in doc:
-        what = f"sources.json {s.get('id') if isinstance(s, dict) else s!r}"
-        if not need_keys(r, what, s, keys):
-            continue
-        if s["id"] in ids:
-            r.fail(f"{what}: duplicate id")
-        ids.add(s["id"])
-        bad = [f for f in s["files"] if not isinstance(f, dict) or not {"file", "url", "retrieved", "sha256", "bytes"} <= f.keys()]
-        if bad:
-            r.fail(f"{what}: {len(bad)} file entries lack file/url/retrieved/sha256/bytes")
-        if not s["files"]:
-            r.warn(f"{what}: no files cited (not fetched yet?)")
-    if r.count("FAIL") == fails_before:
-        r.ok(f"sources.json: {len(doc)} sources, {sum(len(s['files']) for s in doc if isinstance(s, dict))} files")
-    return ids
-
-
-# ---------------------------------------------------------------- data quality
-
-
-def _interim(interim_dir: Path, name: str):
-    p = interim_dir / f"{name}.json"
-    return json.loads(p.read_text()) if p.exists() else None
-
-
-def county_population(acs5: dict, geoids) -> dict[str, float]:
-    """ACS county population (B01003_001) for the given geoids, where known."""
-    geos = acs5.get("data", {}).get("geos", {})
-    out = {}
-    for g in geoids:
-        pop = geos.get("0500000US" + g, {}).get("B01003_001")
-        if is_num(pop):
-            out[g] = pop
-    return out
-
-
-def quality_density(r: Report, ctx: dict, lenses: dict, samples, county_pop: dict[str, float]) -> float | None:
-    """Σ density × land area over US cells vs the ACS total of the map's counties. Returns the ratio."""
-    dens = next((l for l in lenses.get("lenses", []) if isinstance(l, dict) and l.get("id") == "density"), None)
-    if not dens or not isinstance(dens.get("values"), list) or len(dens["values"]) != ctx["n"] or not ctx["owner"]:
-        r.note("density conservation: no usable density lens")
-        return None
-    if not county_pop:
-        r.note("density conservation: no ACS county populations (acs_5yr interim missing)")
-        return None
-    hex_area = 1.5 * math.sqrt(3) * ctx["grid"]["radius"] ** 2
-    total = 0.0
-    for i, v in enumerate(dens["values"]):
-        if v is None or ctx["owner"][i] < 0:
-            continue
-        s = samples[i] if samples and i < len(samples) else None
-        land = sum(1 for k in s if k >= 0) / len(s) if s else 1.0
-        total += v * hex_area * land
-    acs_total = sum(county_pop.values())
-    ratio = total / acs_total
-    msg = (f"density conservation: Σ density × land area = {total / 1e6:.1f}M vs ACS county total {acs_total / 1e6:.1f}M "
-           f"({ratio:.2%}; tolerance ±{CONSERVATION_TOLERANCE:.1%}; land share {'from _world samples' if samples else 'assumed 1'})")
-    (r.ok if abs(ratio - 1) <= CONSERVATION_TOLERANCE else r.warn)(msg)
-    return ratio
-
-
 def quality_cities(r: Report, ctx: dict, cities: list) -> None:
     owner = ctx["owner"]
     if owner:
@@ -781,15 +499,6 @@ def quality_null_yields(r: Report, name: str, rows: list, published: dict | None
         r.note(f"{name} yields of 0 published as 0 by the ACS (small samples): {dict(confirmed)}")
     if zeros:
         r.warn(f"{name} yields exactly 0 (a stand-in for unknown?): {dict(zeros)}")
-
-
-def published_city_yields(acs1: dict | None) -> dict:
-    """{CBSA code: worker yields} recomputed from the acs_1yr interim, to tell real zeros from bugs."""
-    if not acs1:
-        return {}
-    from .build.yields import economy
-
-    return {code: economy(rec)["yields"] for code, rec in (acs1.get("data", {}).get("cbsa") or {}).items()}
 
 
 def quality_growth(r: Report, name: str, rows: list) -> None:
@@ -822,80 +531,6 @@ def quality_rivers(r: Report, ctx: dict) -> None:
         r.warn(f"rivers: {stray} vertices outside the map (contract says clipped)")
     else:
         r.ok(f"rivers: all {len(ctx['rivers'])} inside the map")
-
-
-def quality_counties(r: Report, ctx: dict, world_interim: dict | None, county_pop: dict[str, float], gaz: dict | None,
-                     ratio: float | None = None) -> None:
-    """Counties with ACS population that no hex sample hits, and whether their centre lands on a US cell.
-
-    A group of such counties is a WARN unless the density lens conserves population to
-    within the smaller of the tolerance and half that group's share. Dropping the group
-    would move the ratio by its whole share, so only then is the ratio evidence that
-    (at least most of) them are placed.
-    """
-    if not world_interim or "county_samples" not in world_interim:
-        r.note("county coverage: _world interim missing")
-        return
-    geoids = world_interim.get("counties") or [c.get("geoid") for c in ctx["counties"]]
-    hit = {k for s in world_interim["county_samples"] for k in s if k >= 0}
-    hit |= {k for k in (world_interim.get("county") or []) if is_int(k) and k >= 0}
-    unsampled = [(geoids[k], county_pop[geoids[k]]) for k in range(len(geoids)) if k not in hit and geoids[k] in county_pop]
-    if not unsampled:
-        r.ok("county coverage: every county with ACS population is hit by a hex sample")
-        return
-    total_pop = sum(county_pop.values())
-
-    def consistent(pop: float) -> bool:
-        return ratio is not None and abs(ratio - 1) < min(CONSERVATION_TOLERANCE, pop / total_pop / 2)
-
-    un_pop = sum(p for _, p in unsampled)
-    (r.note if consistent(un_pop) else r.warn)(
-        f"county coverage: {len(unsampled)} counties ({un_pop / 1e6:.2f}M people, {un_pop / total_pop:.2%}) are hit by no sample; "
-        + ("the density ratio is consistent with them being placed by their centre" if consistent(un_pop)
-           else "the density ratio cannot confirm they are placed (builders must place them by their centre)"))
-    if not (gaz and ctx["owner"] and "projection" in world_interim):
-        return
-    try:
-        from .core.geo import MapProjection
-        from .core.hexgrid import HexGrid
-
-        proj, grid = MapProjection(**world_interim["projection"]), HexGrid(**ctx["grid"])
-    except Exception as exc:  # geo.py is shared code; don't let it take the report down
-        r.note(f"county coverage: cannot project centres ({exc})")
-        return
-    off = []
-    for geoid, pop in unsampled:
-        g = gaz.get("counties", {}).get(geoid)
-        if not g:
-            off.append((geoid, pop, "no gazetteer point"))
-            continue
-        cell = grid.cell_at(*proj(g["lon"], g["lat"]))
-        if cell < 0 or ctx["owner"][cell] < 0:
-            off.append((geoid, pop, g.get("name")))
-    if off:
-        off_pop = sum(p for _, p, _ in off)
-        placed = consistent(off_pop)
-        names = _sample([f"{n} {g}" for g, _, n in sorted(off, key=lambda t: -t[1])])
-        (r.note if placed else r.warn)(
-            f"county coverage: {len(off)} unsampled counties ({off_pop:,.0f} people) have their centre off US land: {names}; "
-            + ("the density ratio is consistent with them being snapped onto land" if placed else "unless a builder snaps them they are dropped"))
-    else:
-        r.ok("county coverage: every unsampled county's centre is on a US land cell")
-
-
-def quality_lens_nulls(r: Report, ctx: dict, lenses: dict) -> None:
-    if not ctx["owner"]:
-        return
-    us = [i for i, o in enumerate(ctx["owner"]) if o >= 0]
-    for lens in lenses.get("lenses", []):
-        vals = lens.get("values") if isinstance(lens, dict) else None
-        if not isinstance(vals, list) or len(vals) != ctx["n"] or not us:
-            continue
-        share = sum(1 for i in us if vals[i] is None) / len(us)
-        (r.warn if share > LENS_NULL_WARN else r.ok)(f"lens {lens.get('id')}: {share:.1%} of {len(us)} US cells are null (warn above {LENS_NULL_WARN:.0%})")
-
-
-# ---------------------------------------------------------------- entry point
 
 
 def _load(r: Report, web_dir: Path, name: str, required: bool):
@@ -960,29 +595,19 @@ def run_builder_checks(r: Report, web_dir: Path, checks=None) -> None:
 def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = False, builder_checks_=None) -> Report:
     """Run every check and return the report.
 
+    interim_dir is unused since M0 (the interim-based quality checks went with the US sources); kept for callers.
     builder_checks_: None = discover the builder check() functions (part 3); a list of (name, fn) to run those
     instead; [] to skip part 3.
     """
     r = Report(quiet)
     r.section("contracts (docs/DATA_CONTRACTS.md v2)")
     docs = {name: _load(r, web_dir, name, True) for name in REQUIRED}
-    docs.update({name: _load(r, web_dir, name, False) for name in OPTIONAL})
     ctx = check_world(r, docs["world.json"]) if docs["world.json"] is not None else None
-    source_ids = check_sources(r, docs["sources.json"]) if docs["sources.json"] is not None else None
     yield_keys = check_nation(r, docs["nation.json"]) if docs["nation.json"] is not None else YIELD_KEYS
-    city_ids = None
     if docs["cities.json"] is not None:
         check_cities(r, docs["cities.json"], ctx, yield_keys)
-        if isinstance(docs["cities.json"], list):
-            city_ids = {c.get("id") for c in docs["cities.json"] if isinstance(c, dict)}
     if docs["states.json"] is not None:
         check_states(r, docs["states.json"], ctx, yield_keys)
-    if docs["lenses.json"] is not None:
-        check_lenses(r, docs["lenses.json"], ctx, source_ids)
-    if docs["resources.json"] is not None:
-        check_resources(r, docs["resources.json"], ctx, source_ids, city_ids)
-    if docs["counties.json"] is not None:
-        check_counties(r, docs["counties.json"], ctx, city_ids)
     check_growth(r, docs)
 
     r.section("data quality")
@@ -990,23 +615,10 @@ def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = Fal
         r.note("world.json unusable; skipping the data-quality report")
         run_builder_checks(r, web_dir, builder_checks_)
         return r
-    wi = _interim(interim_dir, "_world")
-    world_interim = wi.get("data") if wi else None
-    acs5 = _interim(interim_dir, "acs_5yr")
-    gaz = _interim(interim_dir, "census_gazetteer")
-    geoids = [c.get("geoid") for c in ctx["counties"] if isinstance(c, dict)]
-    geoids = [g for g in geoids if isinstance(g, str) and g[:2] not in CONUS_EXCLUDE]
-    county_pop = county_population(acs5, geoids) if acs5 else {}
-    samples = world_interim.get("county_samples") if world_interim else None
-    ratio = None
-    if isinstance(docs["lenses.json"], dict):
-        ratio = quality_density(r, ctx, docs["lenses.json"], samples, county_pop)
-        quality_lens_nulls(r, ctx, docs["lenses.json"])
-    quality_counties(r, ctx, world_interim, county_pop, gaz.get("data") if gaz else None, ratio)
     if isinstance(docs["cities.json"], list):
         cities = [c for c in docs["cities.json"] if isinstance(c, dict)]
         quality_cities(r, ctx, cities)
-        quality_null_yields(r, "cities", cities, published_city_yields(_interim(interim_dir, "acs_1yr")))
+        quality_null_yields(r, "cities", cities)
         quality_growth(r, "cities", cities)
     if isinstance(docs["states.json"], list):
         states = [s for s in docs["states.json"] if isinstance(s, dict)]

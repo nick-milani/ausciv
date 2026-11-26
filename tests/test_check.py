@@ -2,7 +2,6 @@
 
 import copy
 import json
-import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,7 +12,6 @@ YIELDS = {"food": 10, "production": 20, "gold": 3.5e9, "science": 5, "culture": 
 ECON = {"population": 1000, "employed": 500, "yields": YIELDS, "jobs": {"agriculture": 10, "mining": None},
         "median_income": 60000, "median_rent": 1200, "home_value": 300000, "unemployment": 0.05, "rent_burden": 0.3,
         "gdp": 3.5e9, "gdp_year": 2024, "growth": 0.031, "growth_years": [2021, 2025]}
-HEX_AREA = 1.5 * math.sqrt(3) * 25.0**2
 
 
 def dataset():
@@ -59,34 +57,8 @@ def dataset():
     nation = {"vintage": "ACS 2025 1-year", "year": 2025, "gdp_vintage": None, "nation": ECON, "industries": {"agriculture": "Agriculture"},
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f", "unit": "workers", "description": "d"}
                          for k in check.YIELD_KEYS]}
-    # Population 2000 + 1000 spread as density over full-land cells → conserves exactly.
-    d0, d1 = 1000 / (2 * HEX_AREA), 2000 / (2 * HEX_AREA)
-    lenses = {"vintage": "ACS 2024 5-year", "groups": [{"id": "people", "name": "People"}],
-              "lenses": [{"id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "*",
-                          "unit": "people / km²", "format": "float", "scale": "log", "domain": [1, 2000],
-                          "ramp": ["#000000", "#ffffff"], "higher_is": "neutral", "source": "acs_5yr", "description": "d",
-                          "values": [d0, d0, None, d1, d1, None]}]}
-    sources = [{"id": "acs_5yr", "title": "ACS", "publisher": "Census", "homepage": "h", "license": "pd", "description": "d",
-                "used_for": ["lenses"], "vintage": "2024", "files": [{"file": "a", "url": "u", "retrieved": "t", "sha256": "s", "bytes": 1}]}]
-    resources = {"types": [{"id": "nuclear", "name": "Nuclear", "category": "energy", "emoji": "*", "icon": "r-n", "color": "#e8d44d",
-                            "unit": "MW", "description": "≥ 1 MW", "source": "acs_5yr"}],
-                 "items": [{"type": "nuclear", "name": "P", "x": 5.0, "y": 5.0, "cell": 0, "value": 100, "detail": "",
-                            "state": "AL", "cbsa": "10000"}],
-                 "summary": {"note": "mapped sites only", "national": {"nuclear": {"count": 1, "value": 100, "unit": "MW"}},
-                             "states": {"AL": {"nuclear": {"count": 1, "value": 100, "unit": "MW"}}}}}
-    county_fields = [{"key": k, "label": k, "format": f, "unit": None, "higher_is": "neutral", "source": "acs_5yr",
-                      "description": "d"}
-                     for k, f in [("geoid", "text"), ("name", "text"), ("state", "text"), ("population", "int"),
-                                  ("land_km2", "km2"), ("density", "float"), ("poverty", "pct"), ("cbsa", "text")]]
-    counties = {"vintage": "ACS 2024 5-year", "fields": county_fields, "columns": [f["key"] for f in county_fields],
-                "rows": [["01001", "A County", "AL", 1000, 100.0, 10.0, 0.12, "10000"],
-                         ["01003", "B County", "AL", 2000, 50.0, 40.0, None, None]]}
-    interim = {
-        "_world": {"data": {"counties": ["01001", "01003"], "county_samples": [[0] * 7, [0] * 7, [], [1] * 7, [1] * 7, []]}},
-        "acs_5yr": {"data": {"geos": {"0500000US01001": {"B01003_001": 1000.0}, "0500000US01003": {"B01003_001": 2000.0}}}},
-    }
-    return {"world.json": world, "cities.json": cities, "states.json": states, "nation.json": nation,
-            "lenses.json": lenses, "sources.json": sources, "resources.json": resources, "counties.json": counties}, interim
+    interim = {}
+    return {"world.json": world, "cities.json": cities, "states.json": states, "nation.json": nation}, interim
 
 
 class CheckTest(unittest.TestCase):
@@ -109,30 +81,6 @@ class CheckTest(unittest.TestCase):
         rep = self.run_check(*dataset())
         self.assertEqual(self.levels(rep, "FAIL"), [])
         self.assertEqual(self.levels(rep, "WARN"), [])
-        self.assertTrue(any("density conservation" in m and "100.00%" in m for m in self.levels(rep, "PASS")))
-
-    def test_missing_optional_is_a_note(self):
-        web, interim = dataset()
-        web["resources.json"] = None
-        web["counties.json"] = None
-        for s in web["states.json"]:
-            s["energy"] = None  # what states.py writes when resources.json is not built
-        rep = self.run_check(web, interim)
-        self.assertFalse(rep.failed)
-        notes = " | ".join(self.levels(rep, "NOTE"))
-        self.assertIn("resources.json", notes)
-        self.assertIn("counties.json", notes)
-
-    def test_oil_summary_value_is_null(self):
-        web, interim = dataset()
-        res = web["resources.json"]
-        res["types"].append({**res["types"][0], "id": "oil", "unit": "km² play area"})
-        res["items"].append({**res["items"][0], "type": "oil", "value": 5000})
-        res["summary"]["national"]["oil"] = {"count": 1, "value": None, "unit": "km² play area"}
-        res["summary"]["states"]["AL"]["oil"] = {"count": 1, "value": None, "unit": "km² play area"}
-        self.assertFalse(self.run_check(web, interim).failed)
-        res["summary"]["national"]["oil"]["value"] = 5000
-        self.assertTrue(self.run_check(web, interim).failed)
 
     def test_missing_required_fails(self):
         web, interim = dataset()
@@ -147,8 +95,6 @@ class CheckTest(unittest.TestCase):
 
     def test_contract_violations(self):
         cases = {
-            "lens value on water": lambda w: w["lenses.json"]["lenses"][0]["values"].__setitem__(2, 5.0),
-            "lens wrong length": lambda w: w["lenses.json"]["lenses"][0]["values"].pop(),
             "owner out of range": lambda w: w["world.json"]["owner"].__setitem__(0, 7),
             "relief on water": lambda w: w["world.json"]["relief"].__setitem__(2, 2),
             "pct over 100": lambda w: w["world.json"]["pct"]["crop"].__setitem__(0, 90),
@@ -157,8 +103,6 @@ class CheckTest(unittest.TestCase):
             "bad yield key": lambda w: w["cities.json"][0].__setitem__("yields", {"food": 1}),
             "unemployment as percent": lambda w: w["states.json"][0].__setitem__("unemployment", 5.0),
             "state order": lambda w: w["states.json"].reverse(),
-            "bad resource type": lambda w: w["resources.json"]["items"][0].__setitem__("type", "unicorn"),
-            "sources without sha": lambda w: w["sources.json"][0]["files"][0].pop("sha256"),
             "rank too big": lambda w: w["states.json"][0]["ranks"].__setitem__("food", 9),
             "string population": lambda w: w["nation.json"]["nation"].__setitem__("population", "1000"),
             "water above sea level": lambda w: w["world.json"]["elev"].__setitem__(2, 500),
@@ -169,9 +113,6 @@ class CheckTest(unittest.TestCase):
                                                    w["states.json"][1]["ranks"].__setitem__("gold", 1)),
             "rank on null yield": lambda w: w["states.json"][0]["ranks"].__setitem__("culture", 1),
             "nation missing econ fields": lambda w: [w["nation.json"]["nation"].pop(k) for k in ("population", "gdp", "median_income")],
-            "pct lens as percent": lambda w: w["lenses.json"]["lenses"].append(
-                {**w["lenses.json"]["lenses"][0], "id": "share", "format": "pct", "scale": "linear",
-                 "values": [50.0, 20.0, None, 10.0, 5.0, None]}),
             "city in unknown state": lambda w: w["cities.json"][0].__setitem__("states", ["ZZ"]),
             "metro not a bool": lambda w: w["cities.json"][0].__setitem__("metro", "yes"),
             "capital not a bool": lambda w: w["cities.json"][1].__setitem__("capital", 0),
@@ -193,7 +134,6 @@ class CheckTest(unittest.TestCase):
             "footprint unsorted": lambda w: w["cities.json"][0].__setitem__("footprint", [1, 0]),
             "footprint on water": lambda w: w["cities.json"][0].__setitem__("footprint", [0, 2]),
             "city missing footprint": lambda w: w["cities.json"][0].pop("footprint"),
-            "county geoid not a string": lambda w: w["cities.json"][0].__setitem__("counties", [1001]),
             "pop_series negative": lambda w: w["cities.json"][0]["pop_series"].__setitem__("2021", -5),
             "pop_series bad year": lambda w: w["cities.json"][0]["pop_series"].__setitem__("y2", 5),
             "peer is self": lambda w: w["cities.json"][0].__setitem__("peers", ["10000"]),
@@ -208,21 +148,6 @@ class CheckTest(unittest.TestCase):
             "energy total wrong": lambda w: w["states.json"][0]["energy"].__setitem__("total", 999),
             "energy without note": lambda w: w["states.json"][0]["energy"].pop("note"),
             "energy sites disagree": lambda w: w["states.json"][0]["energy"]["sites"].__setitem__("nuclear", 0),
-            # resources state / cbsa / summary
-            "resource unknown state": lambda w: w["resources.json"]["items"][0].__setitem__("state", "ZZ"),
-            "resource unknown cbsa": lambda w: w["resources.json"]["items"][0].__setitem__("cbsa", "99999"),
-            "resource missing cbsa": lambda w: w["resources.json"]["items"][0].pop("cbsa"),
-            "summary missing": lambda w: w["resources.json"].pop("summary"),
-            "summary count off": lambda w: w["resources.json"]["summary"]["national"]["nuclear"].__setitem__("count", 2),
-            "summary value off": lambda w: w["resources.json"]["summary"]["states"]["AL"]["nuclear"].__setitem__("value", 5),
-            "summary missing state": lambda w: w["resources.json"]["summary"].__setitem__("states", {}),
-            # counties.json
-            "county columns vs fields": lambda w: w["counties.json"]["columns"].reverse(),
-            "county row too short": lambda w: w["counties.json"]["rows"][0].pop(),
-            "county pct as percent": lambda w: w["counties.json"]["rows"][0].__setitem__(6, 12.0),
-            "county unknown cbsa": lambda w: w["counties.json"]["rows"][1].__setitem__(7, "99999"),
-            "county order": lambda w: w["counties.json"]["rows"].reverse(),
-            "county bad format": lambda w: w["counties.json"]["fields"][3].__setitem__("format", "weird"),
         }
         for label, mutate in cases.items():
             web, interim = dataset()
@@ -230,14 +155,6 @@ class CheckTest(unittest.TestCase):
             mutate(web)
             with self.subTest(label):
                 self.assertTrue(self.run_check(web, interim).failed, label)
-
-    def test_published_zero_is_a_note(self):
-        web, interim = dataset()
-        web["cities.json"][0]["yields"] = {**YIELDS, "food": 0}
-        interim["acs_1yr"] = {"data": {"cbsa": {"10000": {"C24030_004": 0.0, "C24030_031": 0.0}}}}
-        rep = self.run_check(web, interim)
-        self.assertEqual(self.levels(rep, "WARN"), [])
-        self.assertTrue(any("published as 0" in m for m in self.levels(rep, "NOTE")))
 
     def test_null_growth_is_fine(self):
         web, interim = dataset()
@@ -253,7 +170,6 @@ class CheckTest(unittest.TestCase):
         web, interim = dataset()
         web["cities.json"][1]["cell"] = 0  # shares Big's cell
         web["cities.json"][1]["footprint"] = [0, 3, 4]
-        web["lenses.json"]["lenses"][0]["values"][0] *= 3  # breaks conservation
         web["world.json"]["rivers"].append({"name": "Lost", "rank": 5, "pts": [-500.0, -500.0, -400.0, -450.0]})
         web["cities.json"][0]["yields"] = {**YIELDS, "food": 0}
         web["cities.json"][0]["ranks"] = {**web["cities.json"][0]["ranks"], "food": 2}
@@ -261,47 +177,16 @@ class CheckTest(unittest.TestCase):
         rep = self.run_check(web, interim)
         warns = " | ".join(self.levels(rep, "WARN"))
         self.assertFalse(rep.failed)
-        for text in ("density conservation", "more than one city", "outside the map", "exactly 0"):
+        for text in ("more than one city", "outside the map", "exactly 0"):
             self.assertIn(text, warns)
 
-    def test_city_on_water_and_null_lens_share(self):
+    def test_city_on_water(self):
         web, interim = dataset()
         web["cities.json"][1]["cell"] = 2
         web["cities.json"][1]["footprint"] = [2, 3, 4]
-        web["lenses.json"]["lenses"][0]["values"][3] = None
         rep = self.run_check(web, interim)
         warns = " | ".join(self.levels(rep, "WARN"))
         self.assertIn("non-land cells: 1", warns)
-        self.assertIn("lens density: 25.0%", warns)
-
-    def test_partial_land_share(self):
-        """Cells half covered by county samples count half their area."""
-        web, interim = dataset()
-        interim["_world"]["data"]["county_samples"][0] = [0, 0, 0, -1, -1, -1, 0]  # 4/7 land
-        rep = self.run_check(web, interim)
-        self.assertTrue(any("density conservation" in m for m in self.levels(rep, "WARN")))
-
-    def _add_unsampled_county(self, web, interim, pop):
-        interim["_world"]["data"]["counties"].append("01005")
-        web["world.json"]["counties"].append({"geoid": "01005", "name": "C County"})
-        interim["acs_5yr"]["data"]["geos"]["0500000US01005"] = {"B01003_001": pop}
-
-    def test_unsampled_county_placed_is_noted(self):
-        """The lens carries the unsampled county's people (ratio exactly 1), so the line is only a NOTE."""
-        web, interim = dataset()
-        self._add_unsampled_county(web, interim, 1000.0)
-        web["lenses.json"]["lenses"][0]["values"][0] *= 2  # cells 0/1 now carry 2000 = counties 01001 + 01005
-        web["lenses.json"]["lenses"][0]["values"][1] *= 2
-        rep = self.run_check(web, interim)
-        self.assertTrue(any("hit by no sample" in m and "consistent" in m for m in self.levels(rep, "NOTE")))
-
-    def test_dropped_unsampled_county_warns(self):
-        """A county dropped by the builders: the ratio is short by exactly its share, so the check can't vouch for it."""
-        web, interim = dataset()
-        self._add_unsampled_county(web, interim, 5.0)  # 0.17%: inside CONSERVATION_TOLERANCE, so only this line can tell
-        rep = self.run_check(web, interim)
-        self.assertTrue(any("density conservation" in m for m in self.levels(rep, "PASS")))
-        self.assertTrue(any("hit by no sample" in m for m in self.levels(rep, "WARN")))
 
 
 if __name__ == "__main__":
