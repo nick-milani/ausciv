@@ -32,7 +32,7 @@ export function playIntro(app, { music, startBattle }) {
   app.ui.setMapToggle("hologram", false);
   app.ui.setMapToggle("retro", false);
   // Every time: from black, on the whole continent at the furthest zoom (no flight out from wherever we were), with
-  // the calm theme playing until the strike, then the metal from its top.
+  // the calm theme playing until the strike, then the thriller from its top.
   const black = document.createElement("div");
   black.className = "intro-black";
   body.append(black);
@@ -188,12 +188,11 @@ export function playIntro(app, { music, startBattle }) {
     cam.stop();
     cam.flyTo(to.x, to.y, to.scale, DIVE_MS);
     const t0 = performance.now();
-    let next = 0, holo = false, retro = false;
+    let next = 0, holo = false;
     while (cam.flight && !skip) {
       const f = (performance.now() - t0) / DIVE_MS;
       while (next < CAPTIONS.length && f >= CAPTIONS[next][0]) say(CAPTIONS[next++][1]);
       if (!holo && f > 0.2) { holo = true; app.ui.setMapToggle("hologram", true); glitch(180); }
-      if (!retro && f > 0.58) { retro = true; app.ui.setMapToggle("retro", true); glitch(220); }
       app.requestDraw();
       await sleep(50);
     }

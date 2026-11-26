@@ -64,6 +64,7 @@ export function install(app) {
     muteBtn?.classList.toggle("muted", music.muted);
   };
   music.onchange();
+  app.on("pause", ({ on }) => { music.setHeld(on); }); // the score stops while the game is paused
   // Music everywhere, not only in the cold open: the first click or key on any screen starts it (browsers allow
   // sound only after one), and it plays on, quieter under a battle.
   const firstGesture = () => {

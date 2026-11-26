@@ -9,7 +9,7 @@
 //   left click a unit or building = select (Shift adds or removes) · left drag = box select (units)
 //   right click = the smart command: move here; with haul crawlers over ore, harvest it; with a building selected,
 //     set its rally point; on an enemy, go to it (combat arrives in M4)
-//   right or middle drag, WASD / arrow keys, two-finger trackpad, or the radar = scroll (no edge scrolling) · wheel = zoom
+//   right or middle drag, WASD / arrow keys, two-finger sideways swipe, or the radar = scroll (no edge scrolling) · wheel / two fingers up-down / pinch = zoom
 //   Ctrl+1–9 = set a control group, 1–9 = select it (twice: centre) · E Army · T Attack · R Defend base · G Stop
 //   Sidebar: click an icon to build, click READY to place (left click on the map; right click or Esc cancels the
 //     placement), right-click an icon to cancel and refund. Deploy: the mobile camp's button (or double-click it).
@@ -81,6 +81,13 @@ export function install(app) {
     if (!app.emit("menu", { from: "battle" })) app.setMode(null);
   }
 
+  /** Pause or resume; app "pause" {on} lets the score hold while the game is paused. */
+  function setPaused(on) {
+    if (!!B.paused === !!on) return;
+    B.paused = !!on;
+    B.last = 0;
+    app.emit("pause", { on: B.paused });
+  }
   const selEntities = () => B.sim.entities.filter((e) => B.selected.includes(e.id));
   const showSel = () => {
     if (!B) return;
@@ -555,7 +562,7 @@ export function install(app) {
     if (!B || B.demo || e.defaultPrevented || e.altKey && !/^Digit[1-9]$/.test(e.code)) return;
     const t = e.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-    if (e.key === "Pause") { e.preventDefault(); if (!app.emit("menu", { from: "battle" })) B.paused = !B.paused; return; }
+    if (e.key === "Pause") { e.preventDefault(); if (!app.emit("menu", { from: "battle" })) setPaused(!B.paused); return; }
     if (B.paused) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     const mod = e.ctrlKey || e.metaKey;
@@ -757,6 +764,23 @@ export function install(app) {
     const sizeOf = (t) => (t.kind === "building" ? Math.max(t.w, t.h) / 2 + 0.15 : Math.max(t.radius * 2.2, px * 17));
     const posOf = (t) => (t.kind === "building" ? [t.x, t.y] : [t.px + (t.x - t.px) * a, t.py + (t.y - t.py) * a]);
     // Held targets of the selection.
+    // Health bars over every enemy your units are attacking (any of them, selected or not), and the one you just
+    // ordered an attack on, so you can see the fight going your way.
+    const fought = new Set();
+    for (const u of B.sim.entities) if (u.owner === B.me && u.target) fought.add(u.target);
+    if (B.lock) fought.add(B.lock.id);
+    for (const id of fought) {
+      const t = byId.get(id);
+      if (!t || t.owner === B.me || t.id === B.inspect || t.hp <= 0) continue;
+      if (t.kind === "building" ? !f.explored[g.cellAt(t.x, t.y)] : !f.visible[g.cellAt(t.x, t.y)]) continue;
+      const fr = Math.max(0, t.hp / t.maxHp);
+      const [x, y] = posOf(t);
+      const bw = t.kind === "building" ? t.w + 0.2 : Math.max(t.radius * 2.2, px * 22), bh = Math.max(px * 4, t.kind === "building" ? 0.08 : 0);
+      const bx = x - bw / 2, by = t.kind === "building" ? g.oy + t.cy - 0.3 : y - Math.max(t.radius * 1.4, px * 16) - bh;
+      ctx.fillStyle = "#000"; ctx.fillRect(bx - px, by - px, bw + px * 2, bh + px * 2);
+      ctx.fillStyle = fr > 0.5 ? "#36e05a" : fr > 0.25 ? "#ffc23a" : "#ff3a2a";
+      ctx.fillRect(bx, by, bw * fr, bh);
+    }
     const held = new Set();
     for (const id of B.selected) { const u = byId.get(id); if (u?.target) held.add(u.target); }
     for (const id of held) {
@@ -976,6 +1000,7 @@ export function install(app) {
   }
   function exit() {
     if (B) cancelAnimationFrame(B.raf);
+    if (B?.paused) app.emit("pause", { on: false });
     B = null;
     for (const r of removers) r?.();
     removers = [];
@@ -1029,7 +1054,7 @@ export function install(app) {
     get demo() { return !!B?.demo; },
     get paused() { return !!B?.paused; },
     /** Pause or resume the battle (the main menu pauses it). */
-    pause(on) { if (B) { B.paused = !!on; B.last = 0; } },
+    pause(on) { if (B) setPaused(on); },
     takeOver: () => B && takeOver(commanderUnit()),
     // The cold open (campaign/intro.js): a battle entered with {cinematic, hidden} runs unseen, then shows, while the
     // camera dives from Australia; endCinematic() hands the camera and the screen to the battle.

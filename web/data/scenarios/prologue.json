@@ -501,7 +501,7 @@
     }
   },
   "music": {
-    "src": "assets/music/black-ridge.mp3",
-    "start": 16
+    "src": "assets/music/vault-chase-violas-take1.mp3",
+    "start": 0
   }
 }

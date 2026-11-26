@@ -33,7 +33,7 @@ const TRACKS = {
   // The campaign map and the menus: the Bourne-style thriller takes, in turn (the vault cutscene keeps violas take 2).
   map: [{ src: "assets/music/vault-chase-take1.mp3", start: 0 }, { src: "assets/music/vault-chase-take2.mp3", start: 0 },
     { src: "assets/music/vault-chase-violas-take1.mp3", start: 0 }],
-  intro: [{ src: "assets/music/black-ridge.mp3", start: 16 }], // the cold open, the menus, the prologue
+  intro: [{ src: "assets/music/vault-chase-violas-take1.mp3", start: 0 }], // the cold open's dive and the prologue (black-ridge retired: Nick)
   battle: [{ src: "assets/music/iron-march.mp3", start: 16 }], // Mission 1
   core: [{ src: "assets/music/neon-foundry.mp3", start: 0 }], // the ending
   twist: [{ src: "assets/music/vault-chase-violas-take2.mp3", start: 0 }], // the vault cutscene: violas from the first bar (Nick's pick)
@@ -43,12 +43,13 @@ const SFX_KEY = "ausciv.sfx-muted";
 export function createMusic() {
   let ctx = null, master = null, bus = null, gtr = null, noise = null, sfxBus = null, sfxGain = null;
   const LEVEL = 0.55; // the score's normal level (the battle sits it lower; setLevel() puts it back)
-  let timer = 0, nextTime = 0, step = 0, playing = false, level = LEVEL;
+  let timer = 0, nextTime = 0, step = 0, playing = false, level = LEVEL, held = false; // held: the game is paused
   // On unless the player muted it with the ♪ button.
   let muted = false;
   try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
   let track = "map", trackNode = null, trackGain = null, synth = false;
   const trackBufs = new Map(); // src → Promise<AudioBuffer|null>
+  const songs = new Set(); // every song source started and not yet stopped: a new song stops all the others
   const turn = {}; // which of each part's tracks plays next (a part not yet played starts at its first)
   // Sound effects and voices have their own switch, on unless the player turned them off.
   let sfxMuted = false;
@@ -241,8 +242,13 @@ export function createMusic() {
       og.gain.cancelScheduledValues(now); og.gain.setValueAtTime(og.gain.value, now); og.gain.linearRampToValueAtTime(0, now + fade);
       setTimeout(() => { try { old.stop(); } catch { /* done */ } }, fade * 1000 + 100);
     }
+    // Never two songs: anything else still sounding (a fade whose stop was skipped, a race) goes now, except the one
+    // fading out just above.
+    for (const s of songs) if (s !== trackNode) { try { s.stop(); } catch { /* done */ } songs.delete(s); }
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buf;
+    songs.add(src);
+    src.addEventListener("ended", () => songs.delete(src));
     const from = Math.min(T.start, buf.duration - 1);
     g.gain.setValueAtTime(0, now);
     g.gain.linearRampToValueAtTime(1, now + fade);
@@ -284,7 +290,7 @@ export function createMusic() {
     const g = master.gain, now = ctx.currentTime;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(playing && !muted ? level : 0, now + secs);
+    g.linearRampToValueAtTime(playing && !muted && !held ? level : 0, now + secs);
   }
 
   function waitForGesture(fadeIn) {
@@ -535,6 +541,9 @@ export function createMusic() {
       api.onchange?.();
     },
     setLevel(v = LEVEL, secs = 1) { level = v; applyGain(secs); },
+    /** Hold the score silent while the game is paused (the player's mute setting is untouched). */
+    setHeld(on, secs = 0.4) { if (held !== !!on) { held = !!on; applyGain(secs); } },
+    get held() { return held; },
     /** Start a part's song again from its top, fading in from silence (the intro does this every time it plays). */
     restart(name = track, { fadeIn = 3 } = {}) {
       if (!TRACKS[name]) return;
@@ -543,7 +552,9 @@ export function createMusic() {
       turn[name] = 0;
       synth = false;
       clearInterval(timer);
-      if (trackNode) { try { trackNode.stop(); } catch { /* done */ } trackNode = null; }
+      for (const s of songs) { try { s.stop(); } catch { /* done */ } }
+      songs.clear();
+      trackNode = null;
       playing = true;
       const now = ctx.currentTime;
       master.gain.cancelScheduledValues(now);
