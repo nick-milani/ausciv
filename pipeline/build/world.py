@@ -50,8 +50,9 @@ WATER_NOTE = (
 
 FLAT, HILLS, MOUNTAINS, PEAKS = range(4)
 LAND_MIN_ALT_M = -100  # ETOPO samples below this inside a land hex are treated as sea floor
-# Scaled to Australia, the flattest continent: usaciv's US thresholds (85 m / 260 m) left the Pilbara 94% flat.
-HILLS_STD_M, MOUNTAINS_STD_M, MOUNTAINS_MEAN_M, PEAKS_MEAN_M, PEAKS_MAX_M = 45, 110, 1300, 1700, 1850
+# Scaled to Australia, the flattest continent, and exaggerated on purpose (spec: "always summer", nice mountains):
+# usaciv's US thresholds (85 m / 260 m) left the Pilbara 94% flat.
+HILLS_STD_M, MOUNTAINS_STD_M, MOUNTAINS_MEAN_M, PEAKS_MEAN_M, PEAKS_MAX_M = 38, 85, 1000, 1400, 1700
 RELIEF_TABLE = [
     {"id": FLAT, "name": "Flat", "rule": f"Elevation standard deviation inside the hex under {HILLS_STD_M} m."},
     {"id": HILLS, "name": "Hills", "rule": f"Elevation standard deviation ≥ {HILLS_STD_M} m."},
@@ -69,7 +70,7 @@ NONE, RAINFOREST, EUCALYPT, SAVANNA, SPINIFEX, DUNES, GIBBER, SALT, NULLARBOR, C
 COVER = [
     (URBAN, "urban", "Urban", "#8a8378", "A city of 300,000 people or more (Natural Earth POP_MAX) stands in the hex."),
     (SALT, "salt_lake", "Salt lake", "#e6ddd0", "At least 3 of the hex's 7 sample points fall inside a Natural Earth salt lake (Eyre, Torrens, Gairdner, Frome, Mackay, Barlee, Disappointment)."),
-    (ALPINE, "alpine", "Alpine", "#c9d3cf", "Highest ETOPO1 sample ≥ 1,500 m south of 35°S, or ≥ 1,200 m in Tasmania: the Alps and the Central Plateau."),
+    (ALPINE, "alpine", "Alpine", "#c9d3cf", "Highest ETOPO1 sample ≥ 1,300 m south of 35°S, or ≥ 1,000 m in Tasmania: the Alps and the Central Plateau."),
     (RAINFOREST, "rainforest", "Rainforest", "#1f5a34", "Wet tropics (rainfall ≥ 1,500 mm north of 19.5°S within 120 km of the east coast) or western Tasmania (west of 146.5°E, rainfall ≥ 1,400 mm)."),
     (WETLAND, "wetland", "Floodplain", "#4f8a6e", "Tropical coast (north of 18°S) under 15 m and flat, next to the sea: Kakadu and the Gulf floodplains."),
     (SAVANNA, "savanna", "Tropical savanna", "#b39a4a", "North of 20.5°S with rainfall ≥ 500 mm."),
@@ -138,7 +139,7 @@ def classify_cover(*, lat: float, lon: float, elev: float, elev_max: float, reli
         return URBAN
     if salt_share >= 3 / 7:
         return SALT
-    if (lat < -35 and elev_max >= 1500) or (lat < -40.5 and elev_max >= 1200):
+    if (lat < -35 and elev_max >= 1300) or (lat < -40.5 and elev_max >= 1000):
         return ALPINE
     if (lat > -19.5 and rain >= 1500 and d_east <= 120) or (lat < -40.5 and lon < 146.5 and rain >= 1400):
         return RAINFOREST

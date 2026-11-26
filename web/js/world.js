@@ -102,12 +102,31 @@ export function prepareWorld(world, cities, extras = {}) {
     stateLines, nationLines, coastLines, foreignCoast, cityByCell, coverRGB: null, stateLabels: null,
     resources: null, terrainColors: null, colors: null, rgb: null, dim: null,
   };
+  prepared.lat = cellLatitudes(world, grid);
   prepared.coverRGB = tables.cover.reduce((a, t) => ((a[t.id] = t.color ? parseHex(t.color) : null), a), []);
   prepared.waterRGB = tables.water.reduce((a, t) => ((a[t.id] = t.color ? parseHex(t.color) : null), a), []);
   prepared.terrainColors = terrainColors(prepared);
   prepared.stateLabels = computeStateLabels(prepared);
   prepared.resources = prepareResources(extras.resources);
   return prepared;
+}
+
+/** Latitude of every cell centre (Float32Array), from world.json `projection` (Albers inverse, as in geo.py), or null. */
+function cellLatitudes(world, grid) {
+  const p = world.projection;
+  if (!p || !p.albers) return null;
+  const RAD = Math.PI / 180, RE = 6371.0088, a = p.albers;
+  const n = (Math.sin(a.lat1 * RAD) + Math.sin(a.lat2 * RAD)) / 2;
+  const c = Math.cos(a.lat1 * RAD) ** 2 + 2 * n * Math.sin(a.lat1 * RAD);
+  const rho0 = (RE * Math.sqrt(c - 2 * n * Math.sin(a.lat0 * RAD))) / n;
+  const sg = n > 0 ? 1 : -1;
+  const lat = new Float32Array(grid.size);
+  for (let i = 0; i < grid.size; i++) {
+    const X = grid.cx(i) + p.min_x - p.margin, Y = p.max_y + p.margin - grid.cy(i);
+    const rho = sg * Math.hypot(X, rho0 - Y);
+    lat[i] = Math.asin(Math.max(-1, Math.min(1, (c - ((rho * n) / RE) ** 2) / (2 * n)))) / RAD;
+  }
+  return lat;
 }
 
 export const isCapital = (city) => (city.capital != null ? !!city.capital : city.id === "47900");
@@ -140,11 +159,21 @@ function landRGB(w, i) {
   return c;
 }
 
+// "Always summer" (spec): warm coasts get turquoise shallows; the cold south coast and Tasmania keep deep blue.
+const TURQ = [36, 196, 204], LAGOON = [96, 228, 222];
+/** A warm-water cell: sea north of about 34°S (most of the coast, and the reef shelf off Queensland). */
+export const isWarmSea = (w, i) => !!w.lat && w.water[i] !== 3 && w.water[i] !== 0 && w.lat[i] > -33.8;
+
 function terrainRGB(w, i) {
   const { elev, owner } = w.raw;
   const wt = w.water[i];
   if (wt) {
     const base = w.waterRGB[wt] || w.waterRGB[1];
+    if (isWarmSea(w, i) && elev[i] > -90) {
+      // Turquoise over the shallow shelf, brightest in the shallowest water, fading into the open-sea blue.
+      const t = Math.min(1, Math.max(0, (elev[i] + 90) / 80));
+      return mix(mix(base, TURQ, 0.35 + 0.45 * t), LAGOON, t * t * 0.55);
+    }
     if (wt === 1) return mix(base, OCEAN_DEEP, Math.min(1, Math.max(0, -elev[i] / 4000)));
     if (wt === 2) return shade(base, Math.max(-0.08, Math.min(0.06, (elev[i] + 100) / 1500)));
     return base;

@@ -676,8 +676,8 @@ function planCell(env, i) {
   const desert = ARID_COVERS.has(cv);
   // Snow: only the Australian Alps and the Tasmanian highlands (alpine cover) carry it, on their highest summits.
   const emax = w.raw.elev_max ? w.raw.elev_max[i] : elev;
-  const snowy = cv === COVER.ALPINE && (rel >= 2 || emax > 1700);
-  const alpine = rel === 3 || (cv === COVER.ALPINE && rel === 2 && emax > 1900); // Kosciuszko gets the big peak
+  const snowy = cv === COVER.ALPINE && (rel >= 1 || emax > 1500);
+  const alpine = rel === 3 || (cv === COVER.ALPINE && rel === 2 && emax > 1700); // the Main Range gets the big peaks
   const near = atLeast(lod, "near"), mid = atLeast(lod, "mid"), close = lod === "close";
   const c = { w, i, h, vary, up, rel, cv, elev, alpine, isForest, forestPct, desert, snowy, near, lod, city, bridges: env.bridges };
 
@@ -825,7 +825,8 @@ function planCell(env, i) {
 function planMountains(c) {
   const { w, i, h, vary, up, cv, elev, desert, isForest, snowy, near, city, lod, bridges } = c;
   const plateau = desert && !snowy && onPlateau(w, i);
-  const hf = Math.min(1.14, Math.max(0.82, 0.8 + (elev - 1200) / 6000)); // higher ground, taller peaks
+  // Exaggerated on purpose (spec): Australian ranges drawn as proper mountains, taller with height.
+  const hf = Math.min(1.3, Math.max(0.98, 0.95 + elev / 2600));
   if (plateau && h(3) < 0.34) {
     // Canyon country: a table mesa, sometimes with a butte standing off it.
     const jx = (h(1) - 0.5) * 0.4, jy = (h(2) - 0.5) * 0.16;

@@ -602,9 +602,9 @@ export function drawShore(ctx, w, cells, opts = {}) {
   }
 
   // The visible shoreline, split into sea and lake shores, plus the offset surf lines.
-  const sea = new Path2D(), lake = new Path2D();
+  const sea = new Path2D(), lake = new Path2D(), warm = new Path2D();
   const surf1 = new Path2D(), surf2 = new Path2D(), ripple = new Path2D();
-  let nSea = 0, nLake = 0;
+  let nSea = 0, nLake = 0, nWarm = 0;
   const padV = R * 1.5;
   for (const c of G.chunks) {
     if (c.attr & A_VIRTUAL) continue;
@@ -616,6 +616,9 @@ export function drawShore(ctx, w, cells, opts = {}) {
     } else {
       traceChunk(sea, c);
       nSea++;
+      // Warm coast? (the sea cell nearest the chunk's middle is warm water: see world.js isWarmSea)
+      const mc = grid.cellAt((c.bbox[0] + c.bbox[2]) / 2, (c.bbox[1] + c.bbox[3]) / 2);
+      if (w.lat && mc >= 0 && w.lat[mc] > -33.8) { traceChunk(warm, c); nWarm++; }
       if (near && !lens) {
         traceChunk(surf1, c, R * 0.17);
         if (close) traceChunk(surf2, c, R * 0.34);
@@ -651,6 +654,17 @@ export function drawShore(ctx, w, cells, opts = {}) {
     ctx.strokeStyle = "rgba(242,252,252,.62)";
     ctx.lineWidth = Math.max(R * 0.075, px(2));
     ctx.stroke(sea);
+  }
+  if (nWarm) {
+    // Always summer: bright turquoise lagoon bands and a white surf line on the warm coasts.
+    for (const [k, style] of [[1.1, "rgba(60,210,210,.16)"], [0.7, "rgba(90,226,220,.22)"], [0.4, "rgba(150,240,230,.3)"]]) {
+      ctx.strokeStyle = style;
+      ctx.lineWidth = Math.max(R * k, px(5));
+      ctx.stroke(warm);
+    }
+    ctx.strokeStyle = "rgba(255,255,255,.8)";
+    ctx.lineWidth = Math.max(R * 0.1, px(2.4));
+    ctx.stroke(warm);
   }
   if (nLake) {
     // Lakes: a lighter, cleaner rim so even a narrow lake reads at mid zoom.
@@ -698,6 +712,15 @@ export function drawShore(ctx, w, cells, opts = {}) {
     ctx.strokeStyle = "rgba(246,232,190,.5)";
     ctx.lineWidth = Math.max(R * 0.05, px(1.4));
     ctx.stroke(sea);
+  }
+  if (nWarm) {
+    // Wide white-sand beaches on the warm coasts.
+    ctx.strokeStyle = "rgba(250,244,226,.92)";
+    ctx.lineWidth = Math.max(R * 0.34, px(5));
+    ctx.stroke(warm);
+    ctx.strokeStyle = "rgba(255,255,250,.95)";
+    ctx.lineWidth = Math.max(R * 0.12, px(2.2));
+    ctx.stroke(warm);
   }
   if (nLake) {
     ctx.strokeStyle = "rgba(214,206,160,.42)";

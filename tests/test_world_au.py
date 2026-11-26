@@ -94,11 +94,13 @@ class CoverRulesTest(unittest.TestCase):
         self.assertEqual(cover(lat=-22.5, lon=118, rain=300, relief=HILLS), SPINIFEX)  # Pilbara
 
     def test_relief_thresholds(self):
-        self.assertEqual(classify_relief(300, 30), FLAT)
-        self.assertEqual(classify_relief(500, 60), HILLS)
-        self.assertEqual(classify_relief(700, 130), MOUNTAINS)
-        self.assertEqual(classify_relief(1400, 40), MOUNTAINS)
-        self.assertEqual(classify_relief(1600, 200, 1900), PEAKS)
+        W = world
+        self.assertEqual(classify_relief(300, W.HILLS_STD_M - 1), FLAT)
+        self.assertEqual(classify_relief(500, W.HILLS_STD_M), HILLS)
+        self.assertEqual(classify_relief(700, W.MOUNTAINS_STD_M), MOUNTAINS)
+        self.assertEqual(classify_relief(W.MOUNTAINS_MEAN_M, 10), MOUNTAINS)
+        self.assertEqual(classify_relief(W.PEAKS_MEAN_M, 10), PEAKS)
+        self.assertEqual(classify_relief(900, 200, W.PEAKS_MAX_M), PEAKS)
 
     def test_desert_edges_are_ragged(self):
         """The ellipse edge moves with the per-hex hash, so neighbouring hexes on the rim can differ."""

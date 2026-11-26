@@ -27,7 +27,7 @@ const RAMPS = [
   ["steel", "#08080a", "#706e78", "#ffffff"],
   ["skin", "#1c0e08", "#a8684a", "#ffe0c8"], // a wide range of skin tones, dark to light, for the units
   ["fire", "#200800", "#e8901a", "#fff4b0"],
-  ["wood", "#100804", "#6a4a2a", "#e8d0b0"],
+  ["lagoon", "#001a1c", "#1ec8c8", "#e8fffc"], // always-summer turquoise shallows
 ];
 const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
 const lerp = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));

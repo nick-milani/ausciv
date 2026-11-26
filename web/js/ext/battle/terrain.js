@@ -11,9 +11,9 @@ export const LODS = [8, 32]; // px per cell; the camera picks the first that is 
 
 // Desert theatre (the Pilbara). Colours are pre-palette: the 90s palette pass snaps them to the ramps.
 const DESERT = {
-  plain: [176, 92, 46], plain2: [196, 112, 58], scrub: [146, 118, 62], creek: [216, 182, 130], flat: [182, 168, 146],
-  shore: [226, 202, 150], rough: [140, 76, 42], rock: [104, 58, 36], rockLit: [206, 140, 92], rockDark: [52, 28, 18],
-  deep: [22, 54, 88], shallow: [42, 104, 126], foam: [214, 238, 232], tuft: [168, 156, 74], tuftDark: [92, 80, 34],
+  plain: [176, 92, 46], plain2: [196, 112, 58], scrub: [146, 118, 62], creek: [216, 182, 130], flat: [214, 196, 160],
+  shore: [250, 244, 228], rough: [140, 76, 42], rock: [104, 58, 36], rockLit: [206, 140, 92], rockDark: [52, 28, 18],
+  deep: [18, 92, 140], shallow: [54, 206, 206], lagoon: [120, 236, 226], foam: [248, 255, 252], sand: [252, 246, 230], tuft: [168, 156, 74], tuftDark: [92, 80, 34],
   stone: [70, 46, 34],
 };
 
@@ -37,7 +37,31 @@ function fields(grid) {
     for (let i = 0; i < W * H; i++) a[i] = fn(ground[i], i);
     return a;
   };
+  // Distance (cells) from each cell to the nearest cell of the other kind, water ↔ land (4-neighbour BFS).
+  const dist = new Float32Array(W * H).fill(99);
+  let ring = [];
+  for (let i = 0; i < W * H; i++) {
+    const x = i % W, y = (i / W) | 0, wet = ground[i] <= 1;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < W && ny < H && (ground[ny * W + nx] <= 1) !== wet) { dist[i] = 0; ring.push(i); break; }
+    }
+  }
+  for (let d = 1; ring.length && d < 12; d++) {
+    const next = [];
+    for (const i of ring) {
+      const x = i % W, y = (i / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        if (dist[j] > d && (ground[j] <= 1) === (ground[i] <= 1)) { dist[j] = d; next.push(j); }
+      }
+    }
+    ring = next;
+  }
   return {
+    coast: dist,
     wet: f((g) => (g <= 1 ? 1 : 0)),
     deep: f((g) => (g === 0 ? 1 : 0)),
     rock: f((g) => (g === 8 ? 1 : g === 7 ? 0.32 : 0)),
@@ -103,9 +127,12 @@ export function createTerrain(grid) {
         const wet = sample(F.wet, u, v) + edge;
         const rock = sample(F.rock, u, v) + edge * 1.3;
         if (wet > 0.5) {
-          const deep = sample(F.deep, u, v);
-          c = mixc(P.shallow, P.deep, Math.min(1, deep * 1.2 + Math.max(0, -e) / 40));
-          c = mixc(c, P.foam, Math.max(0, 1 - (wet - 0.5) / 0.06) * 0.85); // a bright foam line at the shore
+          // Always summer: bright lagoon turquoise at the shore, through turquoise, to blue over ~4 km offshore.
+          const off = Math.min(1, sample(F.coast, u, v) / 4 + (wet - 0.5) * 0.3); // 0 at the shoreline → 1 offshore
+          c = mixc(P.lagoon, P.shallow, Math.min(1, off * 2));
+          c = mixc(c, P.deep, Math.max(0, off - 0.45) * 1.8);
+          c = mixc(c, P.lagoon, vnoise(wx * 2.2, wy * 2.2, 24) > 0.72 && off < 0.6 ? 0.35 : 0); // sand-bar patches
+          c = mixc(c, P.foam, Math.max(0, 1 - (wet - 0.5) / 0.05) * 0.9); // a bright surf line at the shore
           const ripple = vnoise(wx * 6, wy * 14, 16);
           c = mixc(c, P.foam, ripple > 0.78 ? 0.12 : 0);
         } else if (rock > 0.5) {
@@ -127,6 +154,9 @@ export function createTerrain(grid) {
           c = mixc(c, P.creek, Math.max(0, sample(F.creek, u, v) + edge * 0.8 - 0.25) * 1.2);
           c = mixc(c, P.shore, Math.min(1, sample(F.shore, u, v) * 1.4));
           c = shade >= 0 ? mixc(c, [255, 236, 200], shade * 0.5) : mixc(c, [30, 14, 8], -shade * 0.7);
+          // A continuous white beach along every shoreline (about 300 m wide, ragged inland), unshaded.
+          const beach = 0.75 - (sample(F.coast, u, v) + (0.5 - Math.min(0.5, wet))) - edge * 0.6;
+          if (beach > 0) c = mixc(c, P.sand, Math.min(1, beach * 6));
           // Crags cast a shadow to the south-east onto the ground.
           const caster = sample(F.rock, u - 0.18, v - 0.18) + (vnoise((wx - 0.18) * 3.2, (wy - 0.18) * 3.2, 13) - 0.5) * 0.44;
           if (caster > 0.5) c = mixc(c, [40, 18, 10], 0.45);
