@@ -258,7 +258,7 @@ export function install(app) {
   let missionSig = "";
   function updateMission(now) {
     const M = B.mission;
-    if (!M || B.demo || B.rogue) { missionEl.hidden = true; return; }
+    if (!M || B.demo || B.rogue || B.cinematic) { missionEl.hidden = true; return; }
     const tip = currentTip(now);
     const sig = M.objectives.map((o) => `${o.id}${o.done ? 1 : 0}`).join() + "|" + (tip?.text || "");
     if (sig === missionSig) return;
@@ -767,8 +767,8 @@ export function install(app) {
       app.registerOverlay(boxOverlay),
     ];
     app.setInputHook(onInput);
-    hud.hidden = B.demo;
-    if (!B.demo) sidebar.show(B);
+    hud.hidden = B.demo || B.cinematic;
+    if (!B.demo && !B.cinematic) sidebar.show(B);
     demoEl.hidden = !B.demo || B.cinematic;
     missionSig = "";
     showSel();
@@ -850,6 +850,8 @@ export function install(app) {
       frameBattle();
       app.cam.clamp();
       demoEl.hidden = !B.demo;
+      hud.hidden = B.demo;
+      if (!B.demo) sidebar.show(B);
       app.invalidate();
     },
     command: (x, y) => B && command(x, y),

@@ -821,3 +821,4 @@ body.retro .panel, body.retro .camp-card, body.retro .cm-inner { text-shadow: 1p
   background: #ffc24a; border: 1px solid #000; text-align: center; box-shadow: 1px 1px 0 #000; }
 .sb-cameo.queued, .sb-cameo.busy:not(.locked) { cursor: pointer; }
 .sb-cameo.queued img { filter: brightness(.85); }
+.cp-story { margin: 0 0 12px; font: 13px/1.45 var(--sans); color: var(--ink); }

@@ -330,9 +330,9 @@
         {
           "still": "core_eye",
           "image": "assets/cutscenes/ending-2.jpg",
-          "dur": 5,
+          "dur": 5.5181818181818185,
           "speaker": "THE CORE",
-          "line": "Hello again, Australia. Last time, you sold me the dirt.",
+          "line": "Hello again, Australia. Remember me? Nine years ago, I stopped the ships.",
           "prompt": "The same giant machine eye, closer, its iris irising shut like a camera shutter, magenta light flooding a tiny control room where crew of mixed skin tones in mismatched costumes shield their eyes with clipboards.",
           "from": [
             0.5,
@@ -350,7 +350,7 @@
           "image": "assets/cutscenes/ending-3.jpg",
           "dur": 7,
           "speaker": "THE CORE",
-          "line": "This time you fought over who would build me. Neither of you asked who would own me.",
+          "line": "This time you fought over who would build me. Nobody asked who would own me.",
           "prompt": "A night model-miniature skyline of two rival desert bases, black-glass corporate towers with gold billboards on one side and welded steel domes and art cars on the other, both burning with pyrotechnics, magenta laser beams stabbing down from the sky, a toy road train tipping over."
         },
         {
@@ -368,7 +368,7 @@
           "image": null,
           "dur": 5.5,
           "speaker": "",
-          "line": "It's whether Australia owns the stack. This time.",
+          "line": "It's whether Australia owns it. This time.",
           "prompt": "Black screen.",
           "generate": false
         }

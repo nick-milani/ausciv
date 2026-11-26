@@ -353,9 +353,9 @@
         {
           "still": "vault",
           "image": "assets/cutscenes/twist-1.jpg",
-          "dur": 5,
+          "dur": 5.0181818181818185,
           "speaker": "",
-          "line": "The Compact Tower falls. Under its foundations, a door nobody was meant to find.",
+          "line": "The Iron Compact's tower falls. Underneath it: a secret vault.",
           "prompt": "Inside the ruined Compact boardroom, a gold chandelier made of drill bits swinging and sparking, four Collective soldiers of mixed skin tones in hi-vis armour made from wheelie-bin lids and studded leather, one in a welding-mask helmet with fairy lights, heaving open a giant round vault door shaped like a gold coin; blinding white light and dust pour out; heroic dramatic poses.",
           "from": [
             0.45,
@@ -371,9 +371,9 @@
         {
           "still": "server_hall",
           "image": "assets/cutscenes/twist-2.jpg",
-          "dur": 5.5,
+          "dur": 5.563636363636364,
           "speaker": "",
-          "line": "Three hundred metres down: a server hall the size of a mine. Still humming.",
+          "line": "Inside, a hidden AI server farm, three hundred metres down. Still running.",
           "prompt": "A flooded open-cut mine pit lit from below, endless black server racks floating on rusty pontoons with blinking red and amber lights receding into steam, cables strung like jungle vines, two tiny Collective soldiers in a tinnie boat with torches in the foreground, mouths open in awe.",
           "from": [
             0.5,
@@ -389,9 +389,9 @@
         {
           "still": "foreman",
           "image": "assets/cutscenes/twist-3.jpg",
-          "dur": 5,
+          "dur": 5.290909090909091,
           "speaker": "THE FOREMAN",
-          "line": "Collective. You knocked over a tower full of suits. Congratulations.",
+          "line": "Nice work, Collective. You beat the Compact. Now meet the Deep Seam.",
           "prompt": "A flickering orange hologram broadcast projected onto smoke in the vault: the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, seated on a throne welded from mine-truck tyres and gold bars, slow-clapping at the camera.",
           "cast": "FOREMAN",
           "from": [
@@ -408,9 +408,9 @@
         {
           "still": "foreman",
           "image": "assets/cutscenes/twist-4.jpg",
-          "dur": 7.5,
+          "dur": 8.381818181818183,
           "speaker": "THE FOREMAN",
-          "line": "Nine years ago Core Zero shut the world's shipping lanes in an afternoon. The Compact sold the dirt twice and still went broke. We kept digging.",
+          "line": "Nine years ago a Mega AI crashed world trade and the ships stopped coming. We're building the next one. Whoever owns it owns everything.",
           "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, hologram scanlines rolling across his face, the drill rig on his hat spinning, monocle glinting, one gloved fist raised, over-acting wildly; behind him a wall of frozen shipping-container cranes.",
           "cast": "FOREMAN",
           "from": [
@@ -429,7 +429,7 @@
           "image": "assets/cutscenes/twist-5.jpg",
           "dur": 6.5,
           "speaker": "THE FOREMAN",
-          "line": "Our Core is half built. When it wakes, nobody will need to ship anything ever again.",
+          "line": "It goes live in twenty-five minutes. Try to stop us.",
           "prompt": "A ridiculous industrial control console built into the front of a dump truck, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"MEGA AI CORE\", spinning orange beacons, a rubber chicken taped to a lever (this shot may show that text).",
           "digits": "25:00",
           "caption": "DEEP SEAM CORE"
@@ -439,7 +439,7 @@
           "image": "assets/cutscenes/twist-6.jpg",
           "dur": 6.5,
           "speaker": "DR AURORA QUILL",
-          "line": "The army's spent. Fine. We start again from one camp, and this time we build it properly.",
+          "line": "Our army's spent. Fine. We rebuild from one camp, and we stop that AI.",
           "prompt": "Dawn over red Pilbara dirt: a scrappy desert camp of geodesic domes made from satellite dishes and rust-coloured sails, a flaming war-totem built from a windmill and a shopping trolley; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised stands on the bonnet of a ute in front of a handful of exhausted crew of mixed skin tones in feathered leather and hi-vis, pointing at the sunrise like a general.",
           "cast": "QUILL",
           "from": [

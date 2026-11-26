@@ -95,7 +95,37 @@ export function install(app) {
     card.querySelector("button")?.focus();
     return card;
   }
-  const battle = (id) => { closeCard(); closeMenu(false); app.setMode(null); app.setMode("battle", { scenario: id }); };
+  /** Into a campaign battle: one camera flight from wherever the map is (the continent) down to the battle's opening
+   * view, as the cold open does: the battle starts in cinematic mode (no zoom limits), its tiles are painted first, the shroud
+   * fades in as the camera closes, and the battle takes the camera on landing. A click or key lands it at once. */
+  async function battle(id) {
+    closeCard();
+    closeMenu(false);
+    const c = app.cam;
+    const snap = () => { if (c.flight) { c.x = c.flight.x1; c.y = c.flight.y1; c.scale = c.flight.s1; c.stop(); } };
+    if (app.mode) app.setMode(null); // leaving a battle flies home: land there at once
+    snap();
+    if (c.scale > 3) { app.home(); snap(); } // start from the continent
+    await new Promise((resolve) => {
+      const off = app.on("battle", () => { off(); resolve(); });
+      app.setMode("battle", { scenario: id, cinematic: true });
+    });
+    const t = app.battle.terrain;
+    for (let k = 0; k < 200 && t && !t.warm(40); k++) await new Promise((r) => setTimeout(r, 8));
+    const to = app.battle.startView;
+    let skip = false;
+    const onSkip = (e) => { skip = true; if (e.type !== "wheel") { e.preventDefault(); e.stopPropagation(); } };
+    window.addEventListener("pointerdown", onSkip, true);
+    window.addEventListener("keydown", onSkip, true);
+    c.stop();
+    c.flyTo(to.x, to.y, to.scale, 6500);
+    while (c.flight && !skip) await new Promise((r) => setTimeout(r, 50));
+    if (skip) { c.flyTo(to.x, to.y, to.scale, 700); while (c.flight) await new Promise((r) => setTimeout(r, 50)); }
+    window.removeEventListener("pointerdown", onSkip, true);
+    window.removeEventListener("keydown", onSkip, true);
+    app.battle.endCinematic();
+    app.moved();
+  }
 
   // --- cutscenes, the title card, static -----------------------------------------------------------------------------
   async function cutscene(id) {
@@ -295,7 +325,10 @@ export function install(app) {
       app.setMapChrome({ labels: true, banners: false }); // city banners crowd the regions
       app.home();
       const s = save.get();
-      campaignPanel = overlay("camp-panel panel", `<h2>Campaign</h2>
+      campaignPanel = overlay("camp-panel panel", `<h2>The story so far</h2>
+        <p class="cp-story">Nine years ago a Mega AI crashed world trade and the ships stopped. Australia only dug and
+        shipped dirt, so it fell apart. Now the Deep Seam is building the next Mega AI. Stop them, and build things here.</p>
+        <h2>Campaign</h2>
         <ol>
           <li class="done">Prologue: Final Strike <span>✔</span></li>
           <li class="${s.mission1Done ? "done" : "next"}"><button class="btn" data-a="brief">1. Pilbara: Extract, Refine</button>${s.mission1Done ? " <span>✔</span>" : ""}</li>
