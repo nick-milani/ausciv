@@ -207,6 +207,8 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
     show(B) { el.hidden = false; icons = new Map(); sig = ""; tab = "buildings"; update(B); },
     hide() { el.hidden = true; },
     update, info, drawRadar,
+    /** Tab / Shift+Tab: the next or previous build tab. */
+    cycleTab(d = 1) { const k = TABS.findIndex(([id]) => id === tab); tab = TABS[(k + d + TABS.length) % TABS.length][0]; sig = ""; },
     radarToWorld(B, fx, fy) {
       const G = B.sim.grid, W = radar.width, H = radar.height;
       const k = Math.min(W / G.W, H / G.H);

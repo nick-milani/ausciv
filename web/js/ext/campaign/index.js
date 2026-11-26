@@ -15,8 +15,8 @@
 
 import { playCutscene } from "./cutscene.js";
 import { playIntro } from "./intro.js";
+import { mountHead, sayTime } from "./heads.js";
 import { createMusic } from "./music.js";
-import { drawPortrait } from "./stills.js";
 import { staticNoise } from "./vhs.js";
 import { ESSAY_URL, USACIV_URL } from "../../app/links.js";
 import { esc } from "../../format.js";
@@ -51,7 +51,10 @@ export function install(app) {
   const pill = overlay("sound-pill", "🔇 Click anywhere for sound");
   pill.hidden = true;
   const muteBtn = app.ui.addTopButton({ id: "btn-music", icon: "♪", label: "Music", title: "Music on or off", onClick: () => music.setMuted(!music.muted) });
+  const sfxBtn = app.ui.addTopButton({ id: "btn-sfx", icon: "🔊", label: "Sound", title: "Sound effects and voices on or off", onClick: () => { music.ensure(); music.setSfxMuted(!music.sfxMuted); } });
   music.onchange = () => {
+    sfxBtn?.classList.toggle("muted", music.sfxMuted);
+    sfxBtn?.setAttribute("aria-pressed", String(!music.sfxMuted));
     pill.hidden = !(music.playing && !music.muted && music.needsGesture);
     muteBtn?.setAttribute("aria-pressed", String(!music.muted));
     muteBtn?.classList.toggle("muted", music.muted);
@@ -67,7 +70,14 @@ export function install(app) {
   };
   window.addEventListener("pointerdown", firstGesture, true);
   window.addEventListener("keydown", firstGesture, true);
-  app.on("mode", ({ name }) => { if (music.playing) music.setLevel(name === "battle" ? 0.4 : 0.55, 1.5); });
+  // The intro tracks for menus, the cold open and the prologue; the marches for the missions; the Core's for the end.
+  const scoreFor = (name, params) => {
+    const sc = params?.scenario;
+    music.setTrack(name !== "battle" || sc === "prologue" ? "intro" : sc === "ending" ? "core" : "battle");
+    if (music.playing) music.setLevel(name === "battle" ? 0.45 : 0.6, 1.5);
+  };
+  app.on("mode", ({ name, params }) => scoreFor(name, params));
+  scoreFor(app.mode, app.modeParams); // a link that opened a battle before this extension loaded
   const files = new Map();
   const scenarioFile = (id) => {
     if (!files.has(id)) files.set(id, fetch(`data/scenarios/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
@@ -84,10 +94,19 @@ export function install(app) {
     document.body.append(el);
     return el;
   }
-  function closeCard() { card?.remove(); card = null; }
-  function showCard(cls, html, actions) {
+  let cardHead = null;
+  function closeCard() { cardHead?.destroy(); cardHead = null; card?.remove(); card = null; }
+  /** A card; `head` = {who, line?}: a talking head at its top, saying the line (or just there, blinking). */
+  function showCard(cls, html, actions, head = null) {
     closeCard();
     card = overlay(`camp-card panel ${cls}`, html);
+    if (head) {
+      const slot = document.createElement("div");
+      slot.className = "card-head";
+      card.prepend(slot);
+      cardHead = mountHead(slot, head.who, { size: head.size || 110 });
+      if (head.line) cardHead.talk(sayTime(head.line));
+    }
     card.addEventListener("click", (e) => {
       const a = e.target.closest("[data-a]")?.dataset.a;
       if (a && actions[a]) { e.preventDefault(); actions[a](); }
@@ -370,17 +389,15 @@ export function install(app) {
     await cutscene("briefing");
     const sc = await scenarioFile("mission1");
     const b = sc?.briefing || {};
-    const el = showCard("camp-briefing", `<div class="cb-head"><canvas width="160" height="200" aria-hidden="true"></canvas>
+    const el = showCard("camp-briefing", `<div class="cb-head"><div class="cb-face"></div>
         <div><p class="cb-from">FROM: ${esc(b.from || "")}</p><h2>${esc(b.subject || "Mission 1")}</h2></div></div>
       <div class="cb-memo">${(b.memo || []).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
       <h3>Objectives</h3><ul>${(sc?.mission?.objectives || []).map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>
       <p class="cb-link"><a href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
       <div class="br-buttons"><button class="btn primary" data-a="go">Begin mission</button><button class="btn" data-a="back">Back</button></div>`,
     { go: () => battle("mission1"), back: () => closeCard() });
-    const cv = el.querySelector("canvas");
-    const g = cv.getContext("2d");
-    const paint = (t) => { if (!cv.isConnected) return; drawPortrait(g, cv.width, cv.height, b.portrait || "quill", t / 1000); requestAnimationFrame(paint); };
-    requestAnimationFrame(paint);
+    cardHead = mountHead(el.querySelector(".cb-face"), b.portrait || "quill", { size: 128 });
+    cardHead.talk(sayTime((b.memo || []).join(" ")) * 0.6);
   }
 
   // --- the end card ----------------------------------------------------------------------------------------------------
@@ -398,7 +415,7 @@ export function install(app) {
       again: async () => { closeCard(); await cutscene("ending"); endCard(); },
       start: () => battle("prologue"),
       map: () => { closeCard(); app.setMode(null); },
-    });
+    }, { who: "core", line: "Game over. For everyone.", size: 120 });
   }
 
   // --- the flow ----------------------------------------------------------------------------------------------------------
@@ -433,7 +450,7 @@ export function install(app) {
             <dt>Credits earned</dt><dd>${s.earned.toLocaleString("en-AU")}</dd></dl>
             <p class="muted">Four regions later, your own Core is nearly online...</p>
             <div class="br-buttons"><button class="btn primary" data-a="next">Continue</button><button class="btn" data-a="map">Campaign map</button></div>`,
-          { next: () => battle("ending"), map: () => { closeCard(); app.setMode("campaign"); } });
+          { next: () => battle("ending"), map: () => { closeCard(); app.setMode("campaign"); } }, { who: "quill", line: r.reason });
         } else retryCard("Mission failed", r.reason, "mission1");
       } else if (ev.scenario === "ending") {
         save.set({ endingSeen: true, stats: { ending: ev.stats } });
@@ -447,7 +464,7 @@ export function install(app) {
   function retryCard(title, reason, id) {
     showCard("camp-result lost", `<h2>${esc(title)}</h2><p>${esc(reason || "")}</p>
       <div class="br-buttons"><button class="btn primary" data-a="retry">Try again</button><button class="btn" data-a="menu">Menu</button></div>`,
-    { retry: () => battle(id), menu: () => { closeCard(); openMenu(); } });
+    { retry: () => battle(id), menu: () => { closeCard(); openMenu(); } }, { who: "quill", line: reason });
   }
 
   // --- #cutscene=<id> ----------------------------------------------------------------------------------------------------
@@ -487,5 +504,5 @@ export function install(app) {
     });
   }
 
-  app.campaign = { music, save, cutscene, briefing, endCard, openMenu, closeMenu, titleCard };
+  app.campaign = { mountHead, sayTime, music, save, cutscene, briefing, endCard, openMenu, closeMenu, titleCard };
 }

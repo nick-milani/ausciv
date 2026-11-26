@@ -1,0 +1,169 @@
+{
+ "version": 1,
+ "units": {
+  "security_crew": {
+   "select": [
+    "assets/voices/security_crew-select-1.m4a",
+    "assets/voices/security_crew-select-2.m4a",
+    "assets/voices/security_crew-select-3.m4a",
+    "assets/voices/security_crew-select-4.m4a"
+   ],
+   "move": [
+    "assets/voices/security_crew-move-1.m4a",
+    "assets/voices/security_crew-move-2.m4a",
+    "assets/voices/security_crew-move-3.m4a",
+    "assets/voices/security_crew-move-4.m4a"
+   ],
+   "attack": [
+    "assets/voices/security_crew-attack-1.m4a",
+    "assets/voices/security_crew-attack-2.m4a",
+    "assets/voices/security_crew-attack-3.m4a",
+    "assets/voices/security_crew-attack-4.m4a"
+   ]
+  },
+  "heavy_infantry": {
+   "select": [
+    "assets/voices/heavy_infantry-select-1.m4a",
+    "assets/voices/heavy_infantry-select-2.m4a",
+    "assets/voices/heavy_infantry-select-3.m4a"
+   ],
+   "move": [
+    "assets/voices/heavy_infantry-move-1.m4a",
+    "assets/voices/heavy_infantry-move-2.m4a",
+    "assets/voices/heavy_infantry-move-3.m4a"
+   ],
+   "attack": [
+    "assets/voices/heavy_infantry-attack-1.m4a",
+    "assets/voices/heavy_infantry-attack-2.m4a",
+    "assets/voices/heavy_infantry-attack-3.m4a"
+   ]
+  },
+  "war_rig": {
+   "select": [
+    "assets/voices/war_rig-select-1.m4a",
+    "assets/voices/war_rig-select-2.m4a"
+   ],
+   "move": [
+    "assets/voices/war_rig-move-1.m4a",
+    "assets/voices/war_rig-move-2.m4a"
+   ],
+   "attack": [
+    "assets/voices/war_rig-attack-1.m4a",
+    "assets/voices/war_rig-attack-2.m4a"
+   ]
+  },
+  "ute": {
+   "select": [
+    "assets/voices/ute-select-1.m4a",
+    "assets/voices/ute-select-2.m4a"
+   ],
+   "move": [
+    "assets/voices/ute-move-1.m4a",
+    "assets/voices/ute-move-2.m4a"
+   ],
+   "attack": [
+    "assets/voices/ute-attack-1.m4a",
+    "assets/voices/ute-attack-2.m4a"
+   ]
+  },
+  "haul_crawler": {
+   "select": [
+    "assets/voices/haul_crawler-select-1.m4a",
+    "assets/voices/haul_crawler-select-2.m4a"
+   ],
+   "move": [
+    "assets/voices/haul_crawler-move-1.m4a",
+    "assets/voices/haul_crawler-move-2.m4a"
+   ],
+   "attack": [
+    "assets/voices/haul_crawler-attack-1.m4a",
+    "assets/voices/haul_crawler-attack-2.m4a"
+   ]
+  },
+  "mobile_camp": {
+   "select": [
+    "assets/voices/mobile_camp-select-1.m4a",
+    "assets/voices/mobile_camp-select-2.m4a"
+   ],
+   "move": [
+    "assets/voices/mobile_camp-move-1.m4a",
+    "assets/voices/mobile_camp-move-2.m4a"
+   ],
+   "attack": [
+    "assets/voices/mobile_camp-attack-1.m4a"
+   ]
+  },
+  "private_security": {
+   "select": [
+    "assets/voices/private_security-select-1.m4a",
+    "assets/voices/private_security-select-2.m4a",
+    "assets/voices/private_security-select-3.m4a"
+   ],
+   "move": [
+    "assets/voices/private_security-move-1.m4a",
+    "assets/voices/private_security-move-2.m4a",
+    "assets/voices/private_security-move-3.m4a"
+   ],
+   "attack": [
+    "assets/voices/private_security-attack-1.m4a",
+    "assets/voices/private_security-attack-2.m4a",
+    "assets/voices/private_security-attack-3.m4a"
+   ]
+  },
+  "lobbyist": {
+   "select": [
+    "assets/voices/lobbyist-select-1.m4a",
+    "assets/voices/lobbyist-select-2.m4a"
+   ],
+   "move": [
+    "assets/voices/lobbyist-move-1.m4a",
+    "assets/voices/lobbyist-move-2.m4a"
+   ],
+   "attack": [
+    "assets/voices/lobbyist-attack-1.m4a",
+    "assets/voices/lobbyist-attack-2.m4a"
+   ]
+  },
+  "armoured_truck": {
+   "select": [
+    "assets/voices/armoured_truck-select-1.m4a",
+    "assets/voices/armoured_truck-select-2.m4a"
+   ],
+   "move": [
+    "assets/voices/armoured_truck-move-1.m4a",
+    "assets/voices/armoured_truck-move-2.m4a"
+   ],
+   "attack": [
+    "assets/voices/armoured_truck-attack-1.m4a"
+   ]
+  },
+  "branded_drone": {
+   "select": [
+    "assets/voices/branded_drone-select-1.m4a",
+    "assets/voices/branded_drone-select-2.m4a"
+   ],
+   "move": [
+    "assets/voices/branded_drone-move-1.m4a",
+    "assets/voices/branded_drone-move-2.m4a"
+   ],
+   "attack": [
+    "assets/voices/branded_drone-attack-1.m4a",
+    "assets/voices/branded_drone-attack-2.m4a"
+   ]
+  },
+  "drill_tank": {
+   "select": [
+    "assets/voices/drill_tank-select-1.m4a",
+    "assets/voices/drill_tank-select-2.m4a"
+   ],
+   "move": [
+    "assets/voices/drill_tank-move-1.m4a",
+    "assets/voices/drill_tank-move-2.m4a"
+   ],
+   "attack": [
+    "assets/voices/drill_tank-attack-1.m4a",
+    "assets/voices/drill_tank-attack-2.m4a"
+   ]
+  }
+ }
+}

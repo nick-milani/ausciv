@@ -25,15 +25,31 @@ const RIFF = [
   ["p", "p", "p", "p", "p", "p", "p", "p", "o7", "-", "o6", "-", "o5", "-", "o3", "o1"],
 ];
 const INTRO_BARS = 2;
-const MUTE_KEY = "ausciv.muted";
+const MUTE_KEY = "ausciv.music-muted";
+// The real score (Gemini Lyria tracks Nick picked), two per part of the game, played in turn (Nick's first picks
+// from 0:16). The synth riff below is only the fallback if a file will not load.
+const TRACKS = {
+  intro: [{ src: "assets/music/black-ridge.mp3", start: 16 }, { src: "assets/music/black-ridge-2.mp3", start: 0 }],
+  battle: [{ src: "assets/music/iron-march.mp3", start: 16 }, { src: "assets/music/iron-march-2.mp3", start: 0 }],
+  core: [{ src: "assets/music/neon-foundry.mp3", start: 0 }, { src: "assets/music/neon-foundry-2.mp3", start: 0 }],
+};
+const SFX_KEY = "ausciv.sfx-muted";
 
 export function createMusic() {
   let ctx = null, master = null, bus = null, gtr = null, noise = null, sfxBus = null, sfxGain = null;
   let timer = 0, nextTime = 0, step = 0, playing = false, level = 0.55;
-  // Off until the player turns it on with the ♪ button (Nick's call: the placeholder score is not good enough yet).
-  let muted = true;
-  try { muted = localStorage.getItem(MUTE_KEY) !== "0"; } catch { /* fine */ }
+  // On unless the player muted it with the ♪ button.
+  let muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
+  let track = "intro", trackNode = null, trackGain = null, synth = false;
+  const trackBufs = new Map(); // src → Promise<AudioBuffer|null>
+  const turn = { intro: 0, battle: 0, core: 0 }; // which of each part's tracks plays next
+  // Sound effects and voices have their own switch, on unless the player turned them off.
+  let sfxMuted = false;
+  try { sfxMuted = localStorage.getItem(SFX_KEY) === "1"; } catch { /* fine */ }
   let gestureWait = null;
+  let voiceBus = null, voiceOn = null;
+  const voiceBuffers = new Map(); // url → Promise<AudioBuffer|null>
 
   function shaper(fn, n = 4096) {
     const w = ctx.createWaveShaper();
@@ -60,9 +76,17 @@ export function createMusic() {
     bus.connect(comp).connect(dac).connect(outLp).connect(master).connect(ctx.destination);
     // Sound effects: their own level and mute, through the same 9-bit DAC and filter (one console, one sound).
     sfxGain = ctx.createGain();
-    sfxGain.gain.value = muted ? 0 : 0.7;
+    sfxGain.gain.value = sfxMuted ? 0 : 0.8;
     sfxBus = ctx.createGain();
     sfxBus.connect(sfxGain).connect(dac);
+    // Voices: a field radio. Band-limited to 300 Hz–3.2 kHz, lightly overdriven, a touch of hiss; straight out (not
+    // through the 9-bit DAC: words must stay clear).
+    const vhp = ctx.createBiquadFilter(); vhp.type = "highpass"; vhp.frequency.value = 300;
+    const vlp = ctx.createBiquadFilter(); vlp.type = "lowpass"; vlp.frequency.value = 3200;
+    const vdrive = shaper((x) => Math.tanh(x * 2.2) / Math.tanh(2.2));
+    voiceBus = ctx.createGain();
+    voiceBus.gain.value = sfxMuted ? 0 : 1.1;
+    voiceBus.connect(vhp).connect(vdrive).connect(vlp).connect(ctx.destination);
     // The guitar channel: FM voices → drive (soft clip) → a cab-ish band-limit → the bus.
     gtr = ctx.createGain();
     gtr.gain.value = 0.9;
@@ -163,6 +187,49 @@ export function createMusic() {
     if (s === 0 && r % 4 === 0) crash(t);
   }
 
+  const loadTrack = (src) => {
+    if (!trackBufs.has(src)) {
+      trackBufs.set(src, fetch(src).then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null));
+    }
+    return trackBufs.get(src);
+  };
+  /** Crossfade to the next track of part `name`; when it ends, the part's other track follows. Falls back to the
+   * synth riff if the file will not load. */
+  async function playTrack(name, fade = 2) {
+    const list = TRACKS[name], T = list[turn[name]++ % list.length];
+    const buf = await loadTrack(T.src);
+    if (!playing || name !== track) return;
+    if (!buf) { startSynth(); return; }
+    const now = ctx.currentTime;
+    if (trackNode) {
+      const old = trackNode, og = trackGain;
+      og.gain.cancelScheduledValues(now); og.gain.setValueAtTime(og.gain.value, now); og.gain.linearRampToValueAtTime(0, now + fade);
+      setTimeout(() => { try { old.stop(); } catch { /* done */ } }, fade * 1000 + 100);
+    }
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf;
+    const from = Math.min(T.start, buf.duration - 1);
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(1, now + fade);
+    src.connect(g).connect(master);
+    src.start(now, from);
+    // Near the end, crossfade into the part's next track.
+    const left = buf.duration - from;
+    const next = setTimeout(() => { if (playing && track === name && trackNode === src) playTrack(name, 2); }, Math.max(1, left - 2) * 1000);
+    src.onended = () => clearTimeout(next);
+    trackNode = src;
+    trackGain = g;
+  }
+  function startSynth() {
+    if (synth) return;
+    synth = true;
+    step = 0;
+    nextTime = ctx.currentTime + 0.05;
+    clearInterval(timer);
+    timer = setInterval(() => { if (ctx.state === "running" && synth) tick(); }, 25);
+  }
+
   function tick() {
     while (nextTime < ctx.currentTime + 0.12) {
       schedule(step, nextTime);
@@ -186,7 +253,7 @@ export function createMusic() {
       window.removeEventListener("pointerdown", gestureWait, true);
       window.removeEventListener("keydown", gestureWait, true);
       gestureWait = null;
-      ctx.resume().then(() => { nextTime = ctx.currentTime + 0.05; applyGain(fadeIn); api.onchange?.(); });
+      ctx.resume().then(() => { nextTime = ctx.currentTime + 0.05; applyGain(fadeIn); if (!trackNode && !synth) playTrack(track, fadeIn); api.onchange?.(); });
     };
     window.addEventListener("pointerdown", gestureWait, true);
     window.addEventListener("keydown", gestureWait, true);
@@ -225,7 +292,11 @@ export function createMusic() {
     s.stop(t + dur + 0.02);
   }
   const SFX = {
-    bullet: (t, v) => hiss(t, { freq: 2600, dur: 0.05, gain: 0.22 * v, rate: 0.6 }),
+    bullet: (t, v) => { // a crack and a thump: a rifle shot
+      hiss(t, { freq: 1800, type: "highpass", dur: 0.07, gain: 0.45 * v, rate: 0.9 });
+      sweep(t, 420, 60, 0.07, { type: "square", gain: 0.22 * v });
+    },
+    mg: (t, v) => { for (let k = 0; k < 3; k++) { hiss(t + k * 0.06, { freq: 1500, type: "highpass", dur: 0.05, gain: 0.35 * v, rate: 0.8 }); sweep(t + k * 0.06, 300, 60, 0.05, { type: "square", gain: 0.16 * v }); } },
     shell: (t, v) => { sweep(t, 180, 50, 0.16, { type: "sine", gain: 0.5 * v, index: 2 }); hiss(t, { freq: 900, dur: 0.12, gain: 0.25 * v, rate: 0.5 }); },
     rocket: (t, v) => hiss(t, { freq: 600, to: 3000, dur: 0.3, gain: 0.25 * v, rate: 0.7 }),
     missile: (t, v) => hiss(t, { freq: 800, to: 3500, dur: 0.28, gain: 0.22 * v, rate: 0.7 }),
@@ -247,11 +318,46 @@ export function createMusic() {
     onchange: null,
     /** Play a sound effect now (v = volume 0..1). At most ~14 effects per 100 ms, so a big fight does not clip. */
     sfx(kind, v = 1) {
-      if (!ctx || ctx.state !== "running" || muted || !SFX[kind]) return;
+      if (!ctx || ctx.state !== "running" || sfxMuted || !SFX[kind]) return;
       const now = ctx.currentTime;
       if (now - sfxWindow > 0.1) { sfxWindow = now; sfxCount = 0; }
       if (++sfxCount > 14) return;
       SFX[kind](now + 0.005, Math.min(1, Math.max(0.05, v)));
+    },
+    /** Play a voice line (a short clip) over the field radio: a squelch, the words, a click. One at a time: a new line
+     * waits for the one talking unless `cut` (then it takes over). */
+    voice(url, { cut = false } = {}) {
+      if (!ctx || ctx.state !== "running" || sfxMuted || !url) return;
+      if (voiceOn && !cut) return;
+      if (!voiceBuffers.has(url)) {
+        voiceBuffers.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null));
+      }
+      voiceBuffers.get(url).then((buf) => {
+        if (!buf || sfxMuted) return;
+        try { voiceOn?.stop(); } catch { /* done */ }
+        const now = ctx.currentTime;
+        hiss(now, { freq: 2500, dur: 0.06, gain: 0.18 }); // squelch open
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(voiceBus);
+        src.start(now + 0.05);
+        voiceOn = src;
+        src.onended = () => { if (voiceOn === src) voiceOn = null; hiss(ctx.currentTime, { freq: 3000, dur: 0.04, gain: 0.12 }); };
+      });
+    },
+    /** Warm the voice cache (decode a list of clips ahead of time). */
+    preloadVoices(urls) {
+      if (!ctx) return;
+      for (const url of urls) if (!voiceBuffers.has(url)) voiceBuffers.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null));
+    },
+    get sfxMuted() { return sfxMuted; },
+    setSfxMuted(m) {
+      sfxMuted = !!m;
+      try { localStorage.setItem(SFX_KEY, sfxMuted ? "1" : "0"); } catch { /* fine */ }
+      if (sfxGain) sfxGain.gain.value = sfxMuted ? 0 : 0.8;
+      if (voiceBus) voiceBus.gain.value = sfxMuted ? 0 : 1.1;
+      if (!sfxMuted && ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+      api.onchange?.();
     },
     /** Make sure the audio is built (needs a gesture to actually sound). */
     ensure() { if (!ctx) build(); if (ctx.state !== "running") ctx.resume().catch(() => {}); },
@@ -262,10 +368,7 @@ export function createMusic() {
       if (playing) return;
       if (!ctx) build();
       playing = true;
-      step = 0;
-      nextTime = ctx.currentTime + 0.05;
-      clearInterval(timer);
-      timer = setInterval(() => { if (ctx.state === "running") tick(); }, 25);
+      playTrack(track, 0.5);
       if (ctx.state !== "running") {
         ctx.resume().catch(() => {});
         if (ctx.state !== "running") waitForGesture(fadeIn);
@@ -277,16 +380,28 @@ export function createMusic() {
       if (!playing) return;
       playing = false;
       applyGain(fadeOut);
-      setTimeout(() => { if (!playing) clearInterval(timer); }, fadeOut * 1000 + 50);
+      setTimeout(() => {
+        if (playing) return;
+        clearInterval(timer);
+        synth = false;
+        try { trackNode?.stop(); } catch { /* done */ }
+        trackNode = null;
+      }, fadeOut * 1000 + 50);
       api.onchange?.();
     },
     setLevel(v, secs = 1) { level = v; applyGain(secs); },
+    /** Switch the score: "intro" (menus, the cold open, the prologue), "battle" (the missions), "core" (the ending). */
+    setTrack(name) {
+      if (!TRACKS[name] || name === track) return;
+      track = name;
+      if (playing && ctx) { synth = false; clearInterval(timer); playTrack(name, 2.5); }
+    },
+    get track() { return track; },
     setMuted(m) {
       muted = !!m;
       try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch { /* fine */ }
       if (!muted && ctx && ctx.state !== "running") ctx.resume().catch(() => {});
       applyGain(0.3);
-      if (sfxGain) sfxGain.gain.value = muted ? 0 : 0.7;
       api.onchange?.();
     },
   };

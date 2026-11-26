@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "note": "Unit acknowledgements, voiced with Gemini text-to-speech by tools/voices.mjs into web/assets/voices/. Each unit type has voices (Gemini prebuilt voice names, rotated line by line so a squad sounds like several people), an acting direction, and lines for select (clicked), move (ordered to move) and attack (ordered to attack). All lines are original; accents are Australian or corporate, never tied to a faction's ethnicity.",
+  "model": "gemini-3.8-flash-tts",
+  "units": {
+    "security_crew": {
+      "voices": [
+        "Kore",
+        "Fenrir",
+        "Leda",
+        "Orus"
+      ],
+      "direction": "a laconic Australian mine worker on a crackly field radio, dry, relaxed and a bit cheeky",
+      "select": [
+        "Yeah?",
+        "Crew here.",
+        "Go on then.",
+        "What's the go?"
+      ],
+      "move": [
+        "No worries.",
+        "On it, boss.",
+        "She'll be right.",
+        "Heading off."
+      ],
+      "attack": [
+        "Have a go!",
+        "Righto, get stuck in!",
+        "Let's have 'em!",
+        "Fair cop, here we come!"
+      ]
+    },
+    "heavy_infantry": {
+      "voices": [
+        "Charon",
+        "Sulafat",
+        "Algieba"
+      ],
+      "direction": "a booming, flamboyant, theatrical warrior in studded leather, grand and delighted with themselves",
+      "select": [
+        "Darling, you rang?",
+        "The star has arrived.",
+        "Make it dramatic."
+      ],
+      "move": [
+        "Strutting!",
+        "Curtain's up!",
+        "Making an entrance!"
+      ],
+      "attack": [
+        "Showtime!",
+        "Bring the house down!",
+        "Encore? Encore!"
+      ]
+    },
+    "war_rig": {
+      "voices": [
+        "Puck",
+        "Zephyr"
+      ],
+      "direction": "a stoked desert art-car driver, euphoric, shouting over a roaring engine",
+      "select": [
+        "Rig's warm!",
+        "Fuelled and fabulous!"
+      ],
+      "move": [
+        "Wheels up, vibes up!",
+        "Rolling out!"
+      ],
+      "attack": [
+        "Light 'em up!",
+        "Full send!"
+      ]
+    },
+    "ute": {
+      "voices": [
+        "Fenrir",
+        "Aoede"
+      ],
+      "direction": "a hoon in a souped-up ute, fast-talking and excited",
+      "select": [
+        "Ute's ready!",
+        "Keys in!"
+      ],
+      "move": [
+        "Hold onto your hat!",
+        "Flooring it!"
+      ],
+      "attack": [
+        "Rocket's loaded!",
+        "Send it!"
+      ]
+    },
+    "haul_crawler": {
+      "voices": [
+        "Enceladus",
+        "Gacrux"
+      ],
+      "direction": "a tired, unbothered old truck driver, slow and deadpan",
+      "select": [
+        "Hauler.",
+        "Yep."
+      ],
+      "move": [
+        "Off to dig.",
+        "Righto, slowly."
+      ],
+      "attack": [
+        "I haul dirt, mate.",
+        "Not my department."
+      ]
+    },
+    "mobile_camp": {
+      "voices": [
+        "Achird"
+      ],
+      "direction": "a cheerful, organised camp boss on a radio",
+      "select": [
+        "Camp truck, standing by.",
+        "Ready to pitch."
+      ],
+      "move": [
+        "Moving the camp.",
+        "Packing the tents."
+      ],
+      "attack": [
+        "We're a camp, not a tank!"
+      ]
+    },
+    "private_security": {
+      "voices": [
+        "Iapetus",
+        "Despina",
+        "Schedar"
+      ],
+      "direction": "a corporate security guard reading policy aloud, flat, officious and bored",
+      "select": [
+        "Security. How may I assist?",
+        "Badge, please.",
+        "Authorised personnel."
+      ],
+      "move": [
+        "Per your instructions.",
+        "Relocating as directed.",
+        "Noted for the file."
+      ],
+      "attack": [
+        "Escalating to force.",
+        "Trespass confirmed.",
+        "Removing the obstruction."
+      ]
+    },
+    "lobbyist": {
+      "voices": [
+        "Algenib",
+        "Vindemiatrix"
+      ],
+      "direction": "a slick, oily corporate lobbyist, far too friendly, smiling through every word",
+      "select": [
+        "Let's touch base.",
+        "Love what you're doing here."
+      ],
+      "move": [
+        "Circling back.",
+        "I'll pop over."
+      ],
+      "attack": [
+        "I'll have my people call their people.",
+        "Let's make this a win-win. For me."
+      ]
+    },
+    "armoured_truck": {
+      "voices": [
+        "Rasalgethi"
+      ],
+      "direction": "gruff and blunt",
+      "select": [
+        "Shipment.",
+        "Load's ready."
+      ],
+      "move": [
+        "Dirt is money, mate.",
+        "Hauling."
+      ],
+      "attack": [
+        "I bill by the hour."
+      ]
+    },
+    "branded_drone": {
+      "voices": [
+        "Laomedeia"
+      ],
+      "direction": "a chirpy synthetic advertising jingle voice, relentlessly upbeat",
+      "select": [
+        "This drone is sponsored!",
+        "Hello, valued customer!"
+      ],
+      "move": [
+        "Delivering value!",
+        "Engagement incoming!"
+      ],
+      "attack": [
+        "Limited time offer!",
+        "Act now!"
+      ]
+    },
+    "drill_tank": {
+      "voices": [
+        "Algieba"
+      ],
+      "direction": "a slow, deep, menacing grinding monotone, like a machine that learned to talk",
+      "select": [
+        "Drill.",
+        "Deeper."
+      ],
+      "move": [
+        "Boring.",
+        "Down."
+      ],
+      "attack": [
+        "Dig.",
+        "Through you."
+      ]
+    }
+  }
+}

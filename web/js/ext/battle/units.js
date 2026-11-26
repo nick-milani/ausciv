@@ -186,12 +186,12 @@ function drawVehicle(ctx, e, r, F, px) {
 }
 
 /** C&C-style selection: white corner brackets around the unit and a health pip bar above it. */
-export function drawSelection(ctx, e, x, y, px, hpFrac = 1) {
+export function drawSelection(ctx, e, x, y, px, hpFrac = 1, colour = "#ffffff") {
   const r = Math.max(e.radius, px * (e.kind === "infantry" ? 3.2 : 5)) * 1.35;
   const L = r * 0.45;
   ctx.save();
   ctx.translate(x, y - r * 0.2);
-  ctx.strokeStyle = "#ffffff";
+  ctx.strokeStyle = colour;
   ctx.lineWidth = px * 1.2;
   ctx.beginPath();
   for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {

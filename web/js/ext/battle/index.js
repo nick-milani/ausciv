@@ -80,6 +80,16 @@ export function install(app) {
   const selEntities = () => B.sim.entities.filter((e) => B.selected.includes(e.id));
   const showSel = () => {
     if (!B) return;
+    const ins = B.inspect && B.sim.entities.find((e) => e.id === B.inspect);
+    if (ins && !B.selected.length) {
+      const def = B.sim.types[ins.type] || B.sim.tech.buildings[ins.type] || {};
+      const who = B.sim.players[ins.owner]?.faction || "enemy";
+      const w = ins.weapon;
+      hud.querySelector(".battle-sel").textContent = `Enemy: ${def.name || ins.type}`;
+      sidebar.info(`<b class="enemy">${def.name || ins.type}</b> <span class="muted">· ${who === "deepseam" ? "the Deep Seam" : who === "compact" ? "the Iron Compact" : who}</span><br>
+        Health <b>${Math.ceil(ins.hp)} / ${ins.maxHp}</b> · armour ${ins.armour}${w ? `<br>Weapon: ${w.projectile}, ${w.damage} dmg, range ${w.range} km` : ""}`);
+      return;
+    }
     const sel = selEntities();
     const n = sel.length;
     hud.querySelector(".battle-sel").textContent = n === 1 ? (B.sim.types[sel[0].type]?.name || B.sim.tech.buildings[sel[0].type]?.name || sel[0].type)
@@ -92,13 +102,35 @@ export function install(app) {
       <span class="muted">${B.sim.tech.buildings[b.type].note || ""}${B.sim.tech.buildings[b.type].produces ? " Right-click the map to set its rally point." : ""}</span>` : "");
   };
 
+  // --- voices: units answer the radio when clicked and ordered (web/assets/voices, made by tools/voices.mjs) ---------
+  let voiceLines = null;
+  fetch("assets/voices/manifest.json").then((r) => (r.ok ? r.json() : null)).then((m) => { voiceLines = m?.units || null; }).catch(() => {});
+  const voiceTurn = new Map(); // "type:event" → next line, so lines rotate
+  function voice(units, event) {
+    const audio = app.campaign?.music;
+    if (!audio?.voice || !voiceLines || !units.length) return;
+    // The squad's most common type speaks (ties: the first selected).
+    const count = new Map();
+    for (const u of units) count.set(u.type, (count.get(u.type) || 0) + 1);
+    const type = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const lines = voiceLines[type]?.[event];
+    if (!lines?.length) return;
+    const key = `${type}:${event}`, k = voiceTurn.get(key) || 0;
+    voiceTurn.set(key, k + 1);
+    audio.voice(lines[k % lines.length], { cut: event !== "select" });
+  }
+
   // --- commands ----------------------------------------------------------------------------------------------------
   const mine = () => B.sim.entities.filter((e) => e.owner === B.me);
   const alive = () => new Set(B.sim.entities.map((e) => e.id));
-  function select(ids) {
-    const before = B.selected.length;
+  function select(ids, { quiet = false } = {}) {
+    const before = B.selected.join();
     B.selected = ids.filter((id) => B.sim.entities.some((e) => e.id === id && e.owner === B.me));
-    if (B.selected.length && B.selected.length !== before) app.campaign?.music?.sfx?.("select");
+    if (B.selected.length) B.inspect = null;
+    if (!quiet && B.selected.length && B.selected.join() !== before) {
+      app.campaign?.music?.sfx?.("select");
+      voice(selEntities().filter((e) => e.kind !== "building"), "select");
+    }
     showSel();
     app.requestDraw();
   }
@@ -139,10 +171,12 @@ export function install(app) {
       if (rest.length) B.sim.issue({ type: "move", ids: rest, x: foe.x, y: foe.y });
       B.marker = { x: foe.x, y: foe.y, t0: performance.now(), enemy: true };
       B.lock = { id: foe.id, t0: performance.now() }; // the lock-on reticle snaps onto it
+      voice(units, "attack");
       return;
     }
     B.sim.issue({ type: "move", ids: units.map((e) => e.id), x, y });
     B.marker = { x, y, t0: performance.now() };
+    voice(units, "move");
   }
   function army() {
     select(mine().filter((e) => e.kind !== "building" && !e.job && e.type !== "mobile_camp").map((e) => e.id));
@@ -164,6 +198,7 @@ export function install(app) {
     B.marker = { x: first.x, y: first.y, t0: performance.now(), enemy: true };
     if (first.id) B.lock = { id: first.id, t0: performance.now() }; // the lock-on reticle on its first target
     say("Attacking", performance.now(), "", 0);
+    voice(B.sim.entities.filter((e) => ids.includes(e.id)), "attack");
   }
   function defendBase() {
     const ids = B.selected.length ? B.selected : mine().filter((e) => e.kind !== "building" && !e.job).map((e) => e.id);
@@ -210,6 +245,7 @@ export function install(app) {
     if (B.demo || B.rogue) return; // the cold open plays itself; the Core's rampage speaks for itself
     for (const ev of events) {
       const mineEv = ev.owner === B.me;
+      if ((ev.type === "attacked" || ev.type === "unit" || ev.type === "ready") && mineEv && ev.x != null) B.alertAt = [ev.x, ev.y];
       if (ev.type === "attacked" && mineEv) say("Base under attack", now, "alarm", 12000);
       else if (ev.type === "ready" && mineEv) say("Construction complete", now, "", 500);
       else if (ev.type === "unit" && mineEv) say("Unit ready", now, "", 1500);
@@ -255,7 +291,11 @@ export function install(app) {
   demoEl.hidden = true;
   demoEl.innerHTML = `<span class="bd-tag">LIVE</span> Click the war rig to take command`;
   document.body.append(demoEl);
-  let missionSig = "";
+  let missionSig = "", tipHead = null, lastTip = "";
+  const missionBody = document.createElement("div");
+  const tipFace = document.createElement("div");
+  tipFace.className = "bm-face";
+  missionEl.append(missionBody, tipFace);
   function updateMission(now) {
     const M = B.mission;
     if (!M || B.demo || B.rogue || B.cinematic) { missionEl.hidden = true; return; }
@@ -264,8 +304,12 @@ export function install(app) {
     if (sig === missionSig) return;
     missionSig = sig;
     missionEl.hidden = false;
-    missionEl.innerHTML = `<h3>Objectives</h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
-      ${tip ? `<p class="bm-tip"><b>TIP</b> ${tip.text}</p>` : ""}`;
+    missionBody.innerHTML = `<h3>Objectives</h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
+      ${tip ? `<p class="bm-tip"><b>QUILL</b> ${tip.text}</p>` : ""}`;
+    // Dr Quill on the comms link, talking each time a new tip comes up.
+    tipFace.hidden = !tip;
+    if (tip && !tipHead && app.campaign?.mountHead) tipHead = app.campaign.mountHead(tipFace, "quill", { size: 64 });
+    if (tip && tip.text !== lastTip) { lastTip = tip.text; tipHead?.talk(app.campaign.sayTime(tip.text)); }
   }
   /** Tutorial prompts: the first not-yet-done step of scenario.tutorial, for the first few minutes. */
   function tipDone(c) {
@@ -431,10 +475,19 @@ export function install(app) {
         if (p.button === 2 && !p.touch) command(x, y);
         else if (own) {
           if (own.type === "mobile_camp" && B.lastClick?.id === own.id && now - B.lastClick.t < 350) { select([own.id]); deploy(); }
+          else if (own.kind !== "building" && B.lastClick?.id === own.id && now - B.lastClick.t < 350) selectSameType(new Set([own.type]));
           else select(mergeSelection(B.selected, [own.id], e.shiftKey));
           B.lastClick = { id: own.id, t: now };
         } else if (p.touch && B.selected.length) command(x, y);
-        else if (!e.shiftKey) select([]);
+        else {
+          // An enemy under the click (seen now, or a scouted building): inspect it, health and all.
+          const f = B.sim.fog[B.me], g = B.sim.grid;
+          const foe = pickUnit(B.sim.entities.filter((u) => u.owner !== B.me && u.kind !== "building" && f.visible[g.cellAt(u.x, u.y)]), x, y, 0.35 + 6 / app.cam.scale)
+            || B.sim.entities.find((b) => b.kind === "building" && b.owner !== B.me && f.explored[g.cellAt(b.x, b.y)]
+              && x >= g.ox + b.cx && x < g.ox + b.cx + b.w && y >= g.oy + b.cy && y < g.oy + b.cy + b.h);
+          if (foe && p.button === 0) { if (!e.shiftKey) select([], { quiet: true }); B.inspect = foe.id; showSel(); }
+          else if (!e.shiftKey) { B.inspect = null; select([]); }
+        }
       }
       app.requestDraw();
       return true;
@@ -442,32 +495,80 @@ export function install(app) {
     return false;
   }
 
+  // --- keyboard (C&C conventions; WASD and the arrows pan, + and - zoom: main.js) ---------------------------------------
+  function centreOn(x, y, ms = 350) { app.flyTo(x + SIDEBAR_W / 2 / app.cam.scale, y, app.cam.scale, ms); }
+  function goHome() {
+    const hq = B.sim.entities.find((e) => e.owner === B.me && e.kind === "building" && B.sim.tech.buildings[e.type]?.role === "hq")
+      || B.sim.entities.find((e) => e.owner === B.me && e.type === "mobile_camp");
+    if (hq) centreOn(hq.x, hq.y);
+    else centreOn(B.base[0], B.base[1]);
+  }
+  const onScreen = (e) => { const v = app.cam.view(); return e.x >= v.x0 && e.x <= v.x1 - SIDEBAR_W / app.cam.scale && e.y >= v.y0 && e.y <= v.y1; };
+  /** Every unit of the selected types on screen (Q, or double-click a unit). */
+  function selectSameType(types) {
+    select(mine().filter((e) => e.kind !== "building" && types.has(e.type) && onScreen(e)).map((e) => e.id));
+  }
+  function scatter() {
+    for (const e of selEntities()) {
+      if (e.kind === "building") continue;
+      const a = (e.id * 2.399) % (Math.PI * 2);
+      B.sim.issue({ type: "move", ids: [e.id], x: e.x + Math.cos(a) * 1.6, y: e.y + Math.sin(a) * 1.6 });
+    }
+  }
+  const views = new Map(); // F1–F4 bookmarks
   function onKey(e) {
-    if (!B || B.demo || B.paused || e.defaultPrevented || e.altKey) return;
+    if (!B || B.demo || e.defaultPrevented || e.altKey && !/^Digit[1-9]$/.test(e.code)) return;
     const t = e.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    if (e.key === "Pause") { e.preventDefault(); if (!app.emit("menu", { from: "battle" })) B.paused = !B.paused; return; }
+    if (B.paused) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (/^[1-9]$/.test(k)) {
+    const mod = e.ctrlKey || e.metaKey;
+    if (/^F[1-4]$/.test(k)) {
       e.preventDefault();
-      const n = +k;
-      if (e.ctrlKey || e.metaKey) {
-        B.groups.set(n, B.selected);
-        app.ui.toast(`Group ${n}: ${B.selected.length} selected`);
-      } else {
+      if (mod) { views.set(k, { x: app.cam.x, y: app.cam.y, s: app.cam.scale }); app.ui.toast(`View saved to ${k}`); }
+      else if (views.has(k)) { const v = views.get(k); app.flyTo(v.x, v.y, v.s, 300); }
+      return;
+    }
+    const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+    if (digit) {
+      e.preventDefault();
+      const n = +digit;
+      if (mod) { B.groups.set(n, B.selected); app.ui.toast(`Group ${n}: ${B.selected.length} selected`); }
+      else if (e.shiftKey) { const ids = [...new Set([...B.groups.get(n, alive()), ...B.selected])]; B.groups.set(n, ids); app.ui.toast(`Group ${n}: ${ids.length}`); }
+      else {
         const ids = B.groups.get(n, alive());
         const now = performance.now();
-        if (B.lastGroup?.n === n && now - B.lastGroup.t < 400 && ids.length) {
-          const us = B.sim.entities.filter((u) => ids.includes(u.id));
-          app.flyTo(us.reduce((a, u) => a + u.x, 0) / us.length, us.reduce((a, u) => a + u.y, 0) / us.length, app.cam.scale, 300);
+        const us = B.sim.entities.filter((u) => ids.includes(u.id));
+        if (us.length && (e.altKey || (B.lastGroup?.n === n && now - B.lastGroup.t < 400))) {
+          centreOn(us.reduce((a, u) => a + u.x, 0) / us.length, us.reduce((a, u) => a + u.y, 0) / us.length, 300);
         }
         B.lastGroup = { n, t: now };
-        select(ids);
+        if (!e.altKey) select(ids);
       }
-    } else if (e.ctrlKey || e.metaKey) return;
-    else if (k === "e") army();
+      return;
+    }
+    if (mod) {
+      if (k === "a") { e.preventDefault(); select(mine().filter((u) => u.kind !== "building" && onScreen(u)).map((u) => u.id)); }
+      return;
+    }
+    if (k === "e") army();
     else if (k === "t") attackEnemy();
     else if (k === "r") defendBase();
     else if (k === "g") stop();
+    else if (k === "h" || k === "Home") goHome();
+    else if (k === " ") { e.preventDefault(); if (B.alertAt) centreOn(B.alertAt[0], B.alertAt[1]); }
+    else if (k === "q") selectSameType(new Set(selEntities().filter((u) => u.kind !== "building").map((u) => u.type)));
+    else if (k === "x") scatter();
+    else if (k === "Tab") { e.preventDefault(); sidebar.cycleTab(e.shiftKey ? -1 : 1); }
+    else if (k === "Delete" || k === "Backspace") {
+      const b = selEntities().find((u) => u.kind === "building");
+      if (!b) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (B.sellArm?.id === b.id && now - B.sellArm.t < 1500) { sellSelected(); B.sellArm = null; }
+      else { B.sellArm = { id: b.id, t: now }; app.ui.toast(`Sell the ${B.sim.tech.buildings[b.type].name}? Press Delete again`); }
+    }
   }
 
   // --- drawing -------------------------------------------------------------------------------------------------------
@@ -541,6 +642,22 @@ export function install(app) {
       }
       B.effects.drawOver(ctx, B.sim, now, px, (x, y) => f.visible[g.cellAt(x, y)] === 1);
       drawTargets(ctx, now, px, a, f, g);
+      // The inspected enemy: red corners and its health.
+      const ins = B.inspect && B.sim.entities.find((e) => e.id === B.inspect);
+      if (B.inspect && !ins) { B.inspect = null; showSel(); }
+      if (ins && (ins.kind === "building" || f.visible[g.cellAt(ins.x, ins.y)])) {
+        if (ins.kind === "building") {
+          ctx.strokeStyle = "#ff4a3a"; ctx.lineWidth = px * 1.5; ctx.setLineDash([px * 6, px * 4]);
+          ctx.strokeRect(g.ox + ins.cx - 0.1, g.oy + ins.cy - 0.1, ins.w + 0.2, ins.h + 0.2); ctx.setLineDash([]);
+          const fr = Math.max(0, ins.hp / ins.maxHp), bw = ins.w + 0.2, bh = Math.max(px * 4, 0.08);
+          ctx.fillStyle = "#000"; ctx.fillRect(g.ox + ins.cx - 0.1 - px, g.oy + ins.cy - 0.3 - px, bw + px * 2, bh + px * 2);
+          ctx.fillStyle = fr > 0.5 ? "#36e05a" : fr > 0.25 ? "#ffc23a" : "#ff3a2a";
+          ctx.fillRect(g.ox + ins.cx - 0.1, g.oy + ins.cy - 0.3, bw * fr, bh);
+        } else {
+          const ix = ins.px + (ins.x - ins.px) * a, iy = ins.py + (ins.y - ins.py) * a;
+          drawSelection(ctx, ins, ix, iy, px, Math.max(0, ins.hp / ins.maxHp), "#ff4a3a");
+        }
+      }
       // The cold open's marker: a pulsing ring and chevron over the commander's war rig.
       if (B.demo) {
         const c = commanderUnit();
@@ -698,6 +815,7 @@ export function install(app) {
       const P = B.sim.players[B.me];
       sidebar.update(B);
       sidebar.drawRadar(B);
+      if (B.inspect) showSel(); // the inspected enemy's health, live
       setHud("credits", Math.floor(P.credits).toLocaleString("en-AU"));
       setHud("power", `${P.power.supply}/${P.power.demand} MW`);
       setHud("compute", `${Math.floor(P.compute)} PF`);
@@ -801,6 +919,9 @@ export function install(app) {
     resultEl.hidden = true;
     missionEl.hidden = true;
     demoEl.hidden = true;
+    tipHead?.destroy();
+    tipHead = null;
+    lastTip = "";
     mapCanvas.style.transform = "";
     for (const k of ["credits", "power", "compute", "core"]) setHud(k, null);
     app.home();

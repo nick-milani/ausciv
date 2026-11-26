@@ -96,6 +96,7 @@ export function install(app) {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    if (app.mode === "battle") return; // in a battle H is "home" (ext/battle)
     if (e.key === "h" || e.key === "H") app.ui.setMapToggle("hologram", !st.on);
   });
 
