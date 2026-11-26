@@ -268,8 +268,7 @@
       "expireText": "The Deep Seam's Core came online. Nobody in the Pilbara will see what it does next."
     },
     "winText": "The export terminal is scrap. The ore stays here, and it gets refined here.",
-    "loseText": "The camp is gone. The Deep Seam ships the Pilbara out by the tonne.",
-    "winText_bad": "The export terminal is scrap. Their lease lapses. Ours auto-renews."
+    "loseText": "The camp is gone. The Deep Seam ships the Pilbara out by the tonne."
   },
   "tutorial": [
     {
@@ -364,7 +363,7 @@
           "image": "assets/cutscenes/briefing-3.jpg",
           "dur": 6.5,
           "speaker": "DR AURORA QUILL",
-          "line": "We smashed the spare brain. So we build the whole stack here: refined pays triple, made pays ten.",
+          "line": "We do it properly: the whole stack, made here. Refined pays triple. Manufactured, ten.",
           "prompt": "A roaring ore furnace inside a cathedral built from stacked shipping containers, stained-glass windows made of circuit boards, molten orange light, a sweaty worker in a leather apron and a welding mask shaped like a cockatoo raising a glowing ladle like a trophy, sparks everywhere."
         },
         {
@@ -396,100 +395,6 @@
           "caption": "DEEP SEAM CORE"
         }
       ]
-    },
-    "briefing_bad": {
-      "title": "Mission 1 briefing (the free trial)",
-      "shots": [
-        {
-          "still": "war_room",
-          "image": "assets/cutscenes/briefing-1.jpg",
-          "dur": 7,
-          "speaker": "DR AURORA QUILL",
-          "line": "Commander. The Deep Seam's leased Core goes live on the coast in twenty-five minutes.",
-          "prompt": "A war room inside a converted road-train trailer with a mirror ball, beanbags and a cyan hologram table made from an upturned spa bath showing a glowing coastline; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised leans over it, addressing the camera, while a ring of commanders of mixed skin tones in lab coats, sequinned welding aprons and leather nod gravely.",
-          "cast": "QUILL",
-          "from": [
-            0.5,
-            0.55,
-            1
-          ],
-          "to": [
-            0.5,
-            0.5,
-            1.15
-          ],
-          "generate": false
-        },
-        {
-          "still": "quill",
-          "image": "assets/cutscenes/briefing-2.jpg",
-          "dur": 8.245454545454546,
-          "speaker": "DR AURORA QUILL",
-          "line": "They pay the rent in raw ore. One dollar of dirt goes out; ten dollars of batteries come back.",
-          "prompt": "Medium close-up portrait of Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised, cyan hologram glow on one side of her face, jabbing a soldering iron at the camera with intense conviction; a whiteboard behind her covered in arrows from 'DIRT' to 'BATTERIES'.",
-          "cast": "QUILL",
-          "from": [
-            0.5,
-            0.45,
-            1.05
-          ],
-          "to": [
-            0.5,
-            0.42,
-            1.25
-          ],
-          "generate": false
-        },
-        {
-          "still": "war_room",
-          "image": "assets/cutscenes/briefing_bad-3.jpg",
-          "dur": 7,
-          "speaker": "DR AURORA QUILL",
-          "line": "We kept the spare brain. We build everything under it ourselves. Only the brain is rented.",
-          "prompt": "Inside a war room in a converted road-train trailer with a mirror ball and beanbags: on a cyan hologram table made from an upturned spa bath sits an open chrome-and-black-glass esky (a picnic cooler box) glowing magenta from inside, where a black glass brain-shaped block of circuitry pulses, now wrapped in a hand-crocheted rainbow cosy; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised pats the esky fondly like a pet while glancing guiltily sideways at the camera; behind her two commanders of different skin tones in lab coats and studded leather exchange an awkward look.",
-          "cast": "QUILL",
-          "from": [
-            0.5,
-            0.5,
-            1
-          ],
-          "to": [
-            0.52,
-            0.46,
-            1.18
-          ]
-        },
-        {
-          "still": "war_room",
-          "image": "assets/cutscenes/briefing-4.jpg",
-          "dur": 8.10909090909091,
-          "speaker": "DR AURORA QUILL",
-          "line": "Set up camp, get an ore processor running, then flatten their export terminal. One leased Core per continent.",
-          "prompt": "Top-down view of the spa-bath hologram table: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, hands of different skin tones pointing at it, a mug with a peace sign.",
-          "from": [
-            0.6,
-            0.45,
-            1.25
-          ],
-          "to": [
-            0.62,
-            0.42,
-            1.55
-          ],
-          "generate": false
-        },
-        {
-          "still": "countdown",
-          "image": "assets/cutscenes/briefing-5.jpg",
-          "dur": 6.5,
-          "speaker": "DR AURORA QUILL",
-          "line": "We held a consensus circle about the brain. The vote was unanimous: never mention the brain.",
-          "prompt": "A grainy surveillance monitor in a hand-knitted cosy, sitting on a crate in the Collective tent, showing the dump-truck console with its red seven-segment display reading exactly \"25:00\"; a circle of folding chairs in the foreground (this shot may show that text).",
-          "digits": "25:00",
-          "caption": "DEEP SEAM CORE",
-          "generate": false
-        }
-      ]
     }
   },
   "briefing": {
@@ -499,17 +404,7 @@
     "memo": [
       "Commander. Nine years ago an offshore Carbonite Mythic crashed world trade and the ships stopped. Australia had only ever dug and shipped dirt, so it went dark.",
       "Now the Deep Seam is switching on a leased one on the Pilbara coast, with the rent paid in raw ore. It goes live in 25 minutes.",
-      "We smashed their spare brain, so we build ours the long way. Set up camp, get power and an ore processor running (refined ore pays three times as much), then destroy their export terminal. No terminal, no rent, no Core."
-    ]
-  },
-  "briefing_bad": {
-    "from": "Dr Aurora Quill, Chief Scientist, the Collective",
-    "portrait": "quill",
-    "subject": "OPERATION FREE TRIAL: the Pilbara",
-    "memo": [
-      "Commander. Nine years ago an offshore Carbonite Mythic crashed world trade and the ships stopped. Australia had only ever dug and shipped dirt, so it went dark.",
-      "Now the Deep Seam is switching on a leased one on the Pilbara coast, with the rent paid in raw ore. It goes live in 25 minutes.",
-      "We kept their spare brain. We still dig, refine and build everything under it ourselves; only the brain is rented. Set up camp, get power and an ore processor running, then destroy their export terminal. One leased Core on this continent is plenty, and it's ours."
+      "Plan: set up camp, get power and an ore processor running (refined ore pays three times as much), then destroy their export terminal on the coast. No terminal, no rent, no Core."
     ]
   },
   "cast": {

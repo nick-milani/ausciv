@@ -25,9 +25,12 @@ export function renderTopbar(nation) {
 }
 
 /** Set a meter: setHud("credits", "12,400") or setHud("credits", null) to show it offline again. */
-export function setHud(key, text) {
+export function setHud(key, text, label = null) {
   const slot = document.querySelector(`[data-hud="${key}"]`);
   if (!slot) return;
+  // An optional label replaces the slot's own while given (a mission's countdown names itself: "Lease due").
+  const lab = slot.querySelector(".hud-label");
+  if (lab) { lab.dataset.base ??= lab.textContent; lab.textContent = label || lab.dataset.base; }
   slot.classList.toggle("offline", text == null);
   slot.querySelector(".hud-value").textContent = text == null ? "OFFLINE" : String(text);
 }

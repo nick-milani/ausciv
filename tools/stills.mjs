@@ -25,7 +25,7 @@ const WEB = join(ROOT, "web");
 const SCEN = join(WEB, "data", "scenarios");
 const OUT = "assets/cutscenes"; // under web/
 const API = "https://generativelanguage.googleapis.com/v1beta";
-const FILES = ["prologue.json", "mission1.json", "ending.json"];
+const FILES = ["prologue.json", "mission1.json", "ending.json", "ds-mission1.json"];
 const LOOK = JSON.parse(readFileSync(join(WEB, "data", "cutscene-style.json"), "utf8")); // the look of every still
 
 const args = process.argv.slice(2);

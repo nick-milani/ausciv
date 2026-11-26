@@ -1,0 +1,451 @@
+{
+  "version": 1,
+  "id": "ds-mission1",
+  "name": "Deep Seam 1: The First Instalment",
+  "map": "pilbara",
+  "seed": 202,
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 3000
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 1000,
+      "ai": {
+        "buildOrder": [
+          "power",
+          "barracks",
+          "defence",
+          "power",
+          "defence"
+        ],
+        "waves": [
+          {
+            "at": 210,
+            "size": 4
+          },
+          {
+            "at": 360,
+            "size": 8
+          },
+          {
+            "at": 510,
+            "size": 12
+          },
+          {
+            "at": 660,
+            "size": 16
+          },
+          {
+            "at": 810,
+            "size": 20
+          },
+          {
+            "at": 960,
+            "size": 24
+          },
+          {
+            "at": 1110,
+            "size": 28
+          },
+          {
+            "at": 1260,
+            "size": 32
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      96,
+      24
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      26,
+      38,
+      7
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        37,
+        47
+      ],
+      "radius": 3.2,
+      "richness": 1000
+    },
+    {
+      "kind": "lithium",
+      "cell": [
+        20,
+        33
+      ],
+      "radius": 2.4,
+      "richness": 800
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        58,
+        52
+      ],
+      "radius": 2.6,
+      "richness": 800
+    },
+    {
+      "kind": "iron",
+      "cell": [
+        100,
+        42
+      ],
+      "radius": 3.2,
+      "richness": 1000
+    },
+    {
+      "kind": "rare_earth",
+      "cell": [
+        112,
+        52
+      ],
+      "radius": 2.4,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "compact_hq",
+      "owner": 0,
+      "cell": [
+        100,
+        24
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        96,
+        24
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        92,
+        24
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        92,
+        27
+      ]
+    },
+    {
+      "type": "mythic_core",
+      "owner": 0,
+      "cell": [
+        106,
+        26
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 0,
+      "cell": [
+        84,
+        14
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        82,
+        17
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        88,
+        17
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        24,
+        36
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        20,
+        37
+      ]
+    },
+    {
+      "type": "ore_processor",
+      "owner": 1,
+      "cell": [
+        28,
+        37
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        24,
+        40
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        33,
+        39
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "drill_tank",
+      "owner": 0,
+      "cell": [
+        98.5,
+        30.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "private_security",
+      "owner": 0,
+      "cell": [
+        92.5,
+        28.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "armoured_truck",
+      "owner": 0,
+      "cell": [
+        99.5,
+        40.5
+      ]
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        27.5,
+        44.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "ute",
+      "owner": 1,
+      "cell": [
+        31.5,
+        43.5
+      ]
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "rent",
+        "text": "Pay the first lease instalment: earn 6,000 credits shipping raw ore",
+        "when": {
+          "earned": 6000
+        }
+      },
+      {
+        "id": "processor",
+        "text": "Destroy the Collective's Ore Processor (refining breaches the lease)",
+        "when": {
+          "destroyed": {
+            "type": "ore_processor",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "countdown": {
+      "label": "Lease due",
+      "owner": 0,
+      "seconds": 1500,
+      "onExpire": "lose",
+      "expireText": "The rent is late. The landlord switches you off, remotely."
+    },
+    "winText": "Instalment paid, and the Collective's refinery is scrap. The landlord is delighted. The rent goes up.",
+    "loseText": "The Collective flattened the base. The landlord keeps the deposit."
+  },
+  "tutorial": [
+    {
+      "text": "Your armoured truck mines ore and hauls it to the export terminal. Raw ore pays on unload: no refining, no waiting.",
+      "done": {
+        "after": 12
+      }
+    },
+    {
+      "text": "More trucks, more rent: build them at the Motor Pool (Vehicles tab).",
+      "done": {
+        "earned": 1000
+      }
+    },
+    {
+      "text": "Drill tanks and private security: press Army (E), then Attack (T) to send them west.",
+      "done": {
+        "ordered": true
+      }
+    },
+    {
+      "text": "The Collective cooks its ore into batteries. Break its Ore Processor and the Pilbara ships raw again.",
+      "done": {
+        "after": 120
+      }
+    }
+  ],
+  "cutscenes": {
+    "ds_briefing": {
+      "title": "Deep Seam 1 briefing",
+      "shots": [
+        {
+          "still": "ds_boardroom",
+          "image": "assets/cutscenes/ds_briefing-1.jpg",
+          "dur": 7,
+          "speaker": "THE FOREMAN",
+          "line": "Welcome to the Deep Seam, Commander. Pull up a tyre. The landlord's on the line.",
+          "prompt": "A brutalist bunker boardroom at the bottom of a mine shaft, black glass walls with gold trim, a long table made from a running conveyor belt carrying lumps of raw red ore; at its head, on a throne of mine-truck tyres, the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, gesturing grandly to the camera; around the table Deep Seam lieutenants of clearly mixed skin tones (pale, freckled, olive, brown and dark brown) in soot-black hazard suits with ember-orange trim and gold name badges, sitting on old truck tyres; on a giant CRT screen at the end of the room a single magenta machine eye watches, unblinking.",
+          "cast": "FOREMAN",
+          "from": [
+            0.5,
+            0.55,
+            1
+          ],
+          "to": [
+            0.5,
+            0.5,
+            1.15
+          ]
+        },
+        {
+          "still": "foreman",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "dur": 8,
+          "speaker": "THE FOREMAN",
+          "line": "We don't own the Core. We lease it. Offshore landlord, very reasonable. Rent's paid in raw ore.",
+          "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, hologram scanlines rolling across his face, the drill rig on his hat spinning, monocle glinting, one gloved fist raised, over-acting wildly; behind him a wall of frozen shipping-container cranes.",
+          "cast": "FOREMAN",
+          "from": [
+            0.5,
+            0.42,
+            1.15
+          ],
+          "to": [
+            0.5,
+            0.4,
+            1.45
+          ],
+          "generate": false
+        },
+        {
+          "still": "ds_lease",
+          "image": "assets/cutscenes/ds_briefing-3.jpg",
+          "dur": 7,
+          "speaker": "THE LEASE",
+          "line": "Clause 4,012: no refining on the premises. Value is added offshore, or not at all.",
+          "prompt": "In a smoky mine bunker, an absurdly long paper lease contract spews from a clattering dot-matrix printer and spills in folds down an open mine shaft into the dark; the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin signs the very end of it with a gold drill bit used as a pen, grinning, while a magenta machine eye glows from a CRT above the printer; two Deep Seam clerks of different skin tones in soot-black hazard suits with ember trim hold up the endless pages; the paper is covered in tiny unreadable grey lines, no legible words.",
+          "cast": "FOREMAN",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.55,
+            1.2
+          ]
+        },
+        {
+          "still": "foreman",
+          "image": "assets/cutscenes/twist-3.jpg",
+          "dur": 8,
+          "speaker": "THE FOREMAN",
+          "line": "The Collective refines. Every tonne they cook is a tonne we can't ship. Flatten their processor.",
+          "prompt": "A flickering orange hologram broadcast projected onto smoke in the vault: the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, seated on a throne welded from mine-truck tyres and gold bars, slow-clapping at the camera.",
+          "cast": "FOREMAN",
+          "from": [
+            0.5,
+            0.45,
+            1
+          ],
+          "to": [
+            0.5,
+            0.42,
+            1.12
+          ],
+          "generate": false
+        },
+        {
+          "still": "countdown",
+          "image": "assets/cutscenes/twist-5.jpg",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "First instalment's due in twenty-five minutes. Ship the dirt, Commander. Dirt is freedom.",
+          "prompt": "A ridiculous industrial control console built into the front of a dump truck, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"CARBONITE MYTHIC CORE\", spinning orange beacons, a rubber chicken taped to a lever (this shot may show that text).",
+          "generate": false,
+          "digits": "25:00",
+          "caption": "LEASE DUE"
+        }
+      ]
+    }
+  },
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION FIRST INSTALMENT: the Pilbara",
+    "memo": [
+      "Commander. The Compact is dead; long live the Deep Seam. We don't own the Core that will run Australia. We lease it from a landlord offshore who never visits. Very reasonable terms. Rent is paid in raw ore.",
+      "The first instalment is due in 25 minutes. Your trucks dig, the terminal ships, the landlord gets paid. Refine nothing: that breaches clause 4,012.",
+      "Problem: the Collective, out west, refines its ore and then holds a meeting about it. Every tonne they cook is a tonne we can't ship. Flatten their Ore Processor."
+    ]
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

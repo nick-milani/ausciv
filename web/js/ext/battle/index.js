@@ -384,10 +384,10 @@ export function install(app) {
     missionSig = sig;
     missionEl.hidden = false;
     missionBody.innerHTML = `<h3>Objectives</h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
-      ${tip ? `<p class="bm-tip"><b>QUILL</b> ${tip.text}</p>` : ""}`;
+      ${tip ? `<p class="bm-tip"><b>${B.sim.players[B.me]?.faction === "deepseam" ? "FOREMAN" : "QUILL"}</b> ${tip.text}</p>` : ""}`;
     // Dr Quill on the comms link, talking each time a new tip comes up.
     tipFace.hidden = !tip;
-    if (tip && !tipHead && app.campaign?.mountHead) tipHead = app.campaign.mountHead(tipFace, "quill", { size: 64 });
+    if (tip && !tipHead && app.campaign?.mountHead) tipHead = app.campaign.mountHead(tipFace, B.sim.players[B.me]?.faction === "deepseam" ? "foreman" : "quill", { size: 64 });
     if (tip && tip.text !== lastTip) { lastTip = tip.text; tipHead?.talk(app.campaign.sayTime(tip.text)); }
   }
   /** Tutorial prompts: the first not-yet-done step of scenario.tutorial, for the first few minutes. */
@@ -984,7 +984,7 @@ export function install(app) {
       setHud("power", `${P.power.supply}/${P.power.demand} MW`);
       setHud("compute", `${Math.floor(P.compute)} PF`);
       const cd = B.mission?.countdown;
-      setHud("core", cd ? `${cd.owner === B.me ? "" : "DS "}${Math.floor(cd.left / 60)}:${String(Math.floor(cd.left % 60)).padStart(2, "0")}` : B.rogue ? "ONLINE" : null);
+      setHud("core", cd ? `${cd.owner === B.me ? "" : "DS "}${Math.floor(cd.left / 60)}:${String(Math.floor(cd.left % 60)).padStart(2, "0")}` : B.rogue ? "ONLINE" : null, cd?.label && cd.owner === B.me ? cd.label : null);
       updateMission(now);
       if (P.power.ratio < 1 && !B.lowPower && !B.demo && !B.rogue) say("Insufficient power", now, "warn");
       B.lowPower = P.power.ratio < 1;

@@ -24,8 +24,8 @@ import { withSide } from "../../game/variants.js";
 
 const SAVE_KEY = "ausciv.save.v1";
 const COLD_KEY = "ausciv.coldopen"; // sessionStorage: this tab is in the cold open (a reload replays it)
-const CAMPAIGN = new Set(["prologue", "mission1", "ending"]);
-const CUTSCENES = { twist: "prologue", briefing: "mission1", ending: "ending" }; // cutscene → scenario file
+const CAMPAIGN = new Set(["prologue", "mission1", "ending", "ds-mission1"]);
+const CUTSCENES = { twist: "prologue", briefing: "mission1", ending: "ending", ds_briefing: "ds-mission1" }; // cutscene → scenario file
 
 /** Saved progress: {prologueDone, mission1Done, endingSeen, stats: {mission1, ending}}. Never throws. */
 function createSave() {
@@ -185,34 +185,41 @@ export function install(app) {
       window.addEventListener("keydown", done, true);
     });
   }
-  /** The choice: a full-screen split, left = good, right = bad (prologue.json "choice"; a placeholder until the story
-   *  has its own). Click a half, or ←/→ (A/D) then Enter. Saves save.side and resolves with it. */
-  const PLACEHOLDER_CHOICE = {
-    prompt: "The vault is open. What do you do with what's inside?",
-    detail: "Whoever holds the Core's blueprints decides who builds the next Carbonite Mythic.",
-    left: { side: "good", label: "Share it", text: "Open-source the blueprints so no one owns the stack." },
-    right: { side: "bad", label: "Keep it", text: "Build the Core yourself, and own everything it touches." },
+  /** Choose your side: a bevelled-metal console with a round radar screen, the two faction emblems on its grid
+   *  (prologue.json "choice": left = the Collective, right = the Deep Seam). Click an emblem, or ←/→ (A/D) then Enter.
+   *  Saves save.side ("good" | "bad") and save.faction, and resolves with the side. */
+  const DEFAULT_CHOICE = {
+    prompt: "Choose your side", detail: "Australia, 2045. Two sides left, and one Carbonite Mythic to build.",
+    left: { side: "good", faction: "collective", label: "The Collective", text: "Build it here: dig, refine, make and own the whole stack.", emblem: "assets/ui/emblem-collective.jpg" },
+    right: { side: "bad", faction: "deepseam", label: "The Deep Seam", text: "Rent the future: ship the dirt raw and run Australia on a lease.", emblem: "assets/ui/emblem-deepseam.jpg" },
   };
   async function chooseSide() {
     const sc = await scenarioFile("prologue");
-    const C = sc?.choice?.left && sc?.choice?.right ? sc.choice : PLACEHOLDER_CHOICE;
+    const C = sc?.choice?.left?.faction && sc?.choice?.right?.faction ? sc.choice : DEFAULT_CHOICE;
     app.battle?.pause?.(true);
     music.setHeld(false);
     return new Promise((resolve) => {
-      const half = (k, o) => `<button class="ch-side ch-${o.side}" data-k="${k}"><span class="ch-arrow">${k === "left" ? "←" : "→"}</span>
-        <b>${esc(o.label)}</b><span class="ch-tag">${o.side === "bad" ? "The bad way" : "The good way"}</span><p>${esc(o.text)}</p></button>`;
-      const el = overlay("camp-choice", `<div class="ch-head"><h2>${esc(C.prompt)}</h2>${C.detail ? `<p>${esc(C.detail)}</p>` : ""}</div>
-        <div class="ch-sides">${half("left", C.left)}${half("right", C.right)}</div><p class="ch-hint">Click a side, or ← → and Enter</p>`);
+      const side = (k, o) => `<button class="cs2-side cs2-${o.side}" data-k="${k}" aria-label="${esc(o.label)}">
+          <span class="cs2-emblem"><img src="${esc(o.emblem)}" alt=""></span>
+          <b>${esc(o.label)}</b><p>${esc(o.text)}</p></button>`;
+      const vents = `<div class="cs2-vents">${"<i></i>".repeat(18)}</div>`;
+      const el = overlay("camp-sides", `<div class="cs2-frame">${vents}
+        <div class="cs2-screen"><div class="cs2-grid"></div><div class="cs2-sweep"></div>
+          <h1 class="cs2-logo">AUSCIV</h1>
+          <h2>${esc(C.prompt)}</h2>${C.detail ? `<p class="cs2-detail">${esc(C.detail)}</p>` : ""}
+          <div class="cs2-sides">${side("left", C.left)}${side("right", C.right)}</div>
+          <p class="cs2-hint">Click a side, or ← → and Enter</p>
+        </div>${vents}</div>`);
       el.setAttribute("role", "dialog");
       el.setAttribute("aria-label", C.prompt);
       let pick = null;
       const focus = (k) => { pick = k; el.querySelector(`[data-k="${k}"]`).focus(); };
       const choose = (k) => {
-        const side = C[k].side === "bad" ? "bad" : "good";
-        save.set({ side });
+        const o = C[k], side = o.side === "bad" ? "bad" : "good";
+        save.set({ side, faction: o.faction || (side === "bad" ? "deepseam" : "collective") });
         window.removeEventListener("keydown", onKey, true);
         el.classList.add("out");
-        setTimeout(() => el.remove(), 350);
+        setTimeout(() => el.remove(), 450);
         resolve(side);
       };
       const onKey = (e) => {
@@ -423,10 +430,24 @@ export function install(app) {
       app.setMapChrome({ labels: true, banners: false }); // city banners crowd the regions
       app.home();
       const s = save.get();
-      campaignPanel = overlay("camp-panel panel", `<h2>The story so far</h2>
+      const ds = s.faction === "deepseam";
+      campaignPanel = overlay(`camp-panel panel${ds ? " ds" : ""}`, ds ? `<h2>The Deep Seam</h2>
+        <p class="cp-story">The Compact sold the dirt. You are the dirt. Your Carbonite Mythic is leased from an offshore landlord
+        and the rent is paid in raw ore, by the tonne. Clause 4,012: no refining on the premises. Turn Australia into a tenancy,
+        one instalment at a time.</p>
+        <h2>Campaign</h2>
+        <ol>
+          <li class="done">Prologue: Final Strike <span>✔</span></li>
+          <li class="${s.dsMission1Done ? "done" : "next"}"><button class="btn" data-a="brief">1. Pilbara: The First Instalment</button>${s.dsMission1Done ? " <span>✔</span>" : ""}</li>
+          <li class="locked">2. WA coast: Fire Sale <span>🔒</span></li>
+          <li class="locked">3. Portland: Brownout <span>🔒</span></li>
+          <li class="locked">4. Snowy to the coast: Water Rights <span>🔒</span></li>
+          <li class="locked">5. The continent: Vacant Possession <span>🔒</span></li>
+        </ol>
+        <p class="muted">The Deep Seam's missions 2 to 5 are coming.</p>` : `<h2>The story so far</h2>
         <p class="cp-story">Nine years ago an offshore Carbonite Mythic crashed world trade and the ships stopped. Australia had sold
         its dirt and bought everything back, so it went dark. Now the Deep Seam is switching on a leased one, paid for in raw ore.
-        Stop them, and build things here.${save.get().side === "bad" ? " You kept the spare brain." : ""}</p>
+        Stop them, and build things here.</p>
         <h2>Campaign</h2>
         <ol>
           <li class="done">Prologue: Final Strike <span>✔</span></li>
@@ -466,8 +487,10 @@ export function install(app) {
   // --- the briefing hologram -------------------------------------------------------------------------------------------
   async function briefing() {
     closeCard();
-    await cutscene("briefing");
-    const sc = await scenarioFile("mission1");
+    const ds = save.get().faction === "deepseam"; // the side you chose plays its own first mission
+    const mid = ds ? "ds-mission1" : "mission1";
+    await cutscene(ds ? "ds_briefing" : "briefing");
+    const sc = await scenarioFile(mid);
     const b = sc?.briefing || {};
     const el = showCard("camp-briefing", `<div class="cb-head"><div class="cb-face"></div>
         <div><p class="cb-from">FROM: ${esc(b.from || "")}</p><h2>${esc(b.subject || "Mission 1")}</h2></div></div>
@@ -475,8 +498,8 @@ export function install(app) {
       <h3>Objectives</h3><ul>${(sc?.mission?.objectives || []).map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>
       <p class="cb-link"><a href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
       <div class="br-buttons"><button class="btn primary" data-a="go">Begin mission</button><button class="btn" data-a="back">Back</button></div>`,
-    { go: () => battle("mission1"), back: () => closeCard() });
-    cardHead = mountHead(el.querySelector(".cb-face"), b.portrait || "quill", { size: 128 });
+    { go: () => battle(mid), back: () => closeCard() });
+    cardHead = mountHead(el.querySelector(".cb-face"), b.portrait || (ds ? "foreman" : "quill"), { size: 128 });
     cardHead.talk(sayTime((b.memo || []).join(" ")) * 0.6);
   }
 
@@ -489,7 +512,7 @@ export function install(app) {
       ${m1 ? `<dl><dt>Mission 1 time</dt><dd>${fmtTime(m1.secs)}</dd><dt>Enemies destroyed</dt><dd>${m1.kills}</dd>
         <dt>Losses</dt><dd>${m1.losses}</dd><dt>Credits earned (refined, not shipped)</dt><dd>${m1.earned.toLocaleString("en-AU")}</dd></dl>` : ""}
       <p><a class="btn primary ce-essay" href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
-      <p class="ce-tease"><b>Coming soon:</b> the Deep Seam's side of the story.</p>
+      <p class="ce-tease"><b>The other side:</b> start a New game and choose the Deep Seam.</p>
       <div class="br-buttons"><button class="btn" data-a="again">Watch the ending again</button><button class="btn" data-a="start">Play from the start</button><button class="btn" data-a="map">Explore the map</button></div>`,
     {
       again: async () => { closeCard(); await cutscene("ending"); endCard(); },
@@ -533,6 +556,17 @@ export function install(app) {
             <div class="br-buttons"><button class="btn primary" data-a="next">Continue</button><button class="btn" data-a="map">Campaign map</button></div>`,
           { next: () => battle("ending"), map: () => { closeCard(); app.setMode("campaign"); } }, { who: "quill", line: r.reason });
         } else retryCard("Mission failed", r.reason, "mission1");
+      } else if (ev.scenario === "ds-mission1") {
+        if (r.won) {
+          save.set({ dsMission1Done: true, stats: { dsMission1: ev.stats } });
+          const s = ev.stats;
+          showCard("camp-result", `<h2>Instalment paid</h2><p>${esc(r.reason || "")}</p>
+            <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd>
+            <dt>Credits shipped</dt><dd>${s.earned.toLocaleString("en-AU")}</dd></dl>
+            <p class="muted">Next for the Deep Seam: Fire Sale on the WA coast. Coming soon.</p>
+            <div class="br-buttons"><button class="btn primary" data-a="map">Campaign map</button><button class="btn" data-a="again">Play it again</button></div>`,
+          { map: () => { closeCard(); app.setMode("campaign"); }, again: () => battle("ds-mission1") }, { who: "foreman", line: r.reason });
+        } else retryCard("Lease terminated", r.reason, "ds-mission1", "foreman");
       } else if (ev.scenario === "ending") {
         save.set({ endingSeen: true, stats: { ending: ev.stats } });
         await new Promise((res) => setTimeout(res, 1900)); // the static plays out
@@ -542,10 +576,10 @@ export function install(app) {
     })();
     return true;
   });
-  function retryCard(title, reason, id) {
+  function retryCard(title, reason, id, who = "quill") {
     showCard("camp-result lost", `<h2>${esc(title)}</h2><p>${esc(reason || "")}</p>
       <div class="br-buttons"><button class="btn primary" data-a="retry">Try again</button><button class="btn" data-a="menu">Menu</button></div>`,
-    { retry: () => battle(id), menu: () => { closeCard(); openMenu(); } }, { who: "quill", line: reason });
+    { retry: () => battle(id), menu: () => { closeCard(); openMenu(); } }, { who, line: reason });
   }
 
   // --- #cutscene=<id> ----------------------------------------------------------------------------------------------------

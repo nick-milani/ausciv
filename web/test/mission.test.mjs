@@ -23,7 +23,7 @@ function boot(id, patch = (s) => s) {
 const runUntil = (sim, mission, secs) => { for (let t = 0; t < secs * TICK_HZ && !mission.result; t++) sim.step(); };
 
 test("the campaign scenarios load, and every building sits on open, unshared ground", () => {
-  for (const id of ["prologue", "mission1", "ending"]) {
+  for (const id of ["prologue", "mission1", "ending", "ds-mission1"]) {
     const { sim, sc } = boot(id);
     const blds = sim.entities.filter((e) => e.kind === "building");
     assert.equal(blds.length, sc.buildings.length, `${id}: every building spawned`);
@@ -133,4 +133,28 @@ test("the ending: the Core comes online, locks every build queue, destroys the r
   const firstMine = order.indexOf(0);
   assert.ok(firstMine > 0 && order.slice(0, firstMine).every((o) => o === 1), "the rival faction goes first");
   assert.ok(order.slice(firstMine).every((o) => o === 0), "then your base");
+});
+
+/** The Deep Seam's Mission 1, played by a script: an economy AI on the player's side, a drill tank every 30 s, and
+ *  from minute six everything with a gun sent at the Collective's Ore Processor every 40 s. */
+function playDeepSeam1() {
+  const a = boot("ds-mission1");
+  a.sim.addController(createAI(a.sim, 0, { buildOrder: ["barracks", "factory", "refinery", "power", "factory", "defence", "power"], waves: [] }).tick);
+  a.sim.addController((s) => { if (s.tick % (30 * TICK_HZ) === 0 && s.tick > 120 * TICK_HZ) s.issue({ type: "build", owner: 0, item: "drill_tank", n: 1 }); });
+  a.sim.addController((s) => {
+    if (s.tick <= 360 * TICK_HZ || s.tick % (40 * TICK_HZ)) return;
+    const t = s.entities.find((e) => e.owner === 1 && e.type === "ore_processor");
+    if (t) s.issue({ type: "attack", ids: s.entities.filter((e) => e.owner === 0 && e.weapon && e.kind !== "building").map((e) => e.id), target: t.id });
+  });
+  runUntil(a.sim, a.mission, 25 * 60);
+  return a;
+}
+test("Deep Seam Mission 1: a scripted win (instalment paid, Ore Processor destroyed) inside the lease, the same every time", () => {
+  const a = playDeepSeam1();
+  assert.equal(a.mission.result?.won, true, "won");
+  assert.ok(a.mission.objectives.every((o) => o.done), "every objective done");
+  assert.equal(a.sc.players[0].faction, "deepseam");
+  const b = playDeepSeam1();
+  assert.equal(b.sim.tick, a.sim.tick);
+  assert.equal(b.sim.hash(), a.sim.hash(), "the replay matches");
 });

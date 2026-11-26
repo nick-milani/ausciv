@@ -387,7 +387,7 @@
           "image": "assets/cutscenes/twist-1.jpg",
           "dur": 5.0181818181818185,
           "speaker": "",
-          "line": "The Iron Compact's last tower falls. Under it: a vault.",
+          "line": "The Iron Compact's last tower falls. The war is over. Or so the Collective thought.",
           "prompt": "Inside the ruined Compact boardroom, a gold chandelier made of drill bits swinging and sparking, four Collective soldiers of mixed skin tones in hi-vis armour made from wheelie-bin lids and studded leather, one in a welding-mask helmet with fairy lights, heaving open a giant round vault door shaped like a gold coin; blinding white light and dust pour out; heroic dramatic poses.",
           "from": [
             0.45,
@@ -405,7 +405,7 @@
           "image": "assets/cutscenes/twist-2.jpg",
           "dur": 5.563636363636364,
           "speaker": "",
-          "line": "Below the vault, a flooded pit of servers. Someone has been growing a Carbonite Mythic.",
+          "line": "Under the vault, a flooded pit of servers. Someone has been growing a Carbonite Mythic.",
           "prompt": "A flooded open-cut mine pit lit from below, endless black server racks floating on rusty pontoons with blinking red and amber lights receding into steam, cables strung like jungle vines, two tiny Collective soldiers in a tinnie boat with torches in the foreground, mouths open in awe.",
           "from": [
             0.5,
@@ -461,7 +461,7 @@
           "image": "assets/cutscenes/twist-5.jpg",
           "dur": 6.5,
           "speaker": "THE FOREMAN",
-          "line": "Ours goes live on the coast in twenty-five minutes. The spare brain in the esky? Keep it. Free trial.",
+          "line": "Ours goes live in twenty-five minutes. Then Australia is ours. On a lease, but ours.",
           "prompt": "A ridiculous industrial control console built into the front of a dump truck, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"CARBONITE MYTHIC CORE\", spinning orange beacons, a rubber chicken taped to a lever (this shot may show that text).",
           "digits": "25:00",
           "caption": "DEEP SEAM CORE"
@@ -470,10 +470,10 @@
           "still": "camp",
           "image": "assets/cutscenes/twist-6.jpg",
           "dur": 6.5,
-          "speaker": "DR AURORA QUILL",
-          "line": "Our army's spent. One camp left. And a free trial of the thing that stopped the ships.",
-          "prompt": "Dawn over red Pilbara dirt: a scrappy desert camp of geodesic domes made from satellite dishes and rust-coloured sails, a flaming war-totem built from a windmill and a shopping trolley; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised stands on the bonnet of a battered ute, holding out at arm's length an open chrome-and-black-glass esky (a picnic cooler box) that glows magenta from inside, where a black glass brain-shaped block of circuitry pulses with light; she eyes it with raised eyebrows, tempted and suspicious at once. Around the ute a handful of exhausted crew in feathered leather, welding aprons and hi-vis, clearly of mixed skin tones (pale, freckled, olive, brown and dark brown), lean in to stare at the glowing esky, half hungry, half horrified.",
-          "cast": "QUILL",
+          "speaker": "",
+          "line": "From the Compact's ashes, something crazier rises. Two sides left. Choose yours.",
+          "prompt": "Dusk over red Pilbara dirt: the smoking ruin of a black-glass corporate tower with gold trim, and bursting up out of the ground beneath it a column of soot-black drill-tanks with ember-orange trim and spinning drill noses, magenta light pouring from the hole behind them; towering over the smoke, a giant flickering orange hologram of the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, arms spread wide like a game-show host. In the foreground on a rocky ridge, seen from behind and the side, a small Collective crew in feathered leather, welding aprons and hi-vis, clearly of mixed skin tones (pale, freckled, olive, brown and dark brown), lower their binoculars in disbelief beside a battered ute.",
+          "cast": "FOREMAN",
           "from": [
             0.45,
             0.55,
@@ -489,17 +489,21 @@
     }
   },
   "choice": {
-    "prompt": "The Deep Seam left you a spare Core brain. Smash it, or keep it?",
-    "detail": "Smash it, and the Collective builds its own Core from Pilbara rock the slow way, owned here down to the last chip. Keep it, and you get a Core years sooner, on the same offshore lease that stopped the ships.",
+    "prompt": "Choose your side",
+    "detail": "Australia, 2045. Two sides left, and one Carbonite Mythic to build.",
     "left": {
       "side": "good",
-      "label": "Smash the brain",
-      "text": "Build the whole stack here, the slow way: dig it, refine it, make it, own it."
+      "faction": "collective",
+      "label": "The Collective",
+      "text": "Build it here: dig, refine, make and own the whole stack, right after a short consensus circle.",
+      "emblem": "assets/ui/emblem-collective.jpg"
     },
     "right": {
       "side": "bad",
-      "label": "Keep the brain",
-      "text": "Take the shortcut: make everything here except the brain, and rent that."
+      "faction": "deepseam",
+      "label": "The Deep Seam",
+      "text": "Rent the future: ship the dirt raw, pay the offshore landlord, and run Australia on a lease.",
+      "emblem": "assets/ui/emblem-deepseam.jpg"
     }
   },
   "cast": {
