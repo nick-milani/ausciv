@@ -1,0 +1,387 @@
+// Battle units drawn in code and over-animated in the Neo Geo manner (Nick: "it is my signature"). Every unit is
+// alive every frame:
+//   infantry   march cycle (legs, arms, helmet bounce, a dust puff at each footfall); idle breathing, weight shift and a
+//              glance about; firing: a recoil kick, a 3-frame muzzle star (rockets: a back-blast puff); a hit: a white
+//              flash and a stagger; lobbyists talk into a phone and swing a briefcase
+//   vehicles   suspension bounce, wheels and tracks rolling, a dust plume, exhaust puffing harder on the move; firing: the
+//              body rocks back, the barrel recoils, a muzzle blast; a hit: a white flash and sparks; the drill-tank's bit
+//              spins, its vents glow
+//   drones     hover bob, rotors blurring, a tilt into the direction of travel, a blinking logo
+// Deaths are played by effects.js with drawDeathV(): soldiers fall comically, helmets flying; vehicles burst into
+// tumbling chunks and rolling wheels.
+//
+//   drawUnitV(g, px, t, e, x, y, F, A)   e = the sim entity (type, kind, dir, moving, radius, id, job); x, y its drawn
+//                                       position (interpolated); F a FACTION palette; A = {shotAge, hitAge, aim, skin}
+
+import { css, shade } from "../../color.js";
+import { FACTION, SKIN, painter, prism, rect, add, O, SKEW, fill, hull, rnd } from "./vector.js";
+import { muzzle } from "./vbuildings.js";
+
+const TAU = Math.PI * 2;
+const INK = "rgba(16,10,6,.9)";
+
+// --- infantry ------------------------------------------------------------------------------------------------------------
+
+const KIND = {
+  security_crew: "crew", heavy_infantry: "heavy", private_security: "security", lobbyist: "lobbyist",
+};
+
+/** One soldier, feet at (0, 0) in the current transform, ~0.42 km tall. */
+function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9, seed = 0 }) {
+  const fx = Math.cos(dir), fy = Math.sin(dir);
+  const side = fx >= 0 ? 1 : -1;
+  const back = fy < -0.45, front = fy > 0.45;
+  const ph = t * 9 + seed * 3;
+  const step = moving ? Math.sin(ph) : 0;
+  const heavy = kind === "heavy", suit = kind === "lobbyist", sec = kind === "security";
+  // Idle life: breathing, a weight shift, now and then a glance the other way.
+  const breathe = moving ? 0 : Math.sin(t * 2.2 + seed) * 0.006;
+  const glance = !moving && Math.sin(t * 0.37 + seed * 5) > 0.93 ? -1 : 1;
+  const recoil = shotAge < 0.14 ? (1 - shotAge / 0.14) : 0;
+  const stagger = hitAge < 0.3 ? Math.sin(hitAge * 30) * (1 - hitAge / 0.3) : 0;
+  g.save();
+  // Bob on the march (a little hop each stride), a recoil kick back along the facing, a stagger on a hit.
+  g.translate(-fx * recoil * 0.03 + stagger * 0.025, moving ? -Math.abs(Math.cos(ph)) * 0.022 : 0);
+  if (hitAge < 0.09) g.filter = "brightness(3.5) saturate(0)";
+  g.scale(side, 1);
+  g.rotate((recoil * 0.12 + stagger * 0.15) * -1);
+  g.lineJoin = "round"; g.lineCap = "round";
+  const cloth = heavy ? [96, 62, 40] : sec ? [34, 34, 40] : suit ? [24, 24, 28] : F.cloth;
+  // Legs and boots: a real stride side-on, knees lifting front-on.
+  for (const [k, ox] of [[-1, -0.028], [1, 0.028]]) {
+    const sw = back || front ? 0 : step * k * 0.06;
+    const lift = back || front ? Math.max(0, step * k) * 0.03 : Math.max(0, -step * k) * 0.012;
+    g.strokeStyle = css(shade(cloth, k < 0 ? -0.45 : -0.25)); g.lineWidth = suit ? 0.04 : 0.045;
+    g.beginPath(); g.moveTo(ox * 0.6, -0.17); g.lineTo(ox + sw * 0.5, -0.09 - lift); g.lineTo(ox + sw, -0.025 - lift); g.stroke();
+    g.fillStyle = suit ? "#0c0c0e" : "#1e1814"; g.beginPath(); g.ellipse(ox + sw + 0.014, -0.018 - lift, 0.032, 0.017, 0, 0, TAU); g.fill();
+  }
+  // Torso, breathing, lit from the upper left.
+  const tw = heavy ? 0.078 : 0.066;
+  const tg = g.createLinearGradient(-tw, -0.34, tw, -0.16);
+  tg.addColorStop(0, css(shade(cloth, 0.25))); tg.addColorStop(1, css(shade(cloth, -0.25)));
+  g.fillStyle = tg; g.beginPath(); g.roundRect(-tw, -0.34 - breathe, tw * 2, 0.19 + breathe, 0.035); g.fill();
+  g.strokeStyle = INK; g.lineWidth = px * 0.9; g.stroke();
+  if (heavy) {
+    g.fillStyle = "#8a8890";
+    for (const ox of [-0.078, 0.078]) { g.beginPath(); g.ellipse(ox, -0.32 - breathe, 0.042, 0.03, 0, 0, TAU); g.fill(); g.stroke(); }
+    g.fillStyle = "#c8a24a"; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(-0.042 + k * 0.028, -0.24, px * 1.3, 0, TAU); g.fill(); }
+  } else if (sec) {
+    g.fillStyle = css(F.trim); g.fillRect(-tw, -0.27, tw * 2, 0.014); g.beginPath(); g.arc(0.02, -0.3, 0.014, 0, TAU); g.fill();
+  } else if (suit) {
+    if (!back) { g.fillStyle = "#e8e4dc"; g.beginPath(); g.moveTo(-0.022, -0.34); g.lineTo(0.022, -0.34); g.lineTo(0, -0.27); g.closePath(); g.fill(); g.fillStyle = css(F.trim); g.fillRect(-0.006, -0.33, 0.012, 0.07); }
+  } else {
+    g.fillStyle = "#e8a83a"; g.fillRect(-0.052, -0.33 - breathe, 0.104, back ? 0.15 : 0.12);
+    g.fillStyle = css(F.trim); g.fillRect(-0.052, -0.28, 0.104, 0.017); if (back) g.fillRect(-0.052, -0.235, 0.104, 0.017);
+  }
+  // Arms and weapon: arms swing on the march; the weapon jumps back when it fires.
+  const swing = moving && !back && !front ? step * 0.03 : 0;
+  const kick = recoil * 0.025;
+  if (suit) {
+    // A phone to the ear in one hand, the briefcase swinging in the other.
+    g.strokeStyle = css(shade(cloth, 0.1)); g.lineWidth = 0.032;
+    g.beginPath(); g.moveTo(0.04, -0.32); g.lineTo(0.065, -0.36); g.stroke();
+    g.fillStyle = "#101014"; g.fillRect(0.05, -0.41, 0.02, 0.045);
+    const bs = moving ? Math.sin(ph + 1) * 0.03 : 0;
+    g.beginPath(); g.moveTo(-0.05, -0.31); g.lineTo(-0.06 + bs, -0.2); g.stroke();
+    g.fillStyle = "#121214"; g.beginPath(); g.roundRect(-0.1 + bs, -0.2, 0.08, 0.06, 0.01); g.fill();
+    g.fillStyle = css(F.trim); g.fillRect(-0.066 + bs, -0.205, 0.012, 0.008);
+  } else if (heavy) {
+    const ty = -0.4 + swing * 0.3;
+    g.fillStyle = "#2a2622"; g.beginPath(); g.roundRect(-0.1 - kick, ty, 0.28, 0.052, 0.015); g.fill(); g.stroke();
+    g.fillStyle = "#5a5248"; g.fillRect(0.16 - kick, ty - 0.004, 0.03, 0.06);
+    if (shotAge < 0.25) { // back-blast
+      const a = shotAge / 0.25;
+      g.fillStyle = `rgba(210,200,190,${0.7 * (1 - a)})`; g.beginPath(); g.arc(-0.13 - a * 0.12, ty + 0.025, 0.04 + a * 0.08, 0, TAU); g.fill();
+    }
+    muzzle(g, px, 0.2 - kick, ty + 0.026, 0, shotAge, 0.09);
+  } else if (back) {
+    g.strokeStyle = "#1a1816"; g.lineWidth = 0.022; g.beginPath(); g.moveTo(-0.06, -0.36); g.lineTo(0.06, -0.18); g.stroke();
+  } else {
+    g.strokeStyle = "#1a1816"; g.lineWidth = 0.022;
+    const ry = front ? -0.22 : -0.25 + swing;
+    const x0 = front ? -0.07 : -0.02 - kick, x1 = front ? 0.08 : 0.17 - kick, y1 = front ? -0.27 : ry - 0.01;
+    g.beginPath(); g.moveTo(x0, front ? -0.2 : ry); g.lineTo(x1, y1); g.stroke();
+    muzzle(g, px, x1 + 0.01, y1, front ? -0.5 : 0, shotAge, 0.07);
+  }
+  if (!suit) {
+    g.fillStyle = css(SKIN[skin]);
+    if (!back) for (const ax of [0.02, 0.07]) { g.beginPath(); g.arc((heavy ? ax - 0.03 : ax) - kick, heavy ? -0.37 : -0.245 + swing, 0.022, 0, TAU); g.fill(); }
+  }
+  // Head: face unless we see the back; helmet (or hair, for a lobbyist) with a lit crown; it bounces a beat late.
+  const hb = moving ? Math.abs(Math.cos(ph - 0.6)) * 0.008 : 0;
+  g.fillStyle = css(SKIN[skin]); g.beginPath(); g.arc(0.005, -0.385 - breathe, 0.045, 0, TAU); g.fill();
+  g.strokeStyle = INK; g.lineWidth = px * 0.9; g.stroke();
+  if (!back) {
+    g.fillStyle = "#1a120c";
+    const ex = front ? [-0.014, 0.022] : [0.022 * glance];
+    for (const e of ex) { g.beginPath(); g.arc(e, -0.385 - breathe, px * 1.2, 0, TAU); g.fill(); }
+  }
+  if (suit) {
+    g.fillStyle = ["#1a120c", "#5a3a22", "#c9a060"][skin % 3]; g.beginPath(); g.ellipse(-0.004, -0.415 - breathe, 0.05, 0.03, 0, Math.PI, 0); g.fill();
+    if (!back) { g.fillStyle = "#08080a"; g.fillRect(-0.02, -0.395, 0.05, 0.012); } // sunglasses
+  } else {
+    const helm = heavy ? [64, 56, 52] : sec ? [24, 24, 28] : [232, 176, 58];
+    const hg = g.createRadialGradient(-0.02, -0.43 - hb, 0, 0, -0.41 - hb, 0.06);
+    hg.addColorStop(0, css(shade(helm, 0.45))); hg.addColorStop(1, css(shade(helm, -0.3)));
+    g.fillStyle = hg; g.beginPath(); g.ellipse(0, -0.405 - hb - breathe, 0.056, 0.04, 0, Math.PI, 0); g.lineTo(0.062, -0.4 - hb); g.lineTo(-0.062, -0.4 - hb); g.closePath(); g.fill(); g.stroke();
+    if (heavy || sec) { g.fillStyle = css(F.trim); g.fillRect(-0.02, -0.406 - hb, 0.064, 0.014); }
+  }
+  g.restore();
+  // A puff of dust at each footfall.
+  if (moving && Math.cos(ph) > 0.92) { g.fillStyle = "rgba(200,140,90,.4)"; g.beginPath(); g.ellipse(-fx * 0.04, 0, 0.05, 0.02, 0, 0, TAU); g.fill(); }
+}
+
+// --- vehicles --------------------------------------------------------------------------------------------------------------
+
+/** Part specs (in the unit's frame, km, before the size scale): boxes {cx, cy, w, d, z0, h, c}. */
+const VEH = {
+  war_rig: { L: 1.3, W: 0.62, wheels: [[-0.42, 0.33], [0, 0.33], [0.42, 0.33]], gun: { at: -0.2, z: 0.36, len: 0.42 },
+    boxes: (F) => [[0, 0, 1.3, 0.62, 0.08, 0.1, F.dark], [-0.18, 0, 0.82, 0.56, 0.18, 0.16, F.body], [0.42, 0, 0.4, 0.54, 0.18, 0.3, shade(F.body, 0.06)]] },
+  ute: { L: 1.0, W: 0.5, wheels: [[-0.3, 0.27], [0.3, 0.27]], gun: { at: -0.2, z: 0.3, len: 0.25, rocket: true },
+    boxes: (F) => [[0, 0, 1.0, 0.5, 0.07, 0.09, F.dark], [-0.2, 0, 0.52, 0.46, 0.16, 0.08, F.body], [0.28, 0, 0.38, 0.46, 0.16, 0.24, shade(F.body, 0.08)]] },
+  haul_crawler: { L: 1.4, W: 0.74, tracks: true,
+    boxes: (F) => [[0, 0, 1.3, 0.62, 0.1, 0.12, F.dark], [-0.12, 0, 0.95, 0.66, 0.22, 0.32, F.body], [0.5, 0, 0.3, 0.5, 0.22, 0.3, shade(F.body, 0.1)]], bin: true },
+  mobile_camp: { L: 1.5, W: 0.66, wheels: [[-0.5, 0.35], [-0.15, 0.35], [0.45, 0.35]],
+    boxes: (F) => [[0, 0, 1.5, 0.62, 0.08, 0.1, F.dark], [-0.2, 0, 1.0, 0.6, 0.18, 0.06, [120, 110, 96]], [0.52, 0, 0.36, 0.56, 0.18, 0.3, shade(F.body, 0.06)]], dome: true },
+  armoured_truck: { L: 1.4, W: 0.7, wheels: [[-0.45, 0.37], [-0.05, 0.37], [0.45, 0.37]],
+    boxes: (F) => [[0, 0, 1.4, 0.66, 0.08, 0.12, F.dark], [-0.15, 0, 0.9, 0.64, 0.2, 0.3, F.body], [0.5, 0, 0.34, 0.6, 0.2, 0.32, shade(F.body, 0.1)]], bin: true },
+  drill_tank: { L: 1.4, W: 0.72, tracks: true, drill: true,
+    boxes: (F) => [[-0.1, 0, 1.1, 0.66, 0.1, 0.14, F.dark], [-0.18, 0, 0.8, 0.56, 0.24, 0.24, F.body]] },
+};
+
+function vehicle(g, px, t, e, x, y, F, A, k) {
+  const spec = VEH[e.type];
+  const dir = e.dir || 0, moving = !!e.moving;
+  const shot = A.shotAge ?? 9, hit = A.hitAge ?? 9;
+  const c = Math.cos(dir), s = Math.sin(dir);
+  // Rock back on firing; bounce on the move.
+  const rock = shot < 0.2 ? (1 - shot / 0.2) * 0.05 : 0;
+  x -= c * rock; y -= s * rock;
+  const bounce = moving ? Math.abs(Math.sin(t * 15 + e.id)) * 0.014 : 0;
+  const at = (u, v) => [x + (u * c - v * s) * k, y + (u * s + v * c) * k];
+  const R = (cx, cy, w, d) => rect(x, y, dir, cx * k, cy * k, w * k, d * k);
+  // Dust plume behind, exhaust.
+  if (moving) for (let j = 0; j < 6; j++) {
+    const q = (t * 1.8 + j / 6 + e.id * 0.13) % 1;
+    const [bx, by] = at(-spec.L / 2 - q * 0.8, Math.sin(j * 7 + e.id) * 0.18);
+    g.fillStyle = `rgba(196,136,86,${0.38 * (1 - q)})`; g.beginPath(); g.arc(bx, by, (0.06 + q * 0.2) * k, 0, TAU); g.fill();
+  }
+  const sh = R(0, 0, spec.L, spec.W);
+  fill(g, hull(sh.concat(sh.map((p) => [p[0] + 0.3 * k, p[1] + 0.17 * k]))), "rgba(20,10,4,.33)");
+  g.save();
+  if (hit < 0.09) g.filter = "brightness(3.5) saturate(0)";
+  g.translate(0, -bounce);
+  // Running gear: tracks (links roll) or wheels (spokes spin), far side first.
+  const roll = moving ? t * 10 : 0;
+  const wheel = (u, v) => {
+    const [wx, wy] = at(u, v);
+    g.fillStyle = "#16120e"; g.beginPath(); g.ellipse(wx - SKEW * 0.08 * k, wy - 0.06 * k, 0.11 * k, 0.09 * k, dir, 0, TAU); g.fill();
+    g.strokeStyle = "#4a4440"; g.lineWidth = px;
+    for (let j = 0; j < 3; j++) { const a = roll + (j * Math.PI) / 3; g.beginPath(); g.moveTo(wx - SKEW * 0.08 * k + Math.cos(a) * 0.05 * k, wy - 0.06 * k + Math.sin(a) * 0.04 * k); g.lineTo(wx - SKEW * 0.08 * k - Math.cos(a) * 0.05 * k, wy - 0.06 * k - Math.sin(a) * 0.04 * k); g.stroke(); }
+    g.fillStyle = "#8a8480"; g.beginPath(); g.arc(wx - SKEW * 0.08 * k, wy - 0.06 * k, 0.025 * k, 0, TAU); g.fill();
+  };
+  const track = (v) => {
+    const pts = R(0, v, spec.L * 0.95, 0.16);
+    prism(g, px, pts, 0, 0.12 * k, [30, 26, 24]);
+    g.strokeStyle = "#5a524a"; g.lineWidth = px * 1.2;
+    for (let j = 0; j < 9; j++) {
+      const u = (((j / 9 + roll / 12) % 1) - 0.5) * spec.L * 0.92;
+      const a = add(at(u, v - 0.08), O(0.12 * k)), b = add(at(u, v + 0.08), O(0.12 * k));
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    }
+  };
+  const sides = spec.tracks ? [-spec.W / 2 + 0.08, spec.W / 2 - 0.08] : [-1, 1];
+  const farFirst = (list) => list.slice().sort((p, q) => at(p[0], p[1])[1] - at(q[0], q[1])[1]);
+  if (spec.tracks) {
+    const order = sides.slice().sort((a, b) => at(0, a)[1] - at(0, b)[1]);
+    track(order[0]);
+  } else for (const [u, v] of farFirst(spec.wheels.map(([u, v]) => [u, -v]))) wheel(u, v);
+  // The body boxes.
+  const tops = spec.boxes(F).map(([cx, cy, w, d, z0, h, col]) => prism(g, px, R(cx, cy, w, d), z0 * k, h * k, col));
+  // Faction stripe along the top edge of the main body, rivets.
+  const main = tops[1] || tops[0];
+  g.strokeStyle = css(F.trim); g.lineWidth = px * 1.8; g.beginPath(); g.moveTo(main[3][0], main[3][1]); g.lineTo(main[2][0], main[2][1]); g.stroke();
+  g.fillStyle = "rgba(255,230,200,.5)";
+  for (let j = 0; j <= 5; j++) { const p = [main[0][0] + (main[1][0] - main[0][0]) * (j / 5), main[0][1] + (main[1][1] - main[0][1]) * (j / 5)]; g.beginPath(); g.arc(p[0], p[1], px * 0.9, 0, TAU); g.fill(); }
+  // Specials: an ore bin (heaped as it fills), the camp's folded dome, the drill.
+  if (spec.bin) {
+    const load = e.job ? Math.min(1, (e.job.load || 0) / 200) : 0.6;
+    if (load > 0.02) {
+      const cen = add(at(-0.12, 0), O((0.54 + load * 0.12) * k));
+      g.fillStyle = "#b84a22"; g.beginPath(); g.ellipse(cen[0], cen[1], 0.36 * k, 0.2 * k * (0.5 + load * 0.5), dir * 0.3, 0, TAU); g.fill();
+      g.fillStyle = "#e07040"; g.beginPath(); g.ellipse(cen[0] - 0.05 * k, cen[1] - 0.04 * k, 0.18 * k, 0.08 * k, dir * 0.3, 0, TAU); g.fill();
+    }
+  }
+  if (spec.dome) {
+    const d = add(at(-0.2, 0), O(0.24 * k));
+    const dg = g.createRadialGradient(d[0] - 0.1 * k, d[1] - 0.18 * k, 0, d[0], d[1] - 0.05 * k, 0.4 * k);
+    dg.addColorStop(0, "#f4f0e4"); dg.addColorStop(1, "#9a9284");
+    g.fillStyle = dg; g.beginPath(); g.ellipse(d[0], d[1], 0.34 * k, 0.3 * k, 0, Math.PI, 0); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(40,30,20,.5)"; g.lineWidth = px; g.stroke();
+    g.strokeStyle = css(F.trim); g.lineWidth = px * 1.4; g.beginPath(); g.ellipse(d[0], d[1] - 0.08 * k, 0.32 * k, 0.1 * k, 0, Math.PI, 0); g.stroke();
+    const m = add(at(-0.6, 0.2), O(0.24 * k));
+    g.strokeStyle = "#3a3632"; g.lineWidth = px * 1.4; g.beginPath(); g.moveTo(m[0], m[1]); g.lineTo(m[0] - SKEW * 0.6 * k, m[1] - 0.6 * k); g.stroke();
+    if (Math.floor(t * 2) % 2) { g.fillStyle = "#ff3a2a"; g.beginPath(); g.arc(m[0] - SKEW * 0.6 * k, m[1] - 0.6 * k, px * 2.4, 0, TAU); g.fill(); }
+  }
+  if (spec.drill) {
+    // The drill bit: a cone whose spiral bands race toward the tip; the vents glow and throb.
+    const base = add(at(0.5, 0), O(0.36 * k)), tip = add(at(1.05, 0), O(0.36 * k));
+    const nx = -(tip[1] - base[1]), ny = tip[0] - base[0], nl = Math.hypot(nx, ny) || 1;
+    const rb = 0.24 * k, bx = (nx / nl) * rb, by = (ny / nl) * rb;
+    fill(g, [[base[0] + bx, base[1] + by], [base[0] - bx, base[1] - by], tip], "#8a8a90");
+    g.strokeStyle = "#3a3a40"; g.lineWidth = px * 1.6;
+    const spin = (t * (moving || shot < 1 ? 6 : 1.5)) % 1;
+    for (let j = 0; j < 5; j++) {
+      const u = (j / 5 + spin) % 1, w = 1 - u;
+      const p = [base[0] + (tip[0] - base[0]) * u, base[1] + (tip[1] - base[1]) * u];
+      g.beginPath(); g.moveTo(p[0] + bx * w, p[1] + by * w); g.lineTo(p[0] - bx * w * 0.6 + (tip[0] - base[0]) * 0.08, p[1] - by * w * 0.6 + (tip[1] - base[1]) * 0.08); g.stroke();
+    }
+    g.fillStyle = "#4a4a50"; g.beginPath(); g.arc(base[0], base[1], rb * 0.9, 0, TAU); g.fill();
+    const glow = 0.6 + 0.4 * Math.sin(t * 6 + e.id);
+    for (let j = 0; j < 3; j++) { const p = add(at(-0.35 + j * 0.2, 0), O(0.49 * k)); g.fillStyle = `rgba(255,${110 + 60 * glow},40,${0.8 * glow})`; g.fillRect(p[0] - 0.05 * k, p[1] - 0.02 * k, 0.1 * k, 0.04 * k); }
+  }
+  // The gun: it tracks its aim; the barrel snaps back on firing; a muzzle blast.
+  if (spec.gun) {
+    const G = spec.gun, a = A.aim ?? dir;
+    const piv = add(at(G.at, 0), O(G.z * k));
+    const P = painter(g, px, t);
+    P.cylinder(piv[0], piv[1] + 0.06 * k, 0.11 * k, 0.07 * k, [70, 66, 62]);
+    const kick = shot < 0.15 ? (1 - shot / 0.15) * 0.08 * k : 0;
+    const ca = Math.cos(a), sa = Math.sin(a) * 0.6;
+    if (G.rocket) {
+      g.fillStyle = "#2a2622"; g.save(); g.translate(piv[0], piv[1]); g.rotate(Math.atan2(sa, ca));
+      g.fillRect(-0.08 * k - kick, -0.07 * k, 0.26 * k, 0.14 * k);
+      g.fillStyle = "#c83a2a"; for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(0.18 * k - kick, (-0.045 + j * 0.03) * k, 0.012 * k, 0, TAU); g.fill(); }
+      g.restore();
+    } else {
+      g.strokeStyle = "#121010"; g.lineWidth = Math.max(px * 3, 0.04 * k);
+      g.beginPath(); g.moveTo(piv[0] - ca * kick, piv[1] - sa * kick); g.lineTo(piv[0] + ca * (G.len * k - kick), piv[1] + sa * (G.len * k - kick)); g.stroke();
+    }
+    muzzle(g, px, piv[0] + ca * G.len * k, piv[1] + sa * G.len * k, Math.atan2(sa, ca), shot, 0.16 * k);
+  }
+  // Exhaust stack: puffs, harder on the move.
+  const ex = add(at(spec.L * 0.18, spec.W * 0.4), O(0.5 * k));
+  for (let j = 0; j < (moving ? 5 : 2); j++) {
+    const q = (t * (moving ? 1.6 : 0.6) + j / 5 + e.id * 0.07) % 1;
+    g.fillStyle = `rgba(60,56,54,${0.45 * (1 - q)})`; g.beginPath(); g.arc(ex[0] + q * 0.25 * k, ex[1] - q * 0.4 * k, (0.04 + q * 0.09) * k, 0, TAU); g.fill();
+  }
+  if (spec.tracks) { const order = sides.slice().sort((a, b) => at(0, a)[1] - at(0, b)[1]); track(order[1]); }
+  else for (const [u, v] of farFirst(spec.wheels)) wheel(u, v);
+  g.restore();
+  // Sparks on a hit (outside the white flash).
+  if (hit < 0.2) for (let j = 0; j < 6; j++) {
+    const a = rnd(e.id * 31 + j, Math.floor(hit * 50)) * TAU, r = (0.1 + hit * 1.6) * k;
+    g.strokeStyle = j % 2 ? "#fff4c0" : "#ffa040"; g.lineWidth = px * 1.4;
+    g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.6, y - 0.2 * k + Math.sin(a) * r * 0.6); g.lineTo(x + Math.cos(a) * r, y - 0.2 * k + Math.sin(a) * r); g.stroke();
+  }
+}
+
+function drone(g, px, t, e, x, y, F, A, k) {
+  const dir = e.dir || 0, moving = !!e.moving, shot = A.shotAge ?? 9, hit = A.hitAge ?? 9;
+  const hover = (0.42 + 0.05 * Math.sin(t * 5 + e.id)) * k;
+  // Shadow on the ground.
+  g.fillStyle = "rgba(20,10,4,.28)"; g.beginPath(); g.ellipse(x + 0.12 * k, y + 0.06 * k, 0.32 * k, 0.16 * k, 0, 0, TAU); g.fill();
+  g.save();
+  g.translate(x, y - hover);
+  if (hit < 0.09) g.filter = "brightness(3.5) saturate(0)";
+  // Lean into the direction of travel.
+  if (moving) g.translate(Math.cos(dir) * 0.03 * k, Math.sin(dir) * 0.02 * k);
+  const tilt = moving ? 0.25 : 0.05 * Math.sin(t * 3 + e.id);
+  g.scale(k, k);
+  for (const [ax, ay] of [[-0.28, -0.16], [0.28, -0.16], [-0.28, 0.16], [0.28, 0.16]]) {
+    g.strokeStyle = "#3a3a42"; g.lineWidth = 0.035; g.beginPath(); g.moveTo(0, 0); g.lineTo(ax, ay); g.stroke();
+    g.fillStyle = "rgba(200,200,210,.22)"; g.beginPath(); g.ellipse(ax, ay - 0.02, 0.16, 0.06, 0, 0, TAU); g.fill(); // rotor blur
+    g.strokeStyle = "rgba(30,30,36,.8)"; g.lineWidth = 0.012;
+    const a = t * 40 + ax * 10; g.beginPath(); g.moveTo(ax - Math.cos(a) * 0.15, ay - 0.02 - Math.sin(a) * 0.055); g.lineTo(ax + Math.cos(a) * 0.15, ay - 0.02 + Math.sin(a) * 0.055); g.stroke();
+    g.strokeStyle = css(F.trim); g.lineWidth = 0.01; g.beginPath(); g.ellipse(ax, ay - 0.02, 0.16, 0.06, 0, 0, TAU); g.stroke();
+  }
+  g.rotate(tilt * Math.cos(dir) * 0.3);
+  const bg = g.createLinearGradient(-0.15, -0.12, 0.15, 0.1);
+  bg.addColorStop(0, css(shade(F.body, 0.4))); bg.addColorStop(1, css(shade(F.body, -0.3)));
+  g.fillStyle = bg; g.beginPath(); g.ellipse(0, 0, 0.2, 0.12, 0, 0, TAU); g.fill();
+  g.strokeStyle = INK; g.lineWidth = px / k; g.stroke();
+  // Gun pod under it, the logo light blinking.
+  const gx = Math.cos(dir) * 0.16, gy = 0.06 + Math.sin(dir) * 0.06;
+  g.strokeStyle = "#121014"; g.lineWidth = 0.03; g.beginPath(); g.moveTo(0, 0.06); g.lineTo(gx, gy); g.stroke();
+  muzzle(g, px / k, gx, gy, Math.atan2(gy - 0.06, gx), shot, 0.12);
+  if (Math.floor(t * 3 + e.id) % 2) { g.fillStyle = css(F.trim); g.beginPath(); g.arc(0, -0.03, 0.035, 0, TAU); g.fill(); }
+  g.restore();
+}
+
+/** Draw a unit. Returns false if this type has no vector art (the caller falls back). */
+export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
+  const kind = KIND[e.type];
+  if (kind) {
+    // Never smaller than ~16 px tall on screen, so a squad still reads zoomed out.
+    const k = Math.max(1, (px * 16) / 0.44);
+    g.save(); g.translate(x, y); g.scale(k, k);
+    g.fillStyle = "rgba(20,10,4,.35)"; g.beginPath(); g.ellipse(0.05, 0.012, 0.09, 0.035, 0, 0, TAU); g.fill();
+    soldier(g, px / k, t, kind, e.dir || 0, F, A.skin ?? 3, { moving: !!e.moving, shotAge: A.shotAge, hitAge: A.hitAge, seed: (e.id % 97) * 0.37 });
+    g.restore();
+    return true;
+  }
+  if (e.type === "branded_drone") { drone(g, px, t, e, x, y, F, A, Math.max(0.8, (px * 24) / 0.6)); return true; }
+  const spec = VEH[e.type];
+  if (!spec) return false;
+  const nominal = ((e.radius || 0.42) * 2.3) / spec.L; // fit the art to the unit's footprint
+  const k = Math.max(nominal, (px * 26) / spec.L); // never shorter than ~26 px on screen
+  vehicle(g, px, t, e, x, y, F, A, k);
+  return true;
+}
+
+// --- deaths (played by effects.js) -------------------------------------------------------------------------------------
+
+/** A death in progress, `age` seconds in: soldiers fall (helmet flying), vehicles burst into tumbling chunks. */
+export function drawDeathV(g, px, t, d, age) {
+  const F = d.F || FACTION.collective;
+  if (KIND[d.type]) {
+    const k = Math.max(1, (px * 16) / 0.44);
+    const fall = Math.min(1, age / 0.35), fade = age > 1.2 ? Math.max(0, 1 - (age - 1.2) / 0.8) : 1;
+    if (fade <= 0) return false;
+    const side = Math.cos(d.dir || 0) >= 0 ? -1 : 1; // falls backwards
+    g.save(); g.globalAlpha = fade; g.translate(d.x, d.y); g.scale(k, k);
+    // Thrown back a little, then down.
+    g.translate(side * fall * 0.08, -Math.sin(fall * Math.PI) * 0.06);
+    g.rotate(side * fall * (Math.PI / 2) * 0.95);
+    soldier(g, px / k, t, KIND[d.type], d.dir || 0, F, d.skin ?? 3, { moving: false, hitAge: age < 0.1 ? 0 : 9, seed: 0 });
+    g.restore();
+    // The helmet pops off and spins away on an arc.
+    if (KIND[d.type] !== "lobbyist" && age < 1.4) {
+      const u = age / 1.4, hx = d.x + side * u * 0.5 * k, hy = d.y - 0.4 * k - (Math.sin(u * Math.PI) * 0.45 - u * 0.4) * k;
+      g.save(); g.globalAlpha = fade; g.translate(hx, hy); g.rotate(age * 14);
+      g.fillStyle = KIND[d.type] === "crew" ? "#e8b03a" : "#3a3634"; g.beginPath(); g.ellipse(0, 0, 0.05 * k, 0.035 * k, 0, Math.PI, 0); g.closePath(); g.fill();
+      g.restore();
+    }
+    return true;
+  }
+  const spec = VEH[d.type];
+  if (!spec && d.type !== "branded_drone") return false;
+  if (age > 2.2) return false;
+  // Chunks: hull plates, the cab, wheels, flying on arcs and spinning, then gone into the smoke.
+  const k = Math.max(((d.radius || 0.42) * 2.3) / (spec?.L || 1), (px * 26) / (spec?.L || 1));
+  const n = 9;
+  for (let j = 0; j < n; j++) {
+    const a = rnd(d.id * 17 + j, 5) * TAU, sp = (0.4 + rnd(d.id + j, 6) * 0.9) * k;
+    const up = (0.5 + rnd(d.id + j, 7)) * k;
+    const tt = Math.min(age, 1.4);
+    const cx = d.x + Math.cos(a) * sp * tt, cy = d.y + Math.sin(a) * sp * tt * 0.6 - (up * tt - 1.4 * tt * tt * k);
+    if (age > 1.4 && cy > d.y) continue;
+    const alpha = age < 1.6 ? 1 : Math.max(0, 1 - (age - 1.6) / 0.6);
+    g.save(); g.globalAlpha = alpha; g.translate(cx, cy); g.rotate(age * (6 + j));
+    if (j < 3 && spec && !spec.tracks) { // wheels
+      g.fillStyle = "#16120e"; g.beginPath(); g.arc(0, 0, 0.09 * k, 0, TAU); g.fill();
+      g.fillStyle = "#8a8480"; g.beginPath(); g.arc(0, 0, 0.025 * k, 0, TAU); g.fill();
+    } else {
+      const c = j % 3 ? F.body : F.dark, w = (0.1 + rnd(j, 9) * 0.14) * k;
+      g.fillStyle = css(shade(c, 0.1)); g.fillRect(-w / 2, -w * 0.3, w, w * 0.6);
+      g.fillStyle = css(F.trim); g.fillRect(-w / 2, -w * 0.3, w, w * 0.08);
+      g.strokeStyle = INK; g.lineWidth = px; g.strokeRect(-w / 2, -w * 0.3, w, w * 0.6);
+    }
+    g.restore();
+    // A smoke trail behind each chunk.
+    if (age < 1.2) { g.fillStyle = `rgba(50,44,40,${0.35 * (1 - age / 1.2)})`; g.beginPath(); g.arc(cx - Math.cos(a) * 0.05 * k, cy + 0.04 * k, 0.05 * k, 0, TAU); g.fill(); }
+  }
+  return true;
+}
+
+void painter; void add; void O; void SKEW; void hull;

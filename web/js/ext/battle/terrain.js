@@ -1,20 +1,29 @@
-// Battle terrain in the period look (spec "Period look"): one continuous, gritty ground per theatre, no grid. Painted
-// per pixel into cached tiles from the 1 km battle grid:
-//   * ground colour blended smoothly between cell centres (bilinear), with blotchy value noise and fine grain
-//   * water and rock edges are ragged sub-cell shapes: a bilinear "wet" / "rock" field plus noise, thresholded
-//   * hillshade from the real elevation (light from the north-west); rock gets a lit rim, water a bright foam edge
-//   * scattered spinifex tufts and stones, seeded per sub-cell, so the ground reads as detail, not texture
-// Tiles are TILE cells square at one of two resolutions (px per cell) and rendered lazily as the camera finds them.
+// Battle terrain in usaciv's hand, made meaner (dev/style.html): one continuous ground per theatre, no grid, painted
+// into cached tiles in two passes:
+//   1. a soft raster base from the 1 km battle grid: ground colour blended between cell centres (bilinear), broad
+//      mottling, a faint grain, hillshade from the real elevation (light from the north-west), turquoise lagoons,
+//      white beaches, rock outcrops shaded by their own slope;
+//   2. vector glyphs drawn with 2D paths at the tile's own resolution, so close zoom stays crisp: dry creek lines,
+//      rock outcrops with hard lit / shaded edges and a dark outline, a white surf line, gibber stones, spinifex
+//      hummocks (a ring of spiky blades lit upper-left over a soft shadow) and a few dead trees.
+// Every glyph is anchored on a world-space lattice (hash2 of world km), so tiles and LODs agree at their borders: a
+// tile draws each glyph whose anchor lies within the tile plus a margin, and the canvas clips it.
+// Tiles are rendered lazily as the camera finds them. The close LODs (96 and 192 px per km) use smaller tiles and an
+// LRU cap, since a whole map at 96 px per km alone would be ~450 MB of canvases.
 
-const TILE = 16;
-export const LODS = [8, 32]; // px per cell; the camera picks the first that is at least its own scale ÷ 1.5
+// px per cell. The camera picks the first that is at least its own scale ÷ 1.5; past 64 px per km (close zoom, where
+// the vector glyphs matter most) at least its scale × 1.33, so a retina screen still gets ~1.5 tile px per css px.
+export const LODS = [8, 32, 96, 192];
+const TILES = [16, 16, 8, 4]; // cells per tile side, per LOD (the close LODs use small tiles: 768 px square)
+const RASTER = [8, 24, 32, 32]; // px per cell of the raster base, per LOD (upscaled smoothly under the vector pass)
+const WARM_LODS = 2; // warm() paints every tile of LODs 0 and 1 (what the cold open's dive passes through)
+const CLOSE_CAP = 64; // close-LOD tiles kept (768 px square, ~2.4 MB each); the least recently drawn go first
 
-// Desert theatre (the Pilbara). Colours are pre-palette: the 90s palette pass snaps them to the ramps.
+// Desert theatre (the Pilbara).
 const DESERT = {
-  plain: [176, 92, 46], plain2: [196, 112, 58], scrub: [146, 118, 62], creek: [216, 182, 130], flat: [214, 196, 160],
-  shore: [250, 244, 228], rough: [140, 76, 42], rock: [104, 58, 36], rockLit: [206, 140, 92], rockDark: [52, 28, 18],
-  deep: [18, 92, 140], shallow: [54, 206, 206], lagoon: [120, 236, 226], foam: [248, 255, 252], sand: [252, 246, 230], tuft: [168, 156, 74], tuftDark: [92, 80, 34],
-  stone: [70, 46, 34],
+  plain: [178, 88, 44], plain2: [196, 108, 56], scrub: [150, 116, 60], creek: [214, 176, 124], flat: [214, 196, 160],
+  shore: [250, 244, 228], rough: [142, 74, 40], rock: [112, 60, 36], rockLit: [212, 142, 92], rockDark: [52, 28, 18],
+  deep: [18, 92, 140], shallow: [54, 206, 206], lagoon: [120, 236, 226], foam: [248, 255, 252], sand: [252, 246, 230],
 };
 
 function hash2(x, y, s) {
@@ -28,6 +37,9 @@ function vnoise(x, y, s) {
   const a = hash2(x0, y0, s), b = hash2(x0 + 1, y0, s), c = hash2(x0, y0 + 1, s), d = hash2(x0 + 1, y0 + 1, s);
   return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
+// Ragged-edge noise for water and rock (world km). Smooth enough that the vector contours (sampled every 1/10 km)
+// follow the raster's own edge.
+const edgeNoise = (wx, wy) => (vnoise(wx * 3.2, wy * 3.2, 13) - 0.5) * 0.34 + (vnoise(wx * 6, wy * 6, 14) - 0.5) * 0.1;
 
 /** Per-cell fields the painter samples (Float32Array each, one value per cell). */
 function fields(grid) {
@@ -63,7 +75,6 @@ function fields(grid) {
   return {
     coast: dist,
     wet: f((g) => (g <= 1 ? 1 : 0)),
-    deep: f((g) => (g === 0 ? 1 : 0)),
     rock: f((g) => (g === 8 ? 1 : g === 7 ? 0.32 : 0)),
     creek: f((g) => (g === 6 ? 1 : 0)),
     flat: f((g) => (g === 3 ? 1 : 0)),
@@ -76,10 +87,11 @@ function fields(grid) {
 
 export function createTerrain(grid) {
   const F = fields(grid);
-  const { W, H, ox, oy } = grid;
+  const { W, H, ox, oy, ground } = grid;
   const P = DESERT;
   const tiles = new Map(); // `${lod}:${tx}:${ty}` → canvas
-  const TX = Math.ceil(W / TILE), TY = Math.ceil(H / TILE);
+  const TXY = TILES.map((t) => [Math.ceil(W / t), Math.ceil(H / t)]);
+  const timing = { n: LODS.map(() => 0), ms: LODS.map(() => 0), max: LODS.map(() => 0) };
 
   // Bilinear sample of a field at cell-space (u, v) (cell centres at integer + 0.5).
   function sample(a, u, v) {
@@ -95,31 +107,32 @@ export function createTerrain(grid) {
     return top * (1 - ty) + bot * ty;
   }
   const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const wetF = (u, v) => sample(F.wet, u, v) + edgeNoise(ox + u, oy + v);
+  const rockF = (u, v) => sample(F.rock, u, v) + edgeNoise(ox + u, oy + v) * 1.3;
+  const cellG = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? ground[y * W + x] : -1);
+  // Open dry ground at (u, v) where small glyphs may stand: not water, beach, mud flat or rock.
+  function open(u, v) {
+    if (wetF(u, v) > 0.35 || rockF(u, v) > 0.42) return false;
+    if (sample(F.coast, u, v) < 1.2 && sample(F.wet, u, v) + sample(F.shore, u, v) > 0.02) return false;
+    return sample(F.flat, u, v) + sample(F.shore, u, v) < 0.4;
+  }
 
-  function paintTile(lod, tx, ty) {
-    const PX = LODS[lod];
-    const S = TILE * PX;
-    const cv = document.createElement("canvas");
-    cv.width = cv.height = S;
-    const g = cv.getContext("2d");
-    const img = g.createImageData(S, S);
+  // ---- pass 1: the raster base ---------------------------------------------------------------------------------
+  function paintBase(R, TC, u0, v0) {
+    const S = TC * R;
+    const img = new ImageData(S, S);
     const d = img.data;
-    const u0 = tx * TILE, v0 = ty * TILE;
     for (let py = 0; py < S; py++) {
-      const v = v0 + (py + 0.5) / PX;
+      const v = v0 + (py + 0.5) / R;
       for (let px = 0; px < S; px++) {
-        const u = u0 + (px + 0.5) / PX;
+        const u = u0 + (px + 0.5) / R;
         const k = (py * S + px) * 4;
-        // World-anchored noise (map km), so neighbouring tiles and both resolutions agree.
-        const wx = ox + u, wy = oy + v;
-        // Texture: mostly fine scales (C&C ground is gritty, not blotchy), a little broad variation.
-        const blot = vnoise(wx * 0.9, wy * 0.9, 11) * 0.3 + vnoise(wx * 7, wy * 7, 12) * 0.35 + vnoise(wx * 23, wy * 23, 19) * 0.35;
-        const edge = (vnoise(wx * 3.2, wy * 3.2, 13) - 0.5) * 0.34 + (vnoise(wx * 9, wy * 9, 14) - 0.5) * 0.14;
-        // Per-pixel grit at the tile's own resolution (plus a second, coarser speckle), so it survives any zoom.
-        const grain = (hash2(tx * TILE * PX + px, ty * TILE * PX + py, 15) - 0.5) * 30
-          + (hash2(Math.floor(wx * 40), Math.floor(wy * 40), 20) - 0.5) * 22;
+        const wx = ox + u, wy = oy + v; // world-anchored noise (map km): tiles and LODs agree
+        // Broad, soft mottling (usaciv's red earth), and a faint grain that only takes the flatness off.
+        const blot = vnoise(wx * 0.9, wy * 0.9, 11) * 0.5 + vnoise(wx * 2.6, wy * 2.6, 12) * 0.35 + vnoise(wx * 7, wy * 7, 19) * 0.15;
+        const edge = edgeNoise(wx, wy);
+        const grain = (hash2(Math.floor(wx * 64), Math.floor(wy * 64), 15) - 0.5) * 8;
         // Hillshade: elevation gradient (m per km) lit from the north-west.
-        const e = sample(F.elev, u, v);
         const ex = sample(F.elev, u + 0.35, v) - sample(F.elev, u - 0.35, v);
         const ey = sample(F.elev, u, v + 0.35) - sample(F.elev, u, v - 0.35);
         const shade = Math.max(-0.45, Math.min(0.45, (-ex - ey) * 0.006));
@@ -132,94 +145,335 @@ export function createTerrain(grid) {
           c = mixc(P.lagoon, P.shallow, Math.min(1, off * 2));
           c = mixc(c, P.deep, Math.max(0, off - 0.45) * 1.8);
           c = mixc(c, P.lagoon, vnoise(wx * 2.2, wy * 2.2, 24) > 0.72 && off < 0.6 ? 0.35 : 0); // sand-bar patches
-          c = mixc(c, P.foam, Math.max(0, 1 - (wet - 0.5) / 0.05) * 0.9); // a bright surf line at the shore
-          const ripple = vnoise(wx * 6, wy * 14, 16);
-          c = mixc(c, P.foam, ripple > 0.78 ? 0.12 : 0);
+          c = mixc(c, P.foam, Math.max(0, 1 - (wet - 0.5) / 0.06) * 0.6); // wash at the shore (the vector surf line sits on it)
         } else if (rock > 0.5) {
-          // Rock outcrop, lit from the north-west: the rock field's own gradient says which way each edge faces, so
-          // north-west rims catch a hard highlight and south-east faces drop into shadow, like a raised crag.
-          const rx = sample(F.rock, u + 0.12, v) - sample(F.rock, u - 0.12, v) + (vnoise(wx * 3.2 + 0.1, wy * 3.2, 13) - vnoise(wx * 3.2 - 0.1, wy * 3.2, 13)) * 0.6;
-          const ry = sample(F.rock, u, v + 0.12) - sample(F.rock, u, v - 0.12) + (vnoise(wx * 3.2, wy * 3.2 + 0.1, 13) - vnoise(wx * 3.2, wy * 3.2 - 0.1, 13)) * 0.6;
-          const facing = rx + ry; // > 0: the rock rises toward the south-east, so this edge faces the light
-          const depth = Math.min(1, (rock - 0.5) / 0.35);
-          const crack = vnoise(wx * 11, wy * 11, 17);
-          c = mixc(P.rock, P.rockLit, Math.min(1, Math.max(0, shade) * 1.6 + crack * 0.3));
-          c = mixc(c, P.rockDark, Math.max(0, -shade) * 1.4 + (crack < 0.25 ? 0.45 : 0));
-          if (depth < 0.35) c = facing > 0 ? mixc(c, P.rockLit, 0.85 * (1 - depth / 0.35)) : mixc(c, P.rockDark, 0.8 * (1 - depth / 0.35));
+          // Rock outcrop: shaded by the hillshade and cracked; its edges get the vector pass's hard lit / dark rims.
+          // Higher ground inside the outcrop is lighter, so the terraces of the vector pass read as steps up.
+          const crack = vnoise(wx * 2.4, wy * 2.4, 17);
+          c = mixc(P.rock, P.rockLit, Math.min(1, 0.12 + Math.max(0, shade) * 1.4 + crack * 0.18 + Math.min(0.35, (rock - 0.5) * 0.4)));
+          c = mixc(c, P.rockDark, Math.min(1, Math.max(0, -shade) * 1.2));
         } else {
           c = mixc(P.plain, P.plain2, blot);
-          c = mixc(c, P.scrub, Math.min(1, sample(F.scrub, u, v) * (0.55 + blot * 0.5)));
-          c = mixc(c, P.rough, sample(F.rough, u, v) * 0.6);
-          c = mixc(c, P.flat, sample(F.flat, u, v) * 0.9);
-          c = mixc(c, P.creek, Math.max(0, sample(F.creek, u, v) + edge * 0.8 - 0.25) * 1.2);
-          c = mixc(c, P.shore, Math.min(1, sample(F.shore, u, v) * 1.4));
+          // Spinifex country and broken ground: soft ragged patches, not the cell blocks.
+          const soft = (q) => Math.max(0, Math.min(1, (q + edge * 1.5 - 0.15) * 1.6));
+          c = mixc(c, P.scrub, soft(sample(F.scrub, u, v)) * (0.45 + blot * 0.4));
+          c = mixc(c, P.rough, soft(sample(F.rough, u, v)) * 0.55);
+          // Tidal flats: salt crust with a ragged, soft edge (not the cell blocks), mottled pale.
+          const flat = Math.max(0, Math.min(1, (sample(F.flat, u, v) + edge * 1.4 - 0.32) * 2.6));
+          c = mixc(c, mixc(P.flat, [236, 226, 204], vnoise(wx * 4, wy * 4, 25) * 0.6), flat * 0.85);
+          c = mixc(c, P.creek, Math.max(0, sample(F.creek, u, v) + edge * 0.8 - 0.25) * 1.1);
+          c = mixc(c, P.shore, Math.max(0, Math.min(1, (sample(F.shore, u, v) + edge * 1.4 - 0.3) * 2.6)));
           c = shade >= 0 ? mixc(c, [255, 236, 200], shade * 0.5) : mixc(c, [30, 14, 8], -shade * 0.7);
           // A continuous white beach along every shoreline (about 300 m wide, ragged inland), unshaded.
           const beach = 0.75 - (sample(F.coast, u, v) + (0.5 - Math.min(0.5, wet))) - edge * 0.6;
           if (beach > 0) c = mixc(c, P.sand, Math.min(1, beach * 6));
-          // Crags cast a shadow to the south-east onto the ground.
-          const caster = sample(F.rock, u - 0.18, v - 0.18) + (vnoise((wx - 0.18) * 3.2, (wy - 0.18) * 3.2, 13) - 0.5) * 0.44;
-          if (caster > 0.5) c = mixc(c, [40, 18, 10], 0.45);
-          // Detail at the close resolution: spinifex hummocks (a lit top, a dark base) and stones, on a sub-cell lattice.
-          if (PX >= 16) {
-            const L = 7; // lattice cells per km
-            const sx = Math.floor(wx * L), sy = Math.floor(wy * L);
-            const r = hash2(sx, sy, 18);
-            const jx = (hash2(sx, sy, 21) - 0.5) * 0.5, jy = (hash2(sx, sy, 22) - 0.5) * 0.5;
-            const fx = wx * L - sx - 0.5 - jx, fy = wy * L - sy - 0.5 - jy;
-            const size = 0.07 + hash2(sx, sy, 23) * 0.08;
-            const dd = fx * fx + fy * fy * 1.8;
-            const scrub = sample(F.scrub, u, v) * 0.75 + 0.18 - sample(F.flat, u, v) - sample(F.shore, u, v);
-            if (r < scrub * 0.6 && dd < size) c = mixc(P.tuft, P.tuftDark, fy > 0 || fx > 0.1 ? 0.75 : 0.05);
-            else if (r < scrub * 0.6 && fx * fx + (fy - 0.18) ** 2 * 1.8 < size * 1.3) c = mixc(c, [40, 18, 10], 0.35); // its shadow
-            else if (r > 0.975 && dd < 0.03) c = fx + fy < 0 ? [150, 110, 86] : P.stone;
-          }
+          // Crags cast a soft shadow to the south-east onto the ground.
+          const caster = sample(F.rock, u - 0.2, v - 0.2) + edgeNoise(wx - 0.2, wy - 0.2) * 1.3;
+          if (caster > 0.5) c = mixc(c, [40, 18, 10], Math.min(0.42, (caster - 0.5) * 4));
         }
-        d[k] = Math.max(0, Math.min(255, c[0] + grain));
-        d[k + 1] = Math.max(0, Math.min(255, c[1] + grain * 0.85));
-        d[k + 2] = Math.max(0, Math.min(255, c[2] + grain * 0.7));
+        d[k] = c[0] + grain;
+        d[k + 1] = c[1] + grain * 0.85;
+        d[k + 2] = c[2] + grain * 0.7;
         d[k + 3] = 255;
       }
     }
-    g.putImageData(img, 0, 0);
+    return img;
+  }
+
+  // ---- pass 2: vector glyphs -----------------------------------------------------------------------------------
+  // Marching squares over f = 0.5 on a world-anchored lattice (step h km), within [ua, ub] × [va, vb] (cells).
+  // Calls seg(x0, y0, x1, y1, gx, gy) per segment, (gx, gy) = the unit gradient (pointing into f > 0.5).
+  function contour(f, ua, va, ub, vb, h, seg) {
+    const i0 = Math.floor(ua / h), j0 = Math.floor(va / h), n = Math.ceil(ub / h) - i0, m = Math.ceil(vb / h) - j0;
+    const val = new Float32Array((n + 1) * (m + 1));
+    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) val[j * (n + 1) + i] = f((i0 + i) * h, (j0 + j) * h) - 0.5;
+    const pts = [];
+    for (let j = 0; j < m; j++) {
+      for (let i = 0; i < n; i++) {
+        const a = val[j * (n + 1) + i], b = val[j * (n + 1) + i + 1], c = val[(j + 1) * (n + 1) + i + 1], d = val[(j + 1) * (n + 1) + i];
+        const code = (a > 0 ? 1 : 0) | (b > 0 ? 2 : 0) | (c > 0 ? 4 : 0) | (d > 0 ? 8 : 0);
+        if (code === 0 || code === 15) continue;
+        const x = (i0 + i) * h, y = (j0 + j) * h;
+        pts.length = 0;
+        // Crossings on the four edges: top (a-b), right (b-c), bottom (d-c), left (a-d).
+        if ((a > 0) !== (b > 0)) pts.push(x + (a / (a - b)) * h, y);
+        if ((b > 0) !== (c > 0)) pts.push(x + h, y + (b / (b - c)) * h);
+        if ((d > 0) !== (c > 0)) pts.push(x + (d / (d - c)) * h, y + h);
+        if ((a > 0) !== (d > 0)) pts.push(x, y + (a / (a - d)) * h);
+        let gx = (b - a + c - d), gy = (d - a + c - b);
+        const gl = Math.hypot(gx, gy) || 1;
+        gx /= gl;
+        gy /= gl;
+        seg(pts[0], pts[1], pts[2], pts[3], gx, gy);
+        if (pts.length === 8) seg(pts[4], pts[5], pts[6], pts[7], gx, gy);
+      }
+    }
+  }
+  function anyIn(a, x0, y0, x1, y1, lo, hi) {
+    for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) {
+      for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) { const q = a[y * W + x]; if (q > lo && q < hi) return true; }
+    }
+    return false;
+  }
+  // Lattice anchors (world km, `L` per km) whose jittered point falls within the box; fn(u, v, sx, sy).
+  function lattice(L, seed, ua, va, ub, vb, fn) {
+    for (let sy = Math.floor((oy + va) * L); sy <= Math.floor((oy + vb) * L); sy++) {
+      for (let sx = Math.floor((ox + ua) * L); sx <= Math.floor((ox + ub) * L); sx++) {
+        const u = (sx + 0.15 + hash2(sx, sy, seed) * 0.7) / L - ox, v = (sy + 0.15 + hash2(sx, sy, seed + 1) * 0.7) / L - oy;
+        if (u >= ua && u <= ub && v >= va && v <= vb) fn(u, v, sx, sy);
+      }
+    }
+  }
+
+  function paintGlyphs(g, PX, TC, u0, v0) {
+    const px = 1 / PX; // one device pixel of this tile, in cells (km)
+    const M = 0.8; // margin (km): the largest glyph reaches this far from its anchor
+    const ua = u0 - M, va = v0 - M, ub = u0 + TC + M, vb = v0 + TC + M;
+    const cx0 = Math.floor(ua), cy0 = Math.floor(va), cx1 = Math.ceil(ub), cy1 = Math.ceil(vb);
+    g.setTransform(PX, 0, 0, PX, -u0 * PX, -v0 * PX);
+    g.lineCap = "round";
+    g.lineJoin = "round";
+
+    // Dry creeks: a wavering line through every creek cell to its creek neighbours, dark bed with a pale sand line.
+    if (anyIn(F.creek, cx0, cy0, cx1, cy1, 0.5, 2)) {
+      const node = (x, y) => [x + 0.5 + (hash2(x + ox, y + oy, 31) - 0.5) * 0.45, y + 0.5 + (hash2(x + ox, y + oy, 32) - 0.5) * 0.45];
+      const bed = new Path2D();
+      for (let y = cy0; y <= cy1; y++) {
+        for (let x = cx0; x <= cx1; x++) {
+          if (cellG(x, y) !== 6) continue;
+          for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
+            if (cellG(x + dx, y + dy) !== 6) continue;
+            if (dx && dy && (cellG(x + dx, y) === 6 || cellG(x, y + dy) === 6)) continue; // no triangles at corners
+            const [ax, ay] = node(x, y), [bx, by] = node(x + dx, y + dy);
+            const k = (hash2(x * 4 + dx + ox, y * 4 + dy + oy, 33) - 0.5) * 0.5;
+            bed.moveTo(ax, ay);
+            bed.quadraticCurveTo((ax + bx) / 2 - (by - ay) * k, (ay + by) / 2 + (bx - ax) * k, bx, by);
+          }
+        }
+      }
+      g.strokeStyle = "rgba(90,40,16,.32)";
+      g.lineWidth = Math.max(3 * px, 0.2);
+      g.stroke(bed);
+      g.strokeStyle = "rgba(70,30,12,.45)";
+      g.lineWidth = Math.max(1.6 * px, 0.08);
+      g.stroke(bed);
+      g.strokeStyle = "rgba(246,206,150,.5)";
+      g.lineWidth = Math.max(0.9 * px, 0.03);
+      g.stroke(bed);
+    }
+
+    // Rock outcrops: a shadow face on the south-east edges, a lit rim inside the north-west ones, a dark outline.
+    if (anyIn(F.rock, cx0, cy0, cx1, cy1, 0.1, 2)) {
+      const lit = new Path2D(), dark = new Path2D(), line = new Path2D();
+      const inset = Math.max(1.2 * px, 0.03);
+      contour(rockF, ua, va, ub, vb, 0.1, (x0, y0, x1, y1, gx, gy) => {
+        line.moveTo(x0, y0);
+        line.lineTo(x1, y1);
+        const facing = (gx + gy) * Math.SQRT1_2; // > 0: the rock rises to the south-east, so this edge faces the light
+        if (facing > 0.2) { lit.moveTo(x0 + gx * inset, y0 + gy * inset); lit.lineTo(x1 + gx * inset, y1 + gy * inset); }
+        else if (facing < -0.2) { dark.moveTo(x0 + gx * inset, y0 + gy * inset); dark.lineTo(x1 + gx * inset, y1 + gy * inset); }
+      });
+      // Terraces (banded iron steps) higher up the outcrop: a dark riser line with a lit lip just above it.
+      const step = new Path2D(), lip = new Path2D();
+      for (const lvl of [0.32, 0.62]) {
+        contour((u, v) => rockF(u, v) - lvl, ua, va, ub, vb, 0.1, (x0, y0, x1, y1, gx, gy) => {
+          step.moveTo(x0, y0);
+          step.lineTo(x1, y1);
+          if (gx + gy > 0) { lip.moveTo(x0 + gx * inset, y0 + gy * inset); lip.lineTo(x1 + gx * inset, y1 + gy * inset); }
+        });
+      }
+      g.strokeStyle = "rgba(40,16,6,.5)";
+      g.lineWidth = Math.max(1.2 * px, 0.018);
+      g.stroke(step);
+      g.strokeStyle = "rgba(240,176,120,.45)";
+      g.lineWidth = Math.max(1 * px, 0.014);
+      g.stroke(lip);
+      g.strokeStyle = "rgba(34,14,6,.55)";
+      g.lineWidth = Math.max(3 * px, 0.08);
+      g.stroke(dark);
+      g.strokeStyle = "rgba(246,190,130,.8)";
+      g.lineWidth = Math.max(1.3 * px, 0.03);
+      g.stroke(lit);
+      g.strokeStyle = "#2a1208";
+      g.lineWidth = Math.max(1 * px, 0.014);
+      g.stroke(line);
+    }
+
+    // The surf line: a bright line at the water's edge and a fainter wave line just offshore.
+    if (anyIn(F.wet, cx0, cy0, cx1, cy1, 0.5, 2) && anyIn(F.wet, cx0, cy0, cx1, cy1, -1, 0.5)) {
+      const surf = new Path2D(), wave = new Path2D();
+      contour(wetF, ua, va, ub, vb, 0.1, (x0, y0, x1, y1) => { surf.moveTo(x0, y0); surf.lineTo(x1, y1); });
+      contour((u, v) => wetF(u, v) - 0.14, ua, va, ub, vb, 0.1, (x0, y0, x1, y1) => { wave.moveTo(x0, y0); wave.lineTo(x1, y1); });
+      g.strokeStyle = "rgba(255,255,255,.5)";
+      g.lineWidth = Math.max(1 * px, 0.02);
+      g.stroke(wave);
+      g.strokeStyle = "rgba(255,255,252,.95)";
+      g.lineWidth = Math.max(1.6 * px, 0.045);
+      g.stroke(surf);
+    }
+
+    // Small glyphs only where they are at least a few pixels across.
+    if (PX < 16) return;
+
+    // Gibber stones: dark pebbles with a light highlight, thicker on broken ground.
+    const stones = new Path2D(), shine = new Path2D();
+    lattice(5, 41, ua, va, ub, vb, (u, v, sx, sy) => {
+      const p = 0.16 + sample(F.rough, u, v) * 0.5 - sample(F.creek, u, v) * 0.1;
+      if (hash2(sx, sy, 43) > p || !open(u, v)) return;
+      const r = 0.018 + hash2(sx, sy, 44) * 0.03;
+      stones.moveTo(u + r, v);
+      stones.ellipse(u, v, r, r * 0.7, 0, 0, Math.PI * 2);
+      shine.moveTo(u - r * 0.3 + r * 0.4, v - r * 0.3);
+      shine.ellipse(u - r * 0.3, v - r * 0.3, r * 0.4, r * 0.25, 0, 0, Math.PI * 2);
+    });
+    g.fillStyle = "#5a2e1c";
+    g.fill(stones);
+    g.fillStyle = "rgba(255,206,164,.4)";
+    g.fill(shine);
+
+    // Spinifex hummocks: a soft shadow, a dark olive mound, a fan of blades (lit on the upper left, dark on the right).
+    const shadow = new Path2D(), mound = new Path2D(), bladeLit = new Path2D(), bladeDark = new Path2D();
+    const blades = PX >= 64 ? 11 : 7;
+    lattice(3.2, 51, ua, va, ub, vb, (u, v, sx, sy) => {
+      const p = 0.07 + sample(F.scrub, u, v) * 0.45 - sample(F.creek, u, v) * 0.2;
+      if (hash2(sx, sy, 53) > p || !open(u, v)) return;
+      const s = 0.09 + hash2(sx, sy, 54) * 0.11;
+      shadow.moveTo(u + s * 0.3 + s * 1.1, v + s * 0.25);
+      shadow.ellipse(u + s * 0.3, v + s * 0.25, s * 1.1, s * 0.48, 0, 0, Math.PI * 2);
+      mound.moveTo(u + s * 0.7, v);
+      mound.ellipse(u, v, s * 0.7, s * 0.32, 0, 0, Math.PI * 2);
+      const tw = (hash2(sx, sy, 55) - 0.5) * 0.3;
+      for (let j = 0; j < blades; j++) {
+        const a = Math.PI * (1.04 + (j / (blades - 1)) * 0.92) + tw * Math.sin(j * 2.1);
+        const len = s * (0.75 + hash2(sx * 13 + j, sy, 56) * 0.4);
+        const path = j < blades * 0.45 ? bladeLit : bladeDark;
+        path.moveTo(u + Math.cos(a) * s * 0.12, v);
+        path.lineTo(u + Math.cos(a) * len, v + Math.sin(a) * len * 0.9);
+      }
+    });
+    g.fillStyle = "rgba(30,14,6,.3)";
+    g.fill(shadow);
+    g.fillStyle = "rgba(92,84,34,.85)";
+    g.fill(mound);
+    g.lineWidth = Math.max(1.1 * px, 0.008);
+    g.strokeStyle = "#8a7a34";
+    g.stroke(bladeDark);
+    g.strokeStyle = "#d0bc60";
+    g.stroke(bladeLit);
+
+    // Dead trees: bleached snags along the creeks, a rare one on the plain. A branch shadow falls to the lower right.
+    const trunk = new Path2D(), tshadow = new Path2D();
+    lattice(1.6, 61, ua, va, ub, vb, (u, v, sx, sy) => {
+      const p = 0.01 + Math.max(0, sample(F.creek, u, v) - 0.3) * 0.5;
+      if (hash2(sx, sy, 63) > p || !open(u, v)) return;
+      const s = 0.2 + hash2(sx, sy, 64) * 0.14;
+      const lean = (hash2(sx, sy, 65) - 0.5) * 0.3;
+      const pts = [[u, v, u + lean * s, v - s]]; // trunk: base → top
+      for (let b = 0; b < 4; b++) {
+        const t = 0.45 + b * 0.15, side = b % 2 ? 1 : -1;
+        const bx = u + lean * s * t, by = v - s * t;
+        const len = s * (0.35 + hash2(sx, sy, 66 + b) * 0.3) * (1 - b * 0.12);
+        pts.push([bx, by, bx + side * len, by - len * (0.5 + hash2(sx, sy, 70 + b) * 0.5)]);
+      }
+      for (const [x0, y0, x1, y1] of pts) {
+        trunk.moveTo(x0, y0);
+        trunk.lineTo(x1, y1);
+        // Ground shadow: each point projected along the light (down-right), by its height above the base.
+        tshadow.moveTo(x0 + (v - y0) * 0.9, v + (v - y0) * 0.35);
+        tshadow.lineTo(x1 + (v - y1) * 0.9, v + (v - y1) * 0.35);
+      }
+    });
+    g.strokeStyle = "rgba(30,12,4,.35)";
+    g.lineWidth = Math.max(2 * px, 0.025);
+    g.stroke(tshadow);
+    g.strokeStyle = "#3a2418";
+    g.lineWidth = Math.max(2.6 * px, 0.032);
+    g.stroke(trunk);
+    g.strokeStyle = "#e4dccb";
+    g.lineWidth = Math.max(1.2 * px, 0.014);
+    g.stroke(trunk);
+  }
+
+  let scratch = null; // the raster base before its smooth upscale (close LODs)
+  function paintTile(lod, tx, ty) {
+    const t0 = performance.now();
+    const PX = LODS[lod], TC = TILES[lod], R = RASTER[lod];
+    const S = TC * PX;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = S;
+    const g = cv.getContext("2d");
+    const u0 = tx * TC, v0 = ty * TC;
+    const img = paintBase(R, TC, u0, v0);
+    if (R === PX) g.putImageData(img, 0, 0);
+    else {
+      if (!scratch || scratch.width !== img.width) { scratch = document.createElement("canvas"); scratch.width = scratch.height = img.width; }
+      scratch.getContext("2d").putImageData(img, 0, 0);
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(scratch, 0, 0, S, S);
+    }
+    paintGlyphs(g, PX, TC, u0, v0);
+    const ms = performance.now() - t0;
+    timing.n[lod]++;
+    timing.ms[lod] += ms;
+    timing.max[lod] = Math.max(timing.max[lod], ms);
     return cv;
   }
 
+  let close = 0; // close-LOD tiles in the cache
   function tile(lod, tx, ty) {
     const key = `${lod}:${tx}:${ty}`;
     let cv = tiles.get(key);
-    if (!cv) tiles.set(key, (cv = paintTile(lod, tx, ty)));
+    if (cv) {
+      if (lod >= WARM_LODS) { tiles.delete(key); tiles.set(key, cv); } // most recently used goes last
+      return cv;
+    }
+    tiles.set(key, (cv = paintTile(lod, tx, ty)));
+    if (lod >= WARM_LODS && ++close > CLOSE_CAP) {
+      for (const k of tiles.keys()) {
+        if (+k[0] >= WARM_LODS) { tiles.delete(k); close--; break; }
+      }
+    }
     return cv;
   }
 
   /** Draw the visible part of the battle map into ctx (world units, km). `s` = css px per km. */
   function draw(ctx, vp, s) {
-    const lod = LODS.findIndex((p) => p >= s / 1.5) === -1 ? LODS.length - 1 : LODS.findIndex((p) => p >= s / 1.5);
-    const tx0 = Math.max(0, Math.floor((vp.x0 - ox) / TILE)), tx1 = Math.min(TX - 1, Math.floor((vp.x1 - ox) / TILE));
-    const ty0 = Math.max(0, Math.floor((vp.y0 - oy) / TILE)), ty1 = Math.min(TY - 1, Math.floor((vp.y1 - oy) / TILE));
+    let lod = LODS.findIndex((p) => p >= (s > 64 ? s * 1.33 : s / 1.5));
+    if (lod === -1) lod = LODS.length - 1;
+    const TC = TILES[lod], [TX, TY] = TXY[lod];
+    const tx0 = Math.max(0, Math.floor((vp.x0 - ox) / TC)), tx1 = Math.min(TX - 1, Math.floor((vp.x1 - ox) / TC));
+    const ty0 = Math.max(0, Math.floor((vp.y0 - oy) / TC)), ty1 = Math.min(TY - 1, Math.floor((vp.y1 - oy) / TC));
     ctx.imageSmoothingEnabled = true;
     for (let ty = ty0; ty <= ty1; ty++) {
       for (let tx = tx0; tx <= tx1; tx++) {
         // Tiles overlap by a hair so no seam shows between them.
-        ctx.drawImage(tile(lod, tx, ty), ox + tx * TILE, oy + ty * TILE, TILE + 0.02, TILE + 0.02);
+        ctx.drawImage(tile(lod, tx, ty), ox + tx * TC, oy + ty * TC, TC + 0.02, TC + 0.02);
       }
     }
   }
 
-  /** Paint missing tiles for up to `ms` of time (both LODs, the coarse one first); true once every tile exists.
-   * The cold open warms the whole map before its dive, so no tile is painted mid-flight. */
+  /** Paint missing tiles for up to `ms` of time (coarse LOD first); true once every tile of the warmed LODs exists.
+   * The cold open warms the map before its dive, so no tile is painted mid-flight. The close LODs (LODS[2], [3]) are
+   * only used past the dive's end zoom; they are painted lazily and kept in an LRU cache. */
   let warmAt = 0;
+  const warmTotal = TXY.slice(0, WARM_LODS).reduce((n, [a, b]) => n + a * b, 0);
   function warm(ms = 8) {
     const t0 = performance.now();
-    const n = TX * TY;
-    while (warmAt < n * LODS.length) {
-      const lod = Math.floor(warmAt / n), k = warmAt % n;
-      tile(lod, k % TX, Math.floor(k / TX));
+    while (warmAt < warmTotal) {
+      let k = warmAt, lod = 0;
+      while (k >= TXY[lod][0] * TXY[lod][1]) { k -= TXY[lod][0] * TXY[lod][1]; lod++; }
+      tile(lod, k % TXY[lod][0], Math.floor(k / TXY[lod][0]));
       warmAt++;
       if (performance.now() - t0 > ms) break;
     }
-    return warmAt >= n * LODS.length;
+    return warmAt >= warmTotal;
   }
 
-  return { draw, tiles, warm, bounds: { x0: ox, y0: oy, x1: ox + W, y1: oy + H } };
+  /** Tile paint timings per LOD (ms): {lods, count, mean, max}. For the dev tools. */
+  function timings() {
+    return { lods: LODS, count: timing.n.slice(), mean: timing.ms.map((t, i) => +(t / (timing.n[i] || 1)).toFixed(1)), max: timing.max.map((t) => +t.toFixed(1)) };
+  }
+
+  return { draw, tiles, warm, timings, bounds: { x0: ox, y0: oy, x1: ox + W, y1: oy + H } };
 }

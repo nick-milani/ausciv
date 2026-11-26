@@ -19,6 +19,8 @@ const idHash = (id, s = 0) => {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
 import { unitSprite, walkFrames } from "./sprites.js";
+import { drawUnitV } from "./vunits.js";
+import { factionOf } from "./vector.js";
 
 // How big a generated unit picture is drawn: its 128 px canvas spans this many unit radii.
 const SPRITE_SPAN = { infantry: 6, vehicle: 3.4, drone: 4.6 };
@@ -27,6 +29,8 @@ export const skinOf = (id) => SKIN_TONES[Math.floor(idHash(id, 3) * SKIN_TONES.l
 
 /** Draw one unit at (x, y) facing `dir` (rad). px = one css pixel in km (so outlines stay one pixel wide). */
 export function drawUnit(ctx, e, x, y, faction, px, t) {
+  // The vector art (vunits.js) first; the old code art below is only a fallback.
+  if (drawUnitV(ctx, px, t, e, x, y, factionOf(faction), { skin: Math.floor(idHash(e.id, 3) * 8) })) return;
   const F = FACTIONS[faction] || FACTIONS.collective;
   // Never smaller than a few pixels, so units stay readable zoomed out.
   const r = Math.max(e.radius, px * (e.kind === "infantry" ? 3.2 : 5));

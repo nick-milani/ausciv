@@ -4,6 +4,7 @@
 // Until a picture has loaded (or if one is missing) the renderer falls back to the code-drawn art.
 
 const BASE = new URL("../../../assets/sprites/", import.meta.url);
+const USE_SPRITES = false;
 const store = new Map(); // key -> { img: canvas, bbox: [x0, y0, x1, y1] }
 let manifest = null;
 let loading = null;
@@ -39,6 +40,9 @@ function loadImage(src) {
 
 /** Load the manifest and every picture it lists (once). Resolves when all are in (missing ones are skipped). */
 export function loadSprites() {
+  // Retired: the battle art is drawn in code (vector.js, vbuildings.js, vunits.js). The generated sprites stay on disk
+  // for the gallery's history, but are not loaded.
+  if (!USE_SPRITES) return (loading = Promise.resolve());
   if (loading) return loading;
   loading = (async () => {
     try {
