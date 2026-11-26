@@ -918,5 +918,10 @@ body.intro-shake { animation: intro-shake .09s linear infinite; }
 .cm-credit { margin: 14px 0 0; font-size: 11px; color: var(--ink-dim); }
 .cm-credit a { color: inherit; }
 
-/* The menu's New game asks once before wiping progress. */
+/* The menu's New game asks in a second, smaller dialog before wiping progress. */
+.cm-confirm { position: fixed; inset: 0; z-index: 41; display: grid; place-items: center; background: rgba(2,6,14,.55); }
+.cm-confirm .cm-inner { max-width: 380px; padding: 20px 24px; border-color: rgba(255,90,58,.7); box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 22px rgba(255,90,58,.25), 0 12px 32px rgba(0,0,0,.6); }
+.cm-confirm h3 { margin: 0 0 8px; font: 700 20px var(--serif); letter-spacing: .14em; text-transform: uppercase; color: #ffd2c4; }
+.cm-confirm p { margin: 0 0 16px; color: var(--ink-dim); line-height: 1.45; }
+.cm-confirm nav { flex-direction: row; justify-content: center; gap: 10px; }
 .cm-inner nav .btn.danger { border-color: #ff5a3a; color: #ffd2c4; background: linear-gradient(#5a1c12, #2a0c08); }

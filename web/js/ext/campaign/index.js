@@ -232,9 +232,15 @@ export function install(app) {
     menuEl.hidden = true;
     if (resume && !card && !wasPaused) app.battle?.pause?.(false);
   }
-  const toggleMenu = () => (menuEl.hidden ? openMenu() : closeMenu());
+  /** Esc / Menu: back out of the New game confirm first, then open or close the menu. */
+  function toggleMenu() {
+    const conf = menuEl.querySelector(".cm-confirm");
+    if (conf) { conf.remove(); menuEl.querySelector('[data-a="new"]')?.focus(); return; }
+    menuEl.hidden ? openMenu() : closeMenu();
+  }
   menuEl.addEventListener("click", async (e) => {
     if (e.target === menuEl) return closeMenu();
+    if (e.target.classList.contains("cm-confirm")) { e.target.remove(); return; } // a click beside the confirm cancels it
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (!a) return;
     if (a === "resume") closeMenu();
@@ -244,15 +250,15 @@ export function install(app) {
       if (CAMPAIGN.has(id)) battle(id);
       else { closeMenu(false); closeCard(); app.setMode(null); app.setMode("battle", { scenario: id }); } // a test battle
     } else if (a === "new") {
-      // Two presses: the first asks, the second wipes the save and plays it all from the cold open.
-      const b = e.target.closest("button");
-      if (b.dataset.armed !== "1") {
-        b.dataset.armed = "1"; b.textContent = "Wipe progress and start over?"; b.classList.add("danger");
-        setTimeout(() => { if (b.isConnected) { b.dataset.armed = ""; b.textContent = "New game"; b.classList.remove("danger"); } }, 4000);
-        return;
-      }
-      save.clear(); closeMenu(false); closeCard(); app.setMode(null); coldOpen();
-    }
+      // A second, smaller dialog over the menu: nothing is wiped until it is confirmed.
+      menuEl.querySelector(".cm-confirm")?.remove();
+      menuEl.insertAdjacentHTML("beforeend", `<div class="cm-confirm" role="alertdialog" aria-label="Start a new game?">
+        <div class="cm-inner panel"><h3>Start a new game?</h3>
+          <p>This wipes your campaign progress and plays everything again from the opening.</p>
+          <nav><button class="btn" data-a="new-cancel">Cancel</button><button class="btn danger" data-a="new-wipe">Wipe and start over</button></nav></div></div>`);
+      menuEl.querySelector('[data-a="new-cancel"]').focus();
+    } else if (a === "new-cancel") { menuEl.querySelector(".cm-confirm")?.remove(); menuEl.querySelector('[data-a="new"]')?.focus(); }
+    else if (a === "new-wipe") { menuEl.querySelector(".cm-confirm")?.remove(); save.clear(); closeMenu(false); closeCard(); app.setMode(null); coldOpen(); }
     else if (a === "campaign") { closeMenu(false); closeCard(); app.setMode("campaign"); }
     else if (a === "prologue") battle("prologue");
     else if (a === "intro") { closeMenu(false); closeCard(); app.setMode(null); coldOpen(); }
@@ -264,6 +270,8 @@ export function install(app) {
   });
   app.on("menu", () => { toggleMenu(); return true; });
   app.on("escape", () => {
+    const conf = menuEl.querySelector(".cm-confirm");
+    if (conf) { conf.remove(); menuEl.querySelector('[data-a="new"]')?.focus(); return true; } // Esc backs out of the confirm first
     if (!menuEl.hidden) { closeMenu(); return true; }
     if (card) return false;
     if (app.state.selectedCity || app.state.selectedState != null) return false; // Esc clears the map selection first
