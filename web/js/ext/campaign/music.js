@@ -30,8 +30,9 @@ const MUTE_KEY = "ausciv.muted";
 export function createMusic() {
   let ctx = null, master = null, bus = null, gtr = null, noise = null, sfxBus = null, sfxGain = null;
   let timer = 0, nextTime = 0, step = 0, playing = false, level = 0.55;
-  let muted = false;
-  try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
+  // Off until the player turns it on with the ♪ button (Nick's call: the placeholder score is not good enough yet).
+  let muted = true;
+  try { muted = localStorage.getItem(MUTE_KEY) !== "0"; } catch { /* fine */ }
   let gestureWait = null;
 
   function shaper(fn, n = 4096) {
