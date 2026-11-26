@@ -9,7 +9,7 @@
 //   left click a unit or building = select (Shift adds or removes) · left drag = box select (units)
 //   right click = the smart command: move here; with haul crawlers over ore, harvest it; with a building selected,
 //     set its rally point; on an enemy, go to it (combat arrives in M4)
-//   right or middle drag, arrow keys / WASD, or the radar = scroll · wheel = zoom
+//   right or middle drag, WASD / arrow keys, two-finger trackpad, or the radar = scroll (no edge scrolling) · wheel = zoom
 //   Ctrl+1–9 = set a control group, 1–9 = select it (twice: centre) · E Army · T Attack · R Defend base · G Stop
 //   Sidebar: click an icon to build, click READY to place (left click on the map; right click or Esc cancels the
 //     placement), right-click an icon to cancel and refund. Deploy: the mobile camp's button (or double-click it).
@@ -806,19 +806,6 @@ export function install(app) {
         if (r && !B.over) { B.over = true; finish(B.mission ? { ...B.sim.result, mission: r } : r); }
       }
     }
-    // Edge scrolling (C&C): the mouse at an edge of the battle view scrolls that way, faster nearer the edge.
-    if (B.edgePt && !B.ptr && !B.paused && !B.cinematic && !B.demo && document.hasFocus()) {
-      const [mx, my] = B.edgePt, Z = 26, top = 46, right = app.cam.w - SIDEBAR_W;
-      const ex = mx < Z ? -(1 - mx / Z) : mx > right - Z && mx < right + 4 ? 1 - Math.max(0, right - mx) / Z : 0;
-      const ey = my < top + Z && my >= 0 ? -(1 - Math.max(0, my - top) / Z) : my > app.cam.h - Z ? 1 - (app.cam.h - my) / Z : 0;
-      if (ex || ey) {
-        const sp = 950 * dt / app.cam.scale; // css px per second, as km
-        app.cam.x += ex * sp;
-        app.cam.y += ey * sp;
-        app.cam.clamp();
-        app.moved();
-      }
-    }
     // Screen shake: nudge the map canvas a few pixels on heavy hits nearby.
     const [sx, sy] = B.effects.shakeOffset();
     mapCanvas.style.transform = sx || sy ? `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)` : "";
@@ -958,10 +945,6 @@ export function install(app) {
     },
   });
   window.addEventListener("keydown", onKey);
-  // Where the mouse is, for edge scrolling (anywhere in the window: the edges are partly under the bars).
-  window.addEventListener("pointermove", (e) => { if (B && e.pointerType === "mouse") B.edgePt = [e.clientX, e.clientY]; }, { passive: true });
-  document.documentElement.addEventListener("mouseleave", () => { if (B) B.edgePt = null; });
-  window.addEventListener("blur", () => { if (B) B.edgePt = null; });
 
   // Debug and test handle.
   app.battle = {
