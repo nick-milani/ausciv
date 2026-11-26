@@ -592,3 +592,38 @@ body:not(.holo-on) #holo-fx { display: none; }
 .cp-bar-fill { display: block; height: 100%; border-radius: 4px; box-shadow: 0 0 6px rgba(255,255,255,.25); }
 .cp-bar-val { text-align: right; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
 #minimap-wrap { border-color: rgba(54,224,255,.6); }
+
+/* ========== Early-90s chrome (ext/retro; body.retro): square bevelled panels, bitmap-style type ========== */
+body.retro {
+  --serif: "Press Start 2P", "Lucida Console", Monaco, "Courier New", monospace;
+  --sans: "Lucida Console", Monaco, "Courier New", monospace;
+}
+body.retro #map { image-rendering: pixelated; }
+body.retro .panel, body.retro .btn, body.retro .search, body.retro #topbar, body.retro .icon-btn, body.retro .chip,
+body.retro #minimap-wrap, body.retro .modal-card {
+  border-radius: 0 !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body.retro .panel, body.retro #minimap-wrap {
+  background: #0c1a30;
+  border: 2px solid; border-color: #5290be #07101e #07101e #5290be;
+  box-shadow: 0 0 0 2px #03060e, 4px 4px 0 rgba(0,0,0,.55);
+}
+body.retro #topbar {
+  background: #0c1a30; border-bottom: 2px solid #4ee4ff;
+  box-shadow: 0 2px 0 #03060e, inset 0 2px 0 #2a5a88;
+}
+body.retro .btn {
+  background: #18345a; border: 2px solid; border-color: #5290be #03060e #03060e #5290be;
+  box-shadow: none; text-transform: uppercase; font-size: 11px; letter-spacing: .04em;
+}
+body.retro .btn:hover { background: #204670; }
+body.retro .btn[aria-expanded="true"], body.retro .btn:active { border-color: #03060e #5290be #5290be #03060e; background: #6a1258; }
+body.retro .brand, body.retro .hud-label, body.retro .hud-value, body.retro .cp-kind, body.retro .cp-name, body.retro .turn,
+body.retro .cp-section h3 { font-family: var(--serif); text-shadow: 2px 2px 0 #03060e; }
+body.retro .brand-sub { text-shadow: 1px 1px 0 #03060e; }
+body.retro .hud-glyph, body.retro .brand-emblem { filter: none; box-shadow: none; }
+body.retro .hud-value { text-shadow: 1px 1px 0 #03060e; }
+body.retro .cp-bar-track, body.retro .cp-bar-fill { border-radius: 0; box-shadow: none; }
+body.retro .holo-sweep { display: none; }
+body.retro .holo-scan { background: repeating-linear-gradient(180deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px); mix-blend-mode: normal; }
