@@ -154,7 +154,8 @@
       "cell": [
         86,
         38
-      ]
+      ],
+      "hp": 0.42
     },
     {
       "type": "gas_plant",
@@ -162,7 +163,8 @@
       "cell": [
         82,
         35
-      ]
+      ],
+      "hp": 0.22
     },
     {
       "type": "gas_plant",
@@ -170,7 +172,8 @@
       "cell": [
         82,
         39
-      ]
+      ],
+      "hp": 0.48
     },
     {
       "type": "security_office",
@@ -178,7 +181,8 @@
       "cell": [
         90,
         35
-      ]
+      ],
+      "hp": 0.35
     },
     {
       "type": "motor_pool",
@@ -186,7 +190,8 @@
       "cell": [
         90,
         41
-      ]
+      ],
+      "hp": 0.46
     },
     {
       "type": "billboard",
@@ -194,7 +199,8 @@
       "cell": [
         86,
         42
-      ]
+      ],
+      "hp": 0.18
     },
     {
       "type": "export_terminal",
@@ -202,7 +208,8 @@
       "cell": [
         86,
         32
-      ]
+      ],
+      "hp": 0.4
     },
     {
       "type": "gun_tower",
@@ -210,7 +217,8 @@
       "cell": [
         79,
         37
-      ]
+      ],
+      "hp": 0.3
     },
     {
       "type": "gun_tower",
@@ -218,7 +226,8 @@
       "cell": [
         79,
         42
-      ]
+      ],
+      "hp": 0.2
     },
     {
       "type": "gun_tower",
@@ -226,7 +235,8 @@
       "cell": [
         84,
         45
-      ]
+      ],
+      "hp": 0.45
     }
   ],
   "units": [
@@ -328,13 +338,26 @@
   },
   "tutorial": [
     {
-      "text": "Your army is yours now. Drag a box round it, or press E to select every fighter.",
+      "text": "Left-click a unit to select it. Shift-click adds another.",
+      "done": {
+        "any": [
+          {
+            "selectedArmy": 2
+          },
+          {
+            "after": 10
+          }
+        ]
+      }
+    },
+    {
+      "text": "Press Army (E) to select every fighter, or drag a box round a group.",
       "done": {
         "selectedArmy": 4
       }
     },
     {
-      "text": "Press Attack (T): the army picks its own targets, deadliest first. Or right-click a target yourself.",
+      "text": "Right-click an enemy to attack it. Or press Attack (T): the army picks its own targets, deadliest first.",
       "done": {
         "ordered": true
       }
@@ -343,6 +366,15 @@
       "text": "Gun towers first, then the Tower. Press Surge when the Vibe meter fills.",
       "done": {
         "after": 90
+      }
+    },
+    {
+      "text": "Losing troops? Train more: open the Crew or Vehicles tab on the right and click a unit. It rolls out of your base, far to the west.",
+      "when": {
+        "lostSince": 3
+      },
+      "done": {
+        "trained": 1
       }
     }
   ],

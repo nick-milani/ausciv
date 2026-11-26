@@ -122,7 +122,7 @@ export function createEffects() {
   }
 
   /** Over the units: projectiles in flight, tracers, flashes, impacts, explosions; smoke/fire on damaged buildings. */
-  function drawOver(ctx, sim, now, px, visible) {
+  function drawOver(ctx, sim, now, px, visible, explored = visible) {
     for (const p of sim.projectiles) {
       if (!visible(p.x, p.y)) continue;
       if (p.kind === "bullet") continue; // tracers show bullets
@@ -234,12 +234,26 @@ export function createEffects() {
         }
       }
     }
-    // Damaged buildings smoke below half health and burn below a quarter.
+    // Damaged buildings smoke below half health and burn below a quarter; a known base keeps smoking under the fog.
     for (const b of sim.entities) {
-      if (b.kind !== "building" || b.hp > b.maxHp * 0.5 || !visible(b.x, b.y)) continue;
-      const t = now / 1000 + b.id;
-      smoke(ctx, b.x - b.w * 0.2, b.y - b.h * 0.6, t, 0.45);
-      if (b.hp < b.maxHp * 0.25) { fire(ctx, b.x + b.w * 0.15, b.y - b.h * 0.2, t, 0.5); smoke(ctx, b.x + b.w * 0.2, b.y - b.h * 0.7, t + 1, 0.55); }
+      if (b.kind !== "building" || b.hp > b.maxHp * 0.5 || !explored(b.x, b.y)) continue;
+      const t = now / 1000 + b.id, k = Math.max(0.8, Math.min(b.w, b.h) * 0.45), burn = b.hp < b.maxHp * 0.25;
+      plume(ctx, b.x - b.w * 0.18, b.y - b.h * 0.35, t, k * (burn ? 1.25 : 1), burn);
+      if (b.w * b.h >= 6) plume(ctx, b.x + b.w * 0.22, b.y - b.h * 0.15, t + 2.3, k * 0.75, false);
+      if (burn) { fire(ctx, b.x - b.w * 0.18, b.y - b.h * 0.3, t, k * 0.9); fire(ctx, b.x + b.w * 0.2, b.y - b.h * 0.05, t + 1, k * 0.6); }
+    }
+  }
+
+  /** A column of smoke off a damaged building: puffs swell, drift downwind and thin out as they rise. */
+  function plume(ctx, x, y, t, k, black) {
+    const N = 9;
+    for (let i = 0; i < N; i++) {
+      const ph = (t * 0.35 + i / N) % 1, a = (black ? 0.62 : 0.5) * (1 - ph) * Math.min(1, ph * 6);
+      const g = black ? 28 + ph * 50 : 60 + ph * 70;
+      ctx.fillStyle = `rgba(${g},${g - 4},${g - 8},${a})`;
+      ctx.beginPath();
+      ctx.arc(x + ph * ph * k * 1.6 + Math.sin(t * 0.9 + i * 1.7) * k * 0.08, y - ph * k * 3.2, k * (0.18 + ph * 0.55), 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 

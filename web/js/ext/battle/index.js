@@ -254,7 +254,7 @@ export function install(app) {
       if (ev.type === "attacked" && mineEv) say("Base under attack", now, "alarm", 12000);
       else if (ev.type === "ready" && mineEv) say("Construction complete", now, "", 500);
       else if (ev.type === "unit" && mineEv && ev.free) say("Out of crawlers: a free haul crawler is on its way", now, "", 0);
-      else if (ev.type === "unit" && mineEv) say("Unit ready", now, "", 1500);
+      else if (ev.type === "unit" && mineEv) { B.trained++; say("Unit ready", now, "", 1500); }
       else if (ev.type === "death" && mineEv && ev.item === "haul_crawler") say("Haul crawler destroyed", now, "alarm", 0);
       else if (ev.type === "death" && mineEv) say(ev.kind === "building" ? "Building lost" : "Unit lost", now, "warn", ev.kind === "building" ? 3000 : 6000);
       else if (ev.type === "captured" && ev.from === B.me) say("Building captured by a lobbyist", now, "alarm", 3000);
@@ -324,15 +324,21 @@ export function install(app) {
     if (c.selected) return selEntities().some((e) => e.type === c.selected);
     if (c.selectedArmy) return selEntities().filter((e) => e.weapon && e.kind !== "building").length >= c.selectedArmy;
     if (c.ordered) return !!B.ordered;
+    if (c.any) return c.any.some(tipDone);
+    if (c.lostSince) return B.sim.players[B.me].losses - B.lossesFrom >= c.lostSince;
+    if (c.trained) return B.trained >= c.trained;
     if (c.after != null) return (performance.now() - B.tipsFrom) / 1000 >= c.after;
     return B.mission.check(c);
   }
   function currentTip(now) {
     const steps = B.scenario.tutorial;
-    if (!steps || now - B.tipsFrom > TIPS_FOR) return null;
+    if (!steps) return null;
     // Skip ahead past any later step that is already done (deploying the camp also ends "select the camp").
     for (let k = steps.length - 1; k >= B.tip; k--) if (tipDone(steps[k].done)) { B.tip = k + 1; break; }
-    return steps[B.tip] || null;
+    const step = steps[B.tip];
+    // A step with `when` waits for it (e.g. "lost a few units") and isn't bound by the first-minutes limit.
+    if (step?.when) return tipDone(step.when) ? step : null;
+    return step && now - B.tipsFrom <= TIPS_FOR ? step : null;
   }
   /** The cold open: hand the Collective from its autopilot to the player. */
   function takeOver(unit) {
@@ -340,6 +346,7 @@ export function install(app) {
     B.demo = false;
     B.sim.issue({ type: "autopilot", owner: B.me, on: false });
     B.tipsFrom = performance.now();
+    B.lossesFrom = B.sim.players[B.me].losses;
     demoEl.hidden = true;
     hud.hidden = false;
     sidebar.show(B);
@@ -663,7 +670,7 @@ export function install(app) {
           drawSelection(ctx, e, x, y, px, Math.max(0, e.hp / e.maxHp));
         }
       }
-      B.effects.drawOver(ctx, B.sim, now, px, (x, y) => f.visible[g.cellAt(x, y)] === 1);
+      B.effects.drawOver(ctx, B.sim, now, px, (x, y) => f.visible[g.cellAt(x, y)] === 1, (x, y) => f.explored[g.cellAt(x, y)] === 1);
       drawTargets(ctx, now, px, a, f, g);
       // The inspected enemy: red corners and its health.
       const ins = B.inspect && B.sim.entities.find((e) => e.id === B.inspect);
@@ -894,7 +901,7 @@ export function install(app) {
       placing: null, mouse: null, terrain: createTerrain(g), fog: createFog(g), effects: createEffects(), said: {}, over: false,
       factionOf: Object.fromEntries(scenario.players.map((p) => [p.id, p.faction])),
       base: [g.ox + start[0], g.oy + start[1]],
-      mission, demo: sim.players[me].autopilot === true, paused: false, tip: 0, tipsFrom: performance.now(), ordered: false, rogue: false,
+      mission, demo: sim.players[me].autopilot === true, paused: false, tip: 0, tipsFrom: performance.now(), ordered: false, trained: 0, lossesFrom: 0, rogue: false,
     };
     B.cinematic = !!params?.cinematic;
     B.hidden = !!params?.hidden;

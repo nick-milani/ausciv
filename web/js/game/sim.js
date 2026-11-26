@@ -181,7 +181,11 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       spawnUnit({ type: u.type, owner: u.owner, x, y, dir: u.dir || 0, tag: k === 0 ? u.tag || null : null });
     }
   }
-  for (const b of scenario.buildings || []) spawnBuilding({ type: b.type, owner: b.owner, cx: b.cell[0], cy: b.cell[1] });
+  // `hp` (0..1) starts a building damaged: below half it smokes, below a quarter it burns.
+  for (const b of scenario.buildings || []) {
+    const e = spawnBuilding({ type: b.type, owner: b.owner, cx: b.cell[0], cy: b.cell[1] });
+    if (b.hp > 0 && b.hp < 1) e.hp = Math.max(1, Math.round(e.maxHp * b.hp));
+  }
 
   // Ore fields: each deposit fills the open cells within its radius, richest at the centre (seeded jitter).
   const ore = { amount: new Float32Array(grid.size), kind: new Uint8Array(grid.size) };
