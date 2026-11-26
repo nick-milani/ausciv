@@ -32,7 +32,7 @@ const TRACKS = {
   intro: [{ src: "assets/music/black-ridge.mp3", start: 16 }], // the cold open, the menus, the prologue
   battle: [{ src: "assets/music/iron-march.mp3", start: 16 }], // Mission 1
   core: [{ src: "assets/music/neon-foundry.mp3", start: 0 }], // the ending
-  twist: [{ src: "assets/music/vault-chase-take1.mp3", start: 0 }], // the vault cutscene: an upbeat thriller cue
+  twist: [{ src: "assets/music/vault-chase-edit.m4a", start: 0 }], // the vault cutscene: take 2, re-cut (the break first, then from the violas)
 };
 const SFX_KEY = "ausciv.sfx-muted";
 
