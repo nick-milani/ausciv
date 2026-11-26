@@ -916,3 +916,6 @@ body.intro-shake { animation: intro-shake .09s linear infinite; }
 #btn-music.muted .lbl, #btn-sfx.muted .lbl { text-decoration: line-through; }
 .cm-credit { margin: 14px 0 0; font-size: 11px; color: var(--ink-dim); }
 .cm-credit a { color: inherit; }
+
+/* The menu's New game asks once before wiping progress. */
+.cm-inner nav .btn.danger { border-color: #ff5a3a; color: #ffd2c4; background: linear-gradient(#5a1c12, #2a0c08); }

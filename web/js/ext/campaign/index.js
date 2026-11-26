@@ -210,8 +210,9 @@ export function install(app) {
     const inBattle = app.mode === "battle";
     const id = app.modeParams?.scenario;
     const items = [["resume", "Resume"]];
-    if (inBattle && CAMPAIGN.has(id) && !app.battle?.demo) items.push(["restart", "Restart"]);
+    if (inBattle && id && !app.battle?.demo) items.push(["restart", "Restart mission"]);
     if (save.get().prologueDone && app.mode !== "campaign") items.push(["campaign", "Campaign map"]);
+    items.push(["new", "New game"]);
     items.push(["essay", "Read the essay"]);
     return items;
   }
@@ -238,7 +239,20 @@ export function install(app) {
     if (!a) return;
     if (a === "resume") closeMenu();
     else if (a === "takeover") { closeMenu(); app.battle.takeOver(); }
-    else if (a === "restart") battle(app.modeParams.scenario);
+    else if (a === "restart") {
+      const id = app.modeParams.scenario;
+      if (CAMPAIGN.has(id)) battle(id);
+      else { closeMenu(false); closeCard(); app.setMode(null); app.setMode("battle", { scenario: id }); } // a test battle
+    } else if (a === "new") {
+      // Two presses: the first asks, the second wipes the save and plays it all from the cold open.
+      const b = e.target.closest("button");
+      if (b.dataset.armed !== "1") {
+        b.dataset.armed = "1"; b.textContent = "Wipe progress and start over?"; b.classList.add("danger");
+        setTimeout(() => { if (b.isConnected) { b.dataset.armed = ""; b.textContent = "New game"; b.classList.remove("danger"); } }, 4000);
+        return;
+      }
+      save.clear(); closeMenu(false); closeCard(); app.setMode(null); coldOpen();
+    }
     else if (a === "campaign") { closeMenu(false); closeCard(); app.setMode("campaign"); }
     else if (a === "prologue") battle("prologue");
     else if (a === "intro") { closeMenu(false); closeCard(); app.setMode(null); coldOpen(); }
