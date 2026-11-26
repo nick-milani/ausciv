@@ -1022,6 +1022,9 @@ export function install(app) {
   // --- loop ----------------------------------------------------------------------------------------------------------
   function loop(now) {
     if (!B) return;
+    // Hidden (the cold open's free roam): the battle waits unseen. No simulation and no forced redraws, so the
+    // strategic map runs as light as plain usaciv; it starts when it is shown.
+    if (B.hidden) { B.last = now; B.raf = requestAnimationFrame(loop); return; }
     pace(now);
     const dt = Math.min(0.25, (now - (B.last || now)) / 1000);
     B.last = now;

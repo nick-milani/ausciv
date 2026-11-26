@@ -182,9 +182,18 @@ export function playIntro(app, { music, startBattle }) {
   async function run() {
     // The battle starts now, unseen; its tiles are painted while the bait is on screen.
     const ready = startBattle();
-    let warmed = false;
+    let warmed = false, hurry = false, kick = () => {};
     ready.then(() => {
-      const step = () => { if (!app.battle?.terrain) return; warmed = app.battle.terrain.warm(10); if (!warmed) setTimeout(step, 16); };
+      // Paint the battle's tiles in idle moments only, a few ms at a time, and never while the player pans or zooms.
+      const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 4 }), 50));
+      const step = (dl) => {
+        if (!app.battle?.terrain || warmed) return;
+        if (hurry) { warmed = app.battle.terrain.warm(10); if (!warmed) setTimeout(step, 16); return; } // clicked: finish now
+        if (app.cam.moving || app.cam.flight) { setTimeout(() => idle(step), 150); return; }
+        warmed = app.battle.terrain.warm(Math.max(1, Math.min(6, (dl?.timeRemaining?.() ?? 4) - 1)));
+        if (!warmed) idle(step);
+      };
+      kick = () => { hurry = true; step(); };
       step();
     });
     await ready;
@@ -192,6 +201,7 @@ export function playIntro(app, { music, startBattle }) {
     // The bait: plain usaciv, free to explore, with one thing out of place: a red target pulsing on the Pilbara and a
     // call to action. Nothing happens until the player clicks it.
     await callToAction(target);
+    kick(); // the player is on their way: paint the rest of the battle map at full speed
     for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the tiles first
 
     // The strike: from here on the intro owns the screen. Back to the whole continent, then the lock and the hit.
