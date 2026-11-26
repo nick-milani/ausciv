@@ -41,6 +41,9 @@ const TRACKS = {
   twist: [{ src: "assets/music/vault-chase-violas-take2.mp3", start: 0 }], // the vault cutscene: violas from the first bar (Nick's pick)
 };
 const SFX_KEY = "ausciv.sfx-muted";
+// The mix: effects sit under the score (Nick: the effects were drowning the music). sfx = the FM blips, shots and
+// build sounds; fx = explosions (applied after their limiter); cine = the cold open's strike; voice = the radio.
+const MIX = { sfx: 0.5, fx: 0.6, cine: 0.85, voice: 0.95 };
 
 export function createMusic() {
   let ctx = null, master = null, bus = null, gtr = null, noise = null, sfxBus = null, sfxGain = null;
@@ -86,14 +89,14 @@ export function createMusic() {
     bus.connect(comp).connect(dac).connect(outLp).connect(master).connect(ctx.destination);
     // Sound effects: their own level and mute, through the same 9-bit DAC and filter (one console, one sound).
     sfxGain = ctx.createGain();
-    sfxGain.gain.value = sfxMuted ? 0 : 0.8;
+    sfxGain.gain.value = sfxMuted ? 0 : MIX.sfx;
     sfxBus = ctx.createGain();
     sfxBus.connect(sfxGain).connect(dac);
     // Cinematic effects (the cold open's strike): full fidelity, straight out through a limiter, not the 9-bit DAC.
     const lim = ctx.createDynamicsCompressor();
     lim.threshold.value = -6; lim.ratio.value = 12; lim.attack.value = 0.002;
     cineBus = ctx.createGain();
-    cineBus.gain.value = sfxMuted ? 0 : 1;
+    cineBus.gain.value = sfxMuted ? 0 : MIX.cine;
     cineBus.connect(lim).connect(ctx.destination);
     // Destruction (fx.js): explosions need their crack and air, so not the 9-bit DAC either: a limiter, then a soft
     // clip so a pile-up of blasts saturates instead of clipping.
@@ -101,7 +104,9 @@ export function createMusic() {
     fxLim.threshold.value = -10; fxLim.knee.value = 4; fxLim.ratio.value = 20; fxLim.attack.value = 0.001; fxLim.release.value = 0.2;
     fxOut = ctx.createGain();
     fxOut.gain.value = sfxMuted ? 0 : 1;
-    fxOut.connect(fxLim).connect(shaper((x) => Math.tanh(x * 1.2) / Math.tanh(1.2))).connect(ctx.destination);
+    const fxLevel = ctx.createGain(); // after the limiter, so turning it down lowers the big blasts too
+    fxLevel.gain.value = MIX.fx;
+    fxOut.connect(fxLim).connect(shaper((x) => Math.tanh(x * 1.2) / Math.tanh(1.2))).connect(fxLevel).connect(ctx.destination);
     fx = createFx(ctx, fxOut);
     fx.load("assets/sfx/"); // the recorded explosions (synth until they arrive)
     // Voices: a field radio. Band-limited to 300 Hz–3.2 kHz, lightly overdriven, a touch of hiss; straight out (not
@@ -110,7 +115,7 @@ export function createMusic() {
     const vlp = ctx.createBiquadFilter(); vlp.type = "lowpass"; vlp.frequency.value = 3200;
     const vdrive = shaper((x) => Math.tanh(x * 2.2) / Math.tanh(2.2));
     voiceBus = ctx.createGain();
-    voiceBus.gain.value = sfxMuted ? 0 : 1.1;
+    voiceBus.gain.value = sfxMuted ? 0 : MIX.voice;
     voiceBus.connect(vhp).connect(vdrive).connect(vlp).connect(ctx.destination);
     // The guitar channel: FM voices → drive (soft clip) → a cab-ish band-limit → the bus.
     gtr = ctx.createGain();
@@ -525,9 +530,9 @@ export function createMusic() {
     setSfxMuted(m) {
       sfxMuted = !!m;
       try { localStorage.setItem(SFX_KEY, sfxMuted ? "1" : "0"); } catch { /* fine */ }
-      if (sfxGain) sfxGain.gain.value = sfxMuted ? 0 : 0.8;
-      if (voiceBus) voiceBus.gain.value = sfxMuted ? 0 : 1.1;
-      if (cineBus) cineBus.gain.value = sfxMuted ? 0 : 1;
+      if (sfxGain) sfxGain.gain.value = sfxMuted ? 0 : MIX.sfx;
+      if (voiceBus) voiceBus.gain.value = sfxMuted ? 0 : MIX.voice;
+      if (cineBus) cineBus.gain.value = sfxMuted ? 0 : MIX.cine;
       if (fxOut) fxOut.gain.value = sfxMuted ? 0 : 1;
       if (!sfxMuted && ctx && ctx.state !== "running") ctx.resume().catch(() => {});
       api.onchange?.();
