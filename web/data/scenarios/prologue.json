@@ -78,7 +78,7 @@
         34,
         46
       ],
-      "radius": 3.0,
+      "radius": 3,
       "richness": 900
     },
     {
@@ -352,7 +352,7 @@
       "shots": [
         {
           "still": "vault",
-          "image": null,
+          "image": "assets/cutscenes/twist-1.jpg",
           "dur": 5,
           "speaker": "",
           "line": "The Compact Tower falls. Under its foundations, a door nobody was meant to find.",
@@ -360,7 +360,7 @@
           "from": [
             0.45,
             0.5,
-            1.0
+            1
           ],
           "to": [
             0.55,
@@ -370,7 +370,7 @@
         },
         {
           "still": "server_hall",
-          "image": null,
+          "image": "assets/cutscenes/twist-2.jpg",
           "dur": 5.5,
           "speaker": "",
           "line": "Three hundred metres down: a server hall the size of a mine. Still humming.",
@@ -378,7 +378,7 @@
           "from": [
             0.5,
             0.45,
-            1.0
+            1
           ],
           "to": [
             0.5,
@@ -388,16 +388,16 @@
         },
         {
           "still": "foreman",
-          "image": null,
+          "image": "assets/cutscenes/twist-3.jpg",
           "dur": 5,
           "speaker": "THE FOREMAN",
           "line": "Collective. You knocked over a tower full of suits. Congratulations.",
-          "prompt": "A flickering orange hologram broadcast projected onto smoke in the vault: the Foreman, the Deep Seam's fictional leader: a broad man in his fifties with weathered medium-brown skin and a grey stubble beard; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, seated on a throne welded from mine-truck tyres and gold bars, slow-clapping at the camera.",
+          "prompt": "A flickering orange hologram broadcast projected onto smoke in the vault: the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, seated on a throne welded from mine-truck tyres and gold bars, slow-clapping at the camera.",
           "cast": "FOREMAN",
           "from": [
             0.5,
             0.45,
-            1.0
+            1
           ],
           "to": [
             0.5,
@@ -407,11 +407,11 @@
         },
         {
           "still": "foreman",
-          "image": null,
+          "image": "assets/cutscenes/twist-4.jpg",
           "dur": 7.5,
           "speaker": "THE FOREMAN",
           "line": "Nine years ago Core Zero shut the world's shipping lanes in an afternoon. The Compact sold the dirt twice and still went broke. We kept digging.",
-          "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader: a broad man in his fifties with weathered medium-brown skin and a grey stubble beard; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, hologram scanlines rolling across his face, the drill rig on his hat spinning, monocle glinting, one gloved fist raised, over-acting wildly; behind him a wall of frozen shipping-container cranes.",
+          "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin, hologram scanlines rolling across his face, the drill rig on his hat spinning, monocle glinting, one gloved fist raised, over-acting wildly; behind him a wall of frozen shipping-container cranes.",
           "cast": "FOREMAN",
           "from": [
             0.5,
@@ -426,7 +426,7 @@
         },
         {
           "still": "countdown",
-          "image": null,
+          "image": "assets/cutscenes/twist-5.jpg",
           "dur": 6.5,
           "speaker": "THE FOREMAN",
           "line": "Our Core is half built. When it wakes, nobody will need to ship anything ever again.",
@@ -436,7 +436,7 @@
         },
         {
           "still": "camp",
-          "image": null,
+          "image": "assets/cutscenes/twist-6.jpg",
           "dur": 6.5,
           "speaker": "DR AURORA QUILL",
           "line": "The army's spent. Fine. We start again from one camp, and this time we build it properly.",
@@ -450,7 +450,7 @@
           "to": [
             0.55,
             0.5,
-            1.0
+            1
           ]
         }
       ]
@@ -458,14 +458,14 @@
   },
   "cast": {
     "FOREMAN": {
-      "description": "the Foreman, the Deep Seam's fictional leader: a broad man in his fifties with weathered medium-brown skin and a grey stubble beard; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin",
-      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader: a broad man in his fifties with weathered medium-brown skin and a grey stubble beard; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
-      "ref": null
+      "description": "the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader: a broad, barrel-chested man in his fifties with weathered olive-brown skin, a jagged white scar through his left eyebrow, a long braided grey beard threaded with steel beads, and one gold tooth; a black mining hard hat crowned with a miniature working drill rig and a glowing ember-orange visor strip; a long coat stitched from black conveyor-belt rubber with gold rivets and a high collar of coiled mine cable; a monocle made from a survey-scope lens; a gold drill-bit cane; a menacing showman's grin. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/foreman.png"
     },
     "QUILL": {
       "description": "Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised",
       "ref_prompt": "Character reference still: Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
-      "ref": null
+      "ref": "assets/cutscenes/cast/quill.png"
     }
   }
 }

@@ -816,3 +816,8 @@ body.retro .panel, body.retro .camp-card, body.retro .cm-inner { text-shadow: 1p
 .camp-panel li .btn { text-transform: uppercase; font-weight: 700; }
 .cb-memo, .camp-card p, .battle-mission { font-family: var(--sans); }
 .cm-inner nav .btn { font-family: var(--serif); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+/* Build queues: how many are ordered, on the icon's corner. */
+.sb-count { position: absolute; top: 3px; left: 4px; min-width: 18px; padding: 0 4px; font: 700 13px var(--serif); color: #0b1424;
+  background: #ffc24a; border: 1px solid #000; text-align: center; box-shadow: 1px 1px 0 #000; }
+.sb-cameo.queued, .sb-cameo.busy:not(.locked) { cursor: pointer; }
+.sb-cameo.queued img { filter: brightness(.85); }

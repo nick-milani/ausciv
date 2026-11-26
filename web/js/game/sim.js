@@ -17,8 +17,10 @@
 //   {type: "stop", ids}
 //   {type: "harvest", ids, x, y}     haul crawlers mine the ore nearest the point, then keep harvesting
 //   {type: "deploy", id}             a mobile camp unpacks into a Site Office where it stands
-//   {type: "build", owner, item}     start a building, unit or (category "research") research item
-//   {type: "cancel", owner, category}  cancel that queue and refund it
+//   {type: "build", owner, item, n?} start a building, unit or research item; if that tab is busy, queue it (n of them,
+//                                    up to 9 waiting a tab). A queued item is paid for when it starts.
+//   {type: "cancel", owner, category, item?, all?}  take one `item` off that tab (the last queued, else the one in
+//                                    progress, refunded); all = every one of it; no item = the one in progress
 //   {type: "place", owner, item, cx, cy}  put a finished building down with its top-left cell at (cx, cy)
 //   {type: "rally", id, x, y}        new units from this building gather there
 //   {type: "export", owner, on}      export raw ore: haul crawlers are paid 1x at unload, instead of feeding the processors
@@ -93,6 +95,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     vibe: 0, surge: 0, kills: 0, losses: 0, defeated: false, autopilot: null, locked: false,
     power: { supply: 0, demand: 0, ratio: 1, factor: 1 },
     queues: Object.fromEntries(CATEGORIES.map((c) => [c, null])), // {item, progress 0..1, ready, cost}
+    backlog: Object.fromEntries(CATEGORIES.map((c) => [c, []])), // items waiting their turn, unpaid
   });
   for (const p of scenario.players || []) {
     const P = player(p.id);
@@ -231,8 +234,10 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       } else if (q && q.item === item) status = q.ready ? "ready" : "building";
       else if (q) { status = "busy"; reason = "Queue busy"; }
       const cost = def.kind === "research" ? def.compute : def.cost;
+      const queued = (q && q.item === item ? 1 : 0) + P.backlog[category].filter((b) => b === item).length;
+      if (status === "busy" && queued) status = "queued";
       out.push({ item, name: def.name || types[item]?.name || item, category, cost, currency: def.kind === "research" ? "compute" : "credits",
-        status, reason, progress: q && q.item === item ? q.progress : 0, time: def.time });
+        status, reason, progress: q && q.item === item ? q.progress : 0, time: def.time, queued });
     };
     for (const [item, b] of Object.entries(tech.buildings)) if (b.buildable !== false && factionOk(owner, b)) add(item, { ...b, kind: "building" }, b.category);
     for (const [item, u] of Object.entries(tech.units)) if (factionOk(owner, u)) add(item, { ...u, kind: "unit" }, u.category);
@@ -429,25 +434,68 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     if (!def) return;
     const P = player(cmd.owner);
     const category = def.category;
-    if (P.locked || P.queues[category] || !prereqsMet(cmd.owner, cmd.item) || !factionOk(cmd.owner, def)) return;
-    if (def.kind === "research") {
-      if (P.researched.includes(cmd.item) || P.compute < def.compute) return;
-      P.compute -= def.compute;
-      P.queues.research = { item: cmd.item, progress: 0, ready: false, cost: def.compute, time: 15 };
+    if (P.locked || !prereqsMet(cmd.owner, cmd.item) || !factionOk(cmd.owner, def)) return;
+    if (P.queues[category] || P.backlog[category].length) {
+      // The tab is busy: queue it (research items once each).
+      const n = Math.max(1, Math.min(9, cmd.n || 1));
+      for (let k = 0; k < n && P.backlog[category].length < 9; k++) {
+        if (def.kind === "research" && (P.queues.research?.item === cmd.item || P.backlog.research.includes(cmd.item))) break;
+        P.backlog[category].push(cmd.item);
+      }
       return;
     }
-    if (P.credits < def.cost) return;
+    if (!startItem(P, cmd.item)) P.backlog[category].push(cmd.item); // not enough yet: it waits for the money
+    for (let k = 1; k < Math.min(9, cmd.n || 1); k++) P.backlog[category].push(cmd.item);
+  }
+
+  /** Start building `item` now if it can be paid for; false if not (it then waits). */
+  function startItem(P, item) {
+    const def = defOf(item);
+    if (!def) return false;
+    const category = def.category;
+    if (!prereqsMet(P.id, item) || !factionOk(P.id, def)) return false;
+    if (def.kind === "research") {
+      if (P.researched.includes(item) || P.compute < def.compute) return false;
+      P.compute -= def.compute;
+      P.queues.research = { item, progress: 0, ready: false, cost: def.compute, time: 15 };
+      return true;
+    }
+    if (P.credits < def.cost) return false;
     P.credits -= def.cost;
-    P.queues[category] = { item: cmd.item, progress: 0, ready: false, cost: def.cost, time: Math.max(0.05, def.time) };
+    P.queues[category] = { item, progress: 0, ready: false, cost: def.cost, time: Math.max(0.05, def.time) };
+    return true;
+  }
+
+  /** An idle tab takes the next queued item it can pay for (in order; one it cannot afford waits at the front). */
+  function startNext(P, category) {
+    if (P.queues[category] || P.locked) return;
+    const next = P.backlog[category][0];
+    if (next == null) return;
+    const def = defOf(next);
+    if (!def || (def.kind === "research" && P.researched.includes(next)) || !prereqsMet(P.id, next)) { P.backlog[category].shift(); return; }
+    if (startItem(P, next)) P.backlog[category].shift();
   }
 
   function doCancel(cmd) {
     const P = player(cmd.owner);
-    const q = P.queues[cmd.category];
-    if (!q) return;
-    if (cmd.category === "research") P.compute += q.cost;
-    else P.credits += q.cost;
-    P.queues[cmd.category] = null;
+    const cat = cmd.category, back = P.backlog[cat];
+    const refundActive = () => {
+      const q = P.queues[cat];
+      if (!q) return false;
+      if (cat === "research") P.compute += q.cost;
+      else P.credits += q.cost;
+      P.queues[cat] = null;
+      return true;
+    };
+    if (!cmd.item) { refundActive(); return; }
+    if (cmd.all) {
+      P.backlog[cat] = back.filter((b) => b !== cmd.item);
+      if (P.queues[cat]?.item === cmd.item) refundActive();
+      return;
+    }
+    const k = back.lastIndexOf(cmd.item);
+    if (k >= 0) back.splice(k, 1);
+    else if (P.queues[cat]?.item === cmd.item) refundActive();
   }
 
   function doPlace(cmd) {
@@ -489,7 +537,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       case "lock": {
         const P = player(cmd.owner);
         P.locked = !!cmd.on;
-        if (P.locked) for (const c of CATEGORIES) P.queues[c] = null;
+        if (P.locked) for (const c of CATEGORIES) { P.queues[c] = null; P.backlog[c] = []; }
         return;
       }
       default: return;
@@ -519,6 +567,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
 
   function produce(P) {
     for (const category of CATEGORIES) {
+      startNext(P, category);
       const q = P.queues[category];
       if (!q || q.ready) continue;
       if (category !== "research" && category !== "buildings" && category !== "defences") {

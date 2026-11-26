@@ -57,6 +57,17 @@ export function install(app) {
     muteBtn?.classList.toggle("muted", music.muted);
   };
   music.onchange();
+  // Music everywhere, not only in the cold open: the first click or key on any screen starts it (browsers allow
+  // sound only after one), and it plays on, quieter under a battle.
+  const firstGesture = () => {
+    window.removeEventListener("pointerdown", firstGesture, true);
+    window.removeEventListener("keydown", firstGesture, true);
+    music.ensure();
+    if (!music.playing && !document.body.classList.contains("intro-fake")) music.start({ fadeIn: 2 });
+  };
+  window.addEventListener("pointerdown", firstGesture, true);
+  window.addEventListener("keydown", firstGesture, true);
+  app.on("mode", ({ name }) => { if (music.playing) music.setLevel(name === "battle" ? 0.4 : 0.55, 1.5); });
   const files = new Map();
   const scenarioFile = (id) => {
     if (!files.has(id)) files.set(id, fetch(`data/scenarios/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));

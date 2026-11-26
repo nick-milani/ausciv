@@ -7,6 +7,7 @@
 //   node tools/stills.mjs --only twist        # one cutscene (twist | briefing | ending), or a cast name (QUILL)
 //   node tools/stills.mjs --force             # redo even the ones that exist (with --only, just those)
 //   node tools/stills.mjs --recast            # redo the character portraits too
+//   node tools/stills.mjs --cast-only         # just the character portraits (check them before the shots)
 //   node tools/stills.mjs --dry               # list what it would make, no calls
 //
 // The key: GEMINI_API_KEY in the environment or in ausciv/.env (gitignored). It is never printed. The model: the
@@ -59,7 +60,7 @@ async function pickModel(key) {
   const names = models.filter((m) => /image/i.test(m.name) && /gemini/i.test(m.name) && (m.supportedGenerationMethods || []).includes("generateContent"))
     .map((m) => m.name.replace(/^models\//, ""));
   const pref = ["gemini-3-pro-image", "gemini-2.5-flash-image"];
-  for (const p of pref) { const hit = names.find((n) => n.startsWith(p)); if (hit) return hit; }
+  for (const p of pref) { const hit = names.find((n) => n === p) || names.find((n) => n.startsWith(p)); if (hit) return hit; } // stable before preview
   if (names.length) return names.sort().reverse()[0];
   throw new Error("this key has no Gemini image model (set GEMINI_IMAGE_MODEL)");
 }
@@ -105,6 +106,10 @@ async function main() {
     c.ref = path;
   }
   for (const { d } of docs) for (const name of Object.keys(d.cast || {})) d.cast[name].ref = cast[name].ref;
+  if (flag("--cast-only")) {
+    if (!flag("--dry")) for (const { f, d } of docs) writeFileSync(join(SCEN, f), JSON.stringify(d, null, 2) + "\n");
+    return console.log("cast done");
+  }
 
   // 2. The shots.
   let made = 0, failed = 0;
@@ -114,7 +119,9 @@ async function main() {
       for (const [k, s] of scene.shots.entries()) {
         if (s.generate === false || !s.prompt) continue;
         if (only && cast[only] && s.cast !== only) continue;
-        const path = `${OUT}/${id}-${k + 1}.png`;
+        // Made as PNG; the site ships them as JPEG (sips -s format jpeg), and either counts as done.
+        const jpg = `${OUT}/${id}-${k + 1}.jpg`, path = `${OUT}/${id}-${k + 1}.png`;
+        if (existsSync(join(WEB, jpg)) && !flag("--force")) { s.image = jpg; continue; }
         s.image = path;
         if (existsSync(join(WEB, path)) && !flag("--force")) continue;
         console.log(`shot  ${id} ${k + 1}/${scene.shots.length}${s.cast ? ` (with ${s.cast})` : ""}`);

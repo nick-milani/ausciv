@@ -94,7 +94,9 @@ export function install(app) {
   const mine = () => B.sim.entities.filter((e) => e.owner === B.me);
   const alive = () => new Set(B.sim.entities.map((e) => e.id));
   function select(ids) {
+    const before = B.selected.length;
     B.selected = ids.filter((id) => B.sim.entities.some((e) => e.id === id && e.owner === B.me));
+    if (B.selected.length && B.selected.length !== before) app.campaign?.music?.sfx?.("select");
     showSel();
     app.requestDraw();
   }
@@ -102,6 +104,7 @@ export function install(app) {
     const sel = selEntities();
     if (!sel.length) return;
     B.ordered = true;
+    app.campaign?.music?.sfx?.("order");
     const g = B.sim.grid;
     // A selected building: right-click sets its rally point.
     if (sel.length === 1 && sel[0].kind === "building") {
@@ -133,6 +136,7 @@ export function install(app) {
       const rest = units.filter((e) => !e.weapon && !(e.capture && foe.kind === "building")).map((e) => e.id);
       if (rest.length) B.sim.issue({ type: "move", ids: rest, x: foe.x, y: foe.y });
       B.marker = { x: foe.x, y: foe.y, t0: performance.now(), enemy: true };
+      B.lock = { id: foe.id, t0: performance.now() }; // the lock-on reticle snaps onto it
       return;
     }
     B.sim.issue({ type: "move", ids: units.map((e) => e.id), x, y });
@@ -194,6 +198,26 @@ export function install(app) {
       else if (ev.type === "captured" && mineEv) say("Building captured", now, "", 3000);
       else if (ev.type === "sold" && mineEv) say(ev.kickback ? "Kickback received" : "Building sold", now, "", 1000);
       else if (ev.type === "surge" && mineEv) say("SURGE! Feel the vibe", now, "", 1000);
+    }
+  }
+  /** Sound effects for what happens on screen (or nearby), louder the closer to the middle of the view. */
+  function sounds(events) {
+    const audio = app.campaign?.music;
+    if (!audio?.sfx) return;
+    const v = app.cam.view(), cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2, R = Math.max(v.x1 - v.x0, v.y1 - v.y0) * 0.75;
+    const near = (ev) => (ev.x == null ? 1 : Math.max(0, 1 - Math.hypot(ev.x - cx, ev.y - cy) / R));
+    for (const ev of events) {
+      const mineEv = ev.owner === B.me;
+      if (ev.type === "shot") { const k = near(ev); if (k > 0) audio.sfx(ev.kind === "bullet" ? "bullet" : ev.kind, k * 0.8); }
+      else if (ev.type === "death") { const k = near(ev); if (k > 0) audio.sfx(ev.kind === "building" ? "bigboom" : ev.kind === "infantry" ? "hit" : "boom", k); }
+      else if (ev.type === "zap") audio.sfx("zap", Math.max(0.4, near(ev)));
+      else if (ev.type === "core-online") audio.sfx("bigboom", 1);
+      else if (B.demo || B.rogue) continue;
+      else if (ev.type === "ready" && mineEv) audio.sfx("ready");
+      else if (ev.type === "unit" && mineEv) audio.sfx("unit");
+      else if (ev.type === "built" && mineEv && B.sim.tick > 1) audio.sfx("place");
+      else if (ev.type === "surge" && mineEv) audio.sfx("surge");
+      else if (ev.type === "attacked" && mineEv && performance.now() - (B.alarmAt || 0) > 12000) { B.alarmAt = performance.now(); audio.sfx("alarm"); }
     }
   }
   const resultEl = document.createElement("div");
@@ -283,8 +307,12 @@ export function install(app) {
 
   // --- sidebar -------------------------------------------------------------------------------------------------------
   const sidebar = createSidebar(app, {
-    onBuild: (item) => B && B.sim.issue({ type: "build", owner: B.me, item }),
-    onCancel: (category) => { if (!B) return; B.sim.issue({ type: "cancel", owner: B.me, category }); if (B.placing && category === B.sim.tech.buildings[B.placing]?.category) B.placing = null; },
+    onBuild: (item, n = 1) => B && B.sim.issue({ type: "build", owner: B.me, item, n }),
+    onCancel: (category, item, all = false) => {
+      if (!B) return;
+      B.sim.issue({ type: "cancel", owner: B.me, category, item, all });
+      if (B.placing === item) B.placing = null;
+    },
     onPlace: (item) => { if (B) { B.placing = item; app.ui.toast(`Place the ${B.sim.tech.buildings[item].name}: left click · right click cancels`); } },
     onExport: () => B && B.sim.issue({ type: "export", owner: B.me, on: !B.sim.players[B.me].exportRaw }),
     onSurge: () => B && B.sim.issue({ type: "surge", owner: B.me }),
@@ -491,6 +519,7 @@ export function install(app) {
         }
       }
       B.effects.drawOver(ctx, B.sim, now, px, (x, y) => f.visible[g.cellAt(x, y)] === 1);
+      drawTargets(ctx, now, px, a, f, g);
       // The cold open's marker: a pulsing ring and chevron over the commander's war rig.
       if (B.demo) {
         const c = commanderUnit();
@@ -519,6 +548,58 @@ export function install(app) {
       }
     },
   };
+  /** Targeting: when you order an attack, red brackets snap onto the target from wide and lock on (then pulse while it
+   * lives); whatever your selected units are shooting at keeps small red corners. Drawn over the units. */
+  function drawTargets(ctx, now, px, a, f, g) {
+    const byId = new Map(B.sim.entities.map((e) => [e.id, e]));
+    const corners = (x, y, half, len, col, lw) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const cx = x + sx * half, cy = y + sy * half;
+        ctx.moveTo(cx - sx * len, cy);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx, cy - sy * len);
+      }
+      ctx.stroke();
+    };
+    const sizeOf = (t) => (t.kind === "building" ? Math.max(t.w, t.h) / 2 + 0.15 : Math.max(t.radius * 1.6, px * 10));
+    const posOf = (t) => (t.kind === "building" ? [t.x, t.y] : [t.px + (t.x - t.px) * a, t.py + (t.y - t.py) * a]);
+    // Held targets of the selection.
+    const held = new Set();
+    for (const id of B.selected) { const u = byId.get(id); if (u?.target) held.add(u.target); }
+    for (const id of held) {
+      const t = byId.get(id);
+      if (!t || (t.kind !== "building" && !f.visible[g.cellAt(t.x, t.y)])) continue;
+      const [x, y] = posOf(t);
+      corners(x, y, sizeOf(t), sizeOf(t) * 0.35, "rgba(255,60,40,.75)", px * 1.5);
+    }
+    // The lock-on.
+    const L = B.lock;
+    if (!L) return;
+    const t = byId.get(L.id);
+    const age = (now - L.t0) / 1000;
+    if (!t || age > 2.2) { B.lock = null; return; }
+    const [x, y] = posOf(t);
+    const s = sizeOf(t);
+    const snap = Math.min(1, age / 0.28);
+    const half = s * (1 + 2.2 * (1 - snap) ** 2);
+    const blink = snap < 1 || Math.floor(age * 8) % 2 === 0;
+    if (blink) corners(x, y, half, s * 0.45, `rgba(255,40,30,${snap < 1 ? 0.5 + 0.5 * snap : 1})`, px * 2.5);
+    if (snap >= 1) {
+      // Crosshair ticks and a slowly turning ring.
+      ctx.strokeStyle = "rgba(255,70,50,.85)";
+      ctx.lineWidth = px * 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, s * 0.55, age * 2, age * 2 + Math.PI * 1.5);
+      ctx.stroke();
+      ctx.beginPath();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(x + dx * s * 0.75, y + dy * s * 0.75); ctx.lineTo(x + dx * s * 1.1, y + dy * s * 1.1); }
+      ctx.stroke();
+    }
+  }
+
   const fogOverlay = {
     id: "battle-fog",
     z: 60,
@@ -567,6 +648,7 @@ export function install(app) {
         B.acc -= DT;
         B.effects.consume(B.sim, B.me, app.cam.view(), now);
         callouts(B.sim.events, now);
+        sounds(B.sim.events);
         for (const ev of B.sim.events) {
           if (ev.type === "objective") say(`Objective complete: ${ev.text}`, now, "", 0);
           else if (ev.type === "core-online") { say("WARNING: the Core is online", now, "alarm", 0); B.rogue = true; }

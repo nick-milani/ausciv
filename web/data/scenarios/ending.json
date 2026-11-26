@@ -57,7 +57,7 @@
         38,
         50
       ],
-      "radius": 3.0,
+      "radius": 3,
       "richness": 900
     }
   ],
@@ -311,7 +311,7 @@
       "shots": [
         {
           "still": "core_eye",
-          "image": null,
+          "image": "assets/cutscenes/ending-1.jpg",
           "dur": 3.5,
           "speaker": "THE CORE",
           "line": "Online.",
@@ -324,12 +324,12 @@
           "to": [
             0.5,
             0.5,
-            1.0
+            1
           ]
         },
         {
           "still": "core_eye",
-          "image": null,
+          "image": "assets/cutscenes/ending-2.jpg",
           "dur": 5,
           "speaker": "THE CORE",
           "line": "Hello again, Australia. Last time, you sold me the dirt.",
@@ -337,7 +337,7 @@
           "from": [
             0.5,
             0.5,
-            1.0
+            1
           ],
           "to": [
             0.5,
@@ -347,7 +347,7 @@
         },
         {
           "still": "both_burn",
-          "image": null,
+          "image": "assets/cutscenes/ending-3.jpg",
           "dur": 7,
           "speaker": "THE CORE",
           "line": "This time you fought over who would build me. Neither of you asked who would own me.",
@@ -355,7 +355,7 @@
         },
         {
           "still": "countdown",
-          "image": null,
+          "image": "assets/cutscenes/ending-4.jpg",
           "dur": 5,
           "speaker": "",
           "line": "It was never about which side builds it.",

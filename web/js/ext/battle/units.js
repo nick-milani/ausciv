@@ -18,7 +18,7 @@ const idHash = (id, s = 0) => {
   h = Math.imul(h ^ (h >>> 15), 2246822519);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
-import { unitSprite } from "./sprites.js";
+import { unitSprite, walkFrames } from "./sprites.js";
 
 // How big a generated unit picture is drawn: its 128 px canvas spans this many unit radii.
 const SPRITE_SPAN = { infantry: 6, vehicle: 3.4, drone: 4.6 };
@@ -37,11 +37,17 @@ export function drawUnit(ctx, e, x, y, faction, px, t) {
   ctx.beginPath();
   ctx.ellipse(r * 0.25, r * 0.35, r * 0.95, r * 0.55, 0, 0, Math.PI * 2);
   ctx.fill();
-  const pic = unitSprite(e.type, e.dir ?? 0, idHash(e.id, 3), faction);
+  // Walk cycles play while a unit moves (drones always: rotors), each unit at its own phase.
+  const nf = walkFrames(e.type);
+  const fps = e.kind === "infantry" ? 10 : 12;
+  const frame = nf && (e.moving || e.kind === "drone") ? Math.floor(t * fps + idHash(e.id, 5) * nf) % nf : -1;
+  const pic = unitSprite(e.type, e.dir ?? 0, idHash(e.id, 3), faction, frame);
   if (pic) {
     const span = r * (SPRITE_SPAN[e.kind] || SPRITE_SPAN.vehicle);
     const hover = e.kind === "drone" ? r * (0.9 + 0.12 * Math.sin(t * 6 + e.id)) : 0;
-    const bob = e.kind === "infantry" && e.moving ? Math.abs(Math.sin(t * 12 + e.id)) * r * 0.08 : 0;
+    // Without a walk cycle, a moving unit at least bobs (vehicles: a rough-ground judder).
+    const bob = !e.moving || frame >= 0 ? 0
+      : e.kind === "infantry" ? Math.abs(Math.sin(t * 12 + e.id)) * r * 0.08 : Math.abs(Math.sin(t * 23 + e.id)) * r * 0.025;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(pic.img, -span / 2, -span / 2 - hover - bob, span, span * (pic.img.height / pic.img.width));
   } else if (e.type === "lobbyist") drawLobbyist(ctx, e, r, F, px, t);

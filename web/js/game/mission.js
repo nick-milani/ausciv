@@ -78,7 +78,7 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
     for (const P of Object.values(sim.players)) {
       if (P.id === CORE_OWNER) continue;
       P.locked = true;
-      for (const k of Object.keys(P.queues)) P.queues[k] = null;
+      for (const k of Object.keys(P.queues)) { P.queues[k] = null; if (P.backlog) P.backlog[k] = []; }
     }
     const at = core || { x: sim.grid.ox + sim.grid.W / 2, y: sim.grid.oy + sim.grid.H / 2 };
     rogue = { k: 0, next: sim.tick + 40, core: core ? core.id : 0, x: at.x, y: at.y, staticAt: 0 };

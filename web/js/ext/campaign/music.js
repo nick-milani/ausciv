@@ -1,126 +1,135 @@
-// A placeholder score, synthesised with Web Audio until Nick's tracks arrive (spec "Audio": industrial metal at a
-// march, 120–130 BPM, the weight in the riffs, not the speed). An original riff: drop-D palm-muted chugs and power-chord
-// stabs on a double-tracked, heavily distorted guitar, bass doubling the root, a kick that follows the chugs, snare on
-// 2 and 4, a siren under the intro. Nothing is sampled or lifted from an existing song.
+// A placeholder score until Nick's tracks arrive, synthesised with Web Audio as a 16-bit console would have played
+// it: Mega Drive-style FM. The guitar is a stack of two-modulator FM voices (root, fifth, octave) with the modulation
+// index slammed for grind, then soft-clipped, crushed to a 9-bit DAC and low-passed like the console's output filter;
+// palm mutes snap the brightness shut. Tuned to E-flat. The riff is original: a mid-tempo, heavy chugging groove on
+// the open low E-flat with syncopated accents, a flat-five and a chromatic run home (in the spirit of early-90s
+// arena metal, no melody or riff lifted from an existing song). FM bass doubles the root; FM kick and snare, noise
+// hats, a crash on each phrase.
 //
 //   const m = createMusic()        m.start({fadeIn: 3})   m.stop({fadeOut: 2})   m.setLevel(0..1, secs)
 //   m.muted / m.setMuted(bool)     m.needsGesture: true while the browser blocks audio until a click or key
 //
 // Browsers start audio only after a user gesture: start() resumes on the first click or key if it has to.
 
-const BPM = 124;
+const BPM = 100;
 const STEP = 60 / BPM / 4; // a sixteenth
-const D2 = 73.42; // drop D
-const NOTE = (semis) => D2 * 2 ** (semis / 12);
+const EB2 = 77.78; // the low string, tuned down a half step
+const NOTE = (semis) => EB2 * 2 ** (semis / 12);
 
-// Two bars of sixteenths. c = palm-muted chug on D, o<n> = open power chord n semitones up, - = rest.
+// Four bars of sixteenths. p = palm-muted chug on the open E-flat, a = accented open chug, o<n> = open power chord
+// n semitones up (let ring), - = rest.
 const RIFF = [
-  ["c", "c", "c", "-", "c", "c", "c", "-", "c", "c", "-", "c", "-", "c", "o5", "-"],
-  ["c", "c", "c", "-", "c", "c", "c", "-", "c", "c", "-", "c", "o7", "-", "o5", "o3"],
-  ["c", "c", "c", "-", "c", "c", "c", "-", "c", "c", "-", "c", "-", "c", "o5", "-"],
-  ["o1", "-", "-", "o1", "-", "-", "o3", "-", "o5", "-", "c", "c", "c", "c", "c", "c"],
+  ["p", "-", "p", "p", "a", "-", "-", "p", "p", "-", "o3", "-", "o5", "-", "o6", "-"],
+  ["p", "-", "p", "p", "a", "-", "-", "p", "p", "p", "o1", "-", "a", "-", "-", "-"],
+  ["p", "-", "p", "p", "a", "-", "-", "p", "p", "-", "o3", "-", "o5", "-", "o6", "o5"],
+  ["p", "p", "p", "p", "p", "p", "p", "p", "o7", "-", "o6", "-", "o5", "-", "o3", "o1"],
 ];
+const INTRO_BARS = 2;
 const MUTE_KEY = "ausciv.muted";
 
 export function createMusic() {
-  let ctx = null, master = null, bus = null, noise = null, guitars = [];
+  let ctx = null, master = null, bus = null, gtr = null, noise = null, sfxBus = null, sfxGain = null;
   let timer = 0, nextTime = 0, step = 0, playing = false, level = 0.55;
   let muted = false;
   try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
   let gestureWait = null;
+
+  function shaper(fn, n = 4096) {
+    const w = ctx.createWaveShaper();
+    const c = new Float32Array(n);
+    for (let i = 0; i < n; i++) c[i] = fn((i / (n - 1)) * 2 - 1);
+    w.curve = c;
+    return w;
+  }
 
   function build() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
     master.gain.value = 0;
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -18;
-    comp.ratio.value = 4;
+    comp.threshold.value = -16;
+    comp.ratio.value = 5;
+    // The console's output: a 9-bit DAC (stepped) and a low-pass, after everything.
+    const dac = shaper((x) => Math.round(x * 256) / 256);
+    const outLp = ctx.createBiquadFilter();
+    outLp.type = "lowpass";
+    outLp.frequency.value = 6500;
     bus = ctx.createGain();
-    bus.gain.value = 0.8;
-    bus.connect(comp).connect(master).connect(ctx.destination);
-    // White noise for the snare, hats and crash.
+    bus.gain.value = 0.75;
+    bus.connect(comp).connect(dac).connect(outLp).connect(master).connect(ctx.destination);
+    // Sound effects: their own level and mute, through the same 9-bit DAC and filter (one console, one sound).
+    sfxGain = ctx.createGain();
+    sfxGain.gain.value = muted ? 0 : 0.7;
+    sfxBus = ctx.createGain();
+    sfxBus.connect(sfxGain).connect(dac);
+    // The guitar channel: FM voices → drive (soft clip) → a cab-ish band-limit → the bus.
+    gtr = ctx.createGain();
+    gtr.gain.value = 0.9;
+    const drive = shaper((x) => Math.tanh(x * 6));
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 90;
+    const cab = ctx.createBiquadFilter();
+    cab.type = "lowpass";
+    cab.frequency.value = 3800;
+    cab.Q.value = 1.1;
+    const level = ctx.createGain();
+    level.gain.value = 0.34;
+    gtr.connect(drive).connect(hp).connect(cab).connect(level).connect(bus);
+    // PSG-style noise (a short looping buffer) for the hats, snare and crash.
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    // Two guitar rigs (double-tracked, panned hard left and right): drive → cab (band-limit and a mid scoop).
-    const curve = new Float32Array(2048);
-    for (let i = 0; i < curve.length; i++) { const x = (i / 1024) - 1; curve[i] = Math.tanh(x * 28) * 0.9; }
-    guitars = [-0.8, 0.8].map((pan) => {
-      const input = ctx.createGain();
-      input.gain.value = 1.4;
-      const pre = ctx.createBiquadFilter();
-      pre.type = "highpass";
-      pre.frequency.value = 110;
-      const shaper = ctx.createWaveShaper();
-      shaper.curve = curve;
-      shaper.oversample = "2x";
-      const cab = ctx.createBiquadFilter();
-      cab.type = "lowpass";
-      cab.frequency.value = 3600;
-      cab.Q.value = 0.9;
-      const scoop = ctx.createBiquadFilter();
-      scoop.type = "peaking";
-      scoop.frequency.value = 650;
-      scoop.gain.value = -6;
-      const out = ctx.createGain();
-      out.gain.value = 0.22;
-      const p = ctx.createStereoPanner();
-      p.pan.value = pan;
-      input.connect(pre).connect(shaper).connect(cab).connect(scoop).connect(out).connect(p).connect(bus);
-      return { input, detune: pan < 0 ? -9 : 7 };
-    });
   }
 
-  function guitar(t, semis, dur, palm) {
-    for (const g of guitars) {
-      const env = ctx.createGain();
-      const lp = ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = palm ? 750 : 5000;
-      env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(palm ? 0.9 : 0.75, t + 0.004);
-      env.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      env.connect(lp).connect(g.input);
-      for (const [iv, amp] of [[0, 1], [7, 0.7], [12, 0.45]]) {
-        if (palm && iv === 12) continue;
-        const o = ctx.createOscillator();
-        o.type = "sawtooth";
-        o.frequency.value = NOTE(semis + iv);
-        o.detune.value = g.detune;
-        const a = ctx.createGain();
-        a.gain.value = amp * 0.3;
-        o.connect(a).connect(env);
-        o.start(t);
-        o.stop(t + dur + 0.02);
-      }
-    }
-    // Bass doubles the root an octave down.
-    const b = ctx.createOscillator(), bg = ctx.createGain(), bl = ctx.createBiquadFilter();
-    b.type = "sawtooth";
-    b.frequency.value = NOTE(semis - 12);
-    bl.type = "lowpass";
-    bl.frequency.value = 380;
-    bg.gain.setValueAtTime(0.32, t);
-    bg.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.05);
-    b.connect(bl).connect(bg).connect(bus);
-    b.start(t);
-    b.stop(t + dur + 0.08);
+  /** One FM voice: carrier sine, two modulators (1:1 for the grind, 3:1 for the bite); index envelope = brightness. */
+  function fmVoice(t, freq, dur, { index = 5, decayTo = 1.5, gain = 0.25, out = gtr, palm = false } = {}) {
+    const car = ctx.createOscillator(), m1 = ctx.createOscillator(), m2 = ctx.createOscillator();
+    const i1 = ctx.createGain(), i2 = ctx.createGain(), env = ctx.createGain();
+    car.frequency.value = freq;
+    m1.frequency.value = freq;
+    m2.frequency.value = freq * 3;
+    const tail = palm ? 0.05 : dur * 0.6;
+    i1.gain.setValueAtTime(freq * index, t);
+    i1.gain.exponentialRampToValueAtTime(freq * (palm ? 0.4 : decayTo), t + tail + 0.01);
+    i2.gain.setValueAtTime(freq * index * 0.35, t);
+    i2.gain.exponentialRampToValueAtTime(freq * 0.05, t + tail * 0.7 + 0.01);
+    m1.connect(i1).connect(car.frequency);
+    m2.connect(i2).connect(car.frequency);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(gain, t + 0.003);
+    env.gain.exponentialRampToValueAtTime(gain * (palm ? 0.15 : 0.6), t + (palm ? 0.07 : dur * 0.5));
+    env.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    car.connect(env).connect(out);
+    for (const o of [car, m1, m2]) { o.start(t); o.stop(t + dur + 0.02); }
+  }
+
+  function chord(t, semis, dur, palm) {
+    const f = NOTE(semis);
+    fmVoice(t, f, dur, { palm, index: palm ? 4 : 6 });
+    fmVoice(t, f * 1.4983, dur, { palm, index: palm ? 3 : 5, gain: 0.2 }); // the fifth
+    if (!palm) fmVoice(t, f * 2, dur, { index: 4, gain: 0.12 });
+    // FM bass, an octave down, punchy.
+    fmVoice(t, f / 2, palm ? STEP * 0.9 : dur, { index: 2, decayTo: 0.6, gain: 0.3, out: bus, palm });
   }
 
   function kick(t, v = 1) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(140, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-    g.gain.setValueAtTime(0.95 * v, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    const o = ctx.createOscillator(), m = ctx.createOscillator(), mi = ctx.createGain(), g = ctx.createGain();
+    o.frequency.setValueAtTime(160, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.11);
+    m.frequency.value = 80;
+    mi.gain.setValueAtTime(400, t);
+    mi.gain.exponentialRampToValueAtTime(1, t + 0.05);
+    m.connect(mi).connect(o.frequency);
+    g.gain.setValueAtTime(0.9 * v, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
     o.connect(g).connect(bus);
-    o.start(t);
-    o.stop(t + 0.3);
+    for (const x of [o, m]) { x.start(t); x.stop(t + 0.28); }
   }
-  function noiseHit(t, { freq, type = "highpass", dur, gain }) {
+  function noiseHit(t, { freq, type = "highpass", dur, gain, rate = 1 }) {
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     s.buffer = noise;
+    s.playbackRate.value = rate; // < 1 = the PSG's coarser noise
     f.type = type;
     f.frequency.value = freq;
     g.gain.setValueAtTime(gain, t);
@@ -130,45 +139,24 @@ export function createMusic() {
     s.stop(t + dur + 0.02);
   }
   function snare(t) {
-    noiseHit(t, { freq: 1800, type: "bandpass", dur: 0.22, gain: 0.7 });
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(220, t);
-    o.frequency.exponentialRampToValueAtTime(160, t + 0.08);
-    g.gain.setValueAtTime(0.35, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-    o.connect(g).connect(bus);
-    o.start(t);
-    o.stop(t + 0.14);
+    noiseHit(t, { freq: 1500, type: "bandpass", dur: 0.2, gain: 0.75, rate: 0.5 });
+    fmVoice(t, 190, 0.12, { index: 3, decayTo: 0.5, gain: 0.3, out: bus });
   }
-  const hat = (t, open = false) => noiseHit(t, { freq: 8000, dur: open ? 0.25 : 0.05, gain: 0.16 });
-  const crash = (t) => noiseHit(t, { freq: 4500, dur: 1.6, gain: 0.35 });
-  function siren(t, bars) {
-    const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
-    o.type = "triangle";
-    o.frequency.value = 620;
-    lfo.frequency.value = 0.45;
-    lg.gain.value = 260;
-    lfo.connect(lg).connect(o.frequency);
-    const len = bars * 16 * STEP;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.06, t + 1);
-    g.gain.linearRampToValueAtTime(0, t + len);
-    o.connect(g).connect(bus);
-    o.start(t); lfo.start(t);
-    o.stop(t + len); lfo.stop(t + len);
-  }
+  const hat = (t, open = false) => noiseHit(t, { freq: 7000, dur: open ? 0.22 : 0.045, gain: 0.14, rate: 0.7 });
+  const crash = (t) => noiseHit(t, { freq: 4000, dur: 1.8, gain: 0.32, rate: 0.6 });
 
-  // Bars 0–1: the intro (a held chord swelling under the siren, then a snare roll); then the riff, looped.
+  // Bars 0–1: a held E-flat chord ringing out over a tom-ish build; then the riff, looped.
   function schedule(i, t) {
     const bar = Math.floor(i / 16), s = i % 16;
-    if (bar < 2) {
-      if (i === 0) { guitar(t, 0, 16 * STEP * 1.9, false); siren(t, 6); crash(t); kick(t); }
-      if (bar === 1 && s >= 8) snare(t + 0.0), s % 2 === 0 && kick(t, 0.7);
+    if (bar < INTRO_BARS) {
+      if (i === 0) { chord(t, 0, 16 * STEP * 1.95, false); crash(t); kick(t); }
+      if (bar === 1 && s >= 8) { snare(t); if (s % 2 === 0) kick(t, 0.8); }
       return;
     }
-    const r = bar - 2, row = RIFF[r % RIFF.length], ev = row[s];
-    if (ev === "c") { guitar(t, 0, STEP * 0.9, true); kick(t, 0.9); }
-    else if (ev[0] === "o") { guitar(t, +ev.slice(1), STEP * 1.9, false); kick(t); }
+    const r = bar - INTRO_BARS, row = RIFF[r % RIFF.length], ev = row[s];
+    if (ev === "p") { chord(t, 0, STEP * 0.95, true); kick(t, 0.85); }
+    else if (ev === "a") { chord(t, 0, STEP * 2.8, false); kick(t); }
+    else if (ev[0] === "o") { chord(t, +ev.slice(1), STEP * 1.9, false); kick(t, 0.9); }
     if (s === 4 || s === 12) snare(t);
     if (s % 2 === 0) hat(t, s === 14);
     if (s === 0 && r % 4 === 0) crash(t);
@@ -177,7 +165,8 @@ export function createMusic() {
   function tick() {
     while (nextTime < ctx.currentTime + 0.12) {
       schedule(step, nextTime);
-      step = step >= 2 * 16 + RIFF.length * 16 - 1 ? 2 * 16 : step + 1; // loop the riff, not the intro
+      const last = INTRO_BARS * 16 + RIFF.length * 16 - 1;
+      step = step >= last ? INTRO_BARS * 16 : step + 1; // loop the riff, not the intro
       nextTime += STEP;
     }
   }
@@ -202,8 +191,69 @@ export function createMusic() {
     window.addEventListener("keydown", gestureWait, true);
   }
 
+  // --- sound effects (FM and noise, Mega Drive style); called by the battle for what is on screen ---------------------
+  let sfxCount = 0, sfxWindow = 0;
+  function sweep(t, f0, f1, dur, { type = "square", gain = 0.2, index = 0 } = {}) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    if (index) {
+      const m = ctx.createOscillator(), mi = ctx.createGain();
+      m.frequency.value = f0 * 1.5;
+      mi.gain.value = f0 * index;
+      m.connect(mi).connect(o.frequency);
+      m.start(t); m.stop(t + dur + 0.02);
+    }
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(sfxBus);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function hiss(t, { freq = 2000, type = "bandpass", dur = 0.1, gain = 0.3, rate = 1, to = null }) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise;
+    s.playbackRate.value = rate;
+    f.type = type;
+    f.frequency.setValueAtTime(freq, t);
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f).connect(g).connect(sfxBus);
+    s.start(t, Math.random() * 0.5);
+    s.stop(t + dur + 0.02);
+  }
+  const SFX = {
+    bullet: (t, v) => hiss(t, { freq: 2600, dur: 0.05, gain: 0.22 * v, rate: 0.6 }),
+    shell: (t, v) => { sweep(t, 180, 50, 0.16, { type: "sine", gain: 0.5 * v, index: 2 }); hiss(t, { freq: 900, dur: 0.12, gain: 0.25 * v, rate: 0.5 }); },
+    rocket: (t, v) => hiss(t, { freq: 600, to: 3000, dur: 0.3, gain: 0.25 * v, rate: 0.7 }),
+    missile: (t, v) => hiss(t, { freq: 800, to: 3500, dur: 0.28, gain: 0.22 * v, rate: 0.7 }),
+    flame: (t, v) => hiss(t, { freq: 500, type: "lowpass", dur: 0.25, gain: 0.3 * v, rate: 0.4 }),
+    boom: (t, v) => { sweep(t, 120, 30, 0.6, { type: "sine", gain: 0.7 * v, index: 3 }); hiss(t, { freq: 1200, to: 150, type: "lowpass", dur: 0.7, gain: 0.5 * v, rate: 0.35 }); },
+    bigboom: (t, v) => { sweep(t, 90, 22, 1.2, { type: "sine", gain: 0.9 * v, index: 4 }); hiss(t, { freq: 1500, to: 100, type: "lowpass", dur: 1.4, gain: 0.6 * v, rate: 0.3 }); },
+    hit: (t, v) => hiss(t, { freq: 3500, dur: 0.03, gain: 0.12 * v, rate: 0.8 }),
+    ready: (t) => [523, 659, 784].forEach((f, k) => sweep(t + k * 0.07, f, f, 0.09, { gain: 0.12, index: 0.5 })),
+    unit: (t) => [659, 880].forEach((f, k) => sweep(t + k * 0.08, f, f, 0.08, { gain: 0.11, index: 0.5 })),
+    place: (t) => { sweep(t, 220, 110, 0.15, { type: "square", gain: 0.15 }); hiss(t, { freq: 700, dur: 0.1, gain: 0.15, rate: 0.5 }); },
+    alarm: (t) => { for (let k = 0; k < 4; k++) sweep(t + k * 0.22, k % 2 ? 620 : 880, k % 2 ? 620 : 880, 0.2, { gain: 0.14, index: 1 }); },
+    zap: (t, v) => sweep(t, 2400, 120, 0.45, { type: "sawtooth", gain: 0.3 * v, index: 2 }),
+    surge: (t) => sweep(t, 200, 1600, 0.6, { type: "square", gain: 0.2, index: 1.5 }),
+    select: (t) => sweep(t, 1200, 1200, 0.04, { gain: 0.08 }),
+    order: (t) => sweep(t, 900, 1300, 0.06, { gain: 0.09 }),
+  };
+
   const api = {
     onchange: null,
+    /** Play a sound effect now (v = volume 0..1). At most ~14 effects per 100 ms, so a big fight does not clip. */
+    sfx(kind, v = 1) {
+      if (!ctx || ctx.state !== "running" || muted || !SFX[kind]) return;
+      const now = ctx.currentTime;
+      if (now - sfxWindow > 0.1) { sfxWindow = now; sfxCount = 0; }
+      if (++sfxCount > 14) return;
+      SFX[kind](now + 0.005, Math.min(1, Math.max(0.05, v)));
+    },
+    /** Make sure the audio is built (needs a gesture to actually sound). */
+    ensure() { if (!ctx) build(); if (ctx.state !== "running") ctx.resume().catch(() => {}); },
     get playing() { return playing; },
     get muted() { return muted; },
     get needsGesture() { return !!ctx && ctx.state !== "running"; },
@@ -235,6 +285,7 @@ export function createMusic() {
       try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch { /* fine */ }
       if (!muted && ctx && ctx.state !== "running") ctx.resume().catch(() => {});
       applyGain(0.3);
+      if (sfxGain) sfxGain.gain.value = muted ? 0 : 0.7;
       api.onchange?.();
     },
   };

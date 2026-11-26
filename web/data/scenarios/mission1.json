@@ -322,7 +322,7 @@
       "shots": [
         {
           "still": "war_room",
-          "image": null,
+          "image": "assets/cutscenes/briefing-1.jpg",
           "dur": 7,
           "speaker": "DR AURORA QUILL",
           "line": "Commander. Nine years since the ships stopped. We've talked about our feelings. Now we light the furnace and take the Pilbara.",
@@ -331,7 +331,7 @@
           "from": [
             0.5,
             0.55,
-            1.0
+            1
           ],
           "to": [
             0.5,
@@ -341,7 +341,7 @@
         },
         {
           "still": "quill",
-          "image": null,
+          "image": "assets/cutscenes/briefing-2.jpg",
           "dur": 7,
           "speaker": "DR AURORA QUILL",
           "line": "When Core Zero froze the world, this country had a quarry and a shopping list. The Deep Seam still ships our ore out raw, by the tonne.",
@@ -360,7 +360,7 @@
         },
         {
           "still": "furnace",
-          "image": null,
+          "image": "assets/cutscenes/briefing-3.jpg",
           "dur": 6.5,
           "speaker": "DR AURORA QUILL",
           "line": "So we refine it here. Refined ore pays three times as much. Manufactured, ten. Nobody can switch that off.",
@@ -368,7 +368,7 @@
         },
         {
           "still": "war_room",
-          "image": null,
+          "image": "assets/cutscenes/briefing-4.jpg",
           "dur": 6,
           "speaker": "DR AURORA QUILL",
           "line": "Rebuild the camp. Bring an ore processor online. Then take out their export terminal on the coast.",
@@ -386,7 +386,7 @@
         },
         {
           "still": "countdown",
-          "image": null,
+          "image": "assets/cutscenes/briefing-5.jpg",
           "dur": 6.5,
           "speaker": "DR AURORA QUILL",
           "line": "And their Core is counting. We held a consensus circle about it. The vote was unanimous: hurry.",
@@ -412,7 +412,7 @@
     "QUILL": {
       "description": "Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised",
       "ref_prompt": "Character reference still: Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
-      "ref": null
+      "ref": "assets/cutscenes/cast/quill.png"
     }
   }
 }

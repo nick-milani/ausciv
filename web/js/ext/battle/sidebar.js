@@ -71,18 +71,20 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
   el.querySelector(".sb-export").addEventListener("click", () => onExport());
   el.querySelector(".sb-surge").addEventListener("click", () => onSurge?.());
   const grid = el.querySelector(".sb-grid");
+  // Left click: build one more (Shift: five more), or place a finished building. Right click: one fewer (Shift: none);
+  // the last one cancelled is refunded.
   grid.addEventListener("click", (e) => {
     const c = e.target.closest("[data-item]");
     if (!c) return;
     const st = c.dataset.status;
-    if (st === "available") onBuild(c.dataset.item);
-    else if (st === "ready") onPlace(c.dataset.item);
+    if (st === "ready") onPlace(c.dataset.item);
+    else if (st !== "locked" && st !== "done") onBuild(c.dataset.item, e.shiftKey ? 5 : 1);
   });
   grid.addEventListener("contextmenu", (e) => {
     const c = e.target.closest("[data-item]");
     if (!c) return;
     e.preventDefault();
-    if (c.dataset.status === "building" || c.dataset.status === "ready") onCancel(c.dataset.category);
+    if (+c.dataset.queued > 0) onCancel(c.dataset.category, c.dataset.item, e.shiftKey);
   });
   radar.addEventListener("pointerdown", (e) => {
     const r = radar.getBoundingClientRect();
@@ -141,7 +143,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
     ex.classList.toggle("on", !!P.exportRaw);
     for (const b of el.querySelectorAll("[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
     const opts = B.sim.options(B.me).filter((o) => o.category === tab);
-    const nsig = opts.map((o) => `${o.item}:${o.status}:${Math.floor(o.progress * 40)}:${P.credits >= o.cost ? 1 : 0}`).join("|") + tab;
+    const nsig = opts.map((o) => `${o.item}:${o.status}:${Math.floor(o.progress * 40)}:${P.credits >= o.cost ? 1 : 0}:${o.queued}`).join("|") + tab;
     if (nsig !== sig) {
       sig = nsig;
       grid.innerHTML = opts.map((o) => {
@@ -149,8 +151,10 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
         const poorC = o.status === "available" && o.currency === "compute" && P.compute < o.cost;
         const pct = Math.round(o.progress * 100);
         const title = o.status === "locked" ? o.reason : o.status === "ready" ? "Ready: click to place, right-click to cancel"
-          : o.status === "building" ? `${pct}%: right-click to cancel and refund` : poor ? "Not enough credits" : poorC ? "Not enough Compute" : `Build ${o.name}`;
-        return `<button class="sb-cameo ${o.status}${poor || poorC ? " poor" : ""}" data-item="${o.item}" data-category="${o.category}" data-status="${poor || poorC ? "poor" : o.status}" title="${title}">
+          : o.queued ? `${o.queued} ordered: click for one more (Shift: 5), right-click for one fewer (Shift: none)`
+            : poor ? "Not enough credits yet: click to queue it anyway" : poorC ? "Not enough Compute yet" : `Build ${o.name} (Shift: 5)`;
+        return `<button class="sb-cameo ${o.status}${poor || poorC ? " poor" : ""}" data-item="${o.item}" data-category="${o.category}" data-status="${o.status}" data-queued="${o.queued}" title="${title}">
+          ${o.queued > 1 || (o.queued && o.status === "queued") ? `<span class="sb-count">${o.queued}</span>` : ""}
           <img src="${icon(B, o)}" alt="">
           ${o.status === "building" ? `<span class="sb-clock" style="--p:${pct}%"></span><span class="sb-pct">${pct}%</span>` : ""}
           ${o.status === "ready" ? '<span class="sb-ready">READY</span>' : ""}

@@ -57,6 +57,10 @@ export function loadSprites() {
       variants.forEach((dirs, v) => dirs.forEach((src, d) => {
         jobs.push(loadImage(src).then((im) => { const t = im && trim(im); if (t) store.set(`u:${type}:${v}:${d}`, t); }));
       }));
+      // Walk cycles: walk[variant][facing] = [frame paths] (the same facings order).
+      (u.walk || []).forEach((dirs, v) => dirs.forEach((frames, d) => frames.forEach((src, f) => {
+        jobs.push(loadImage(src).then((im) => { const t = im && trim(im); if (t) store.set(`u:${type}:${v}:${d}:w${f}`, t); }));
+      })));
     }
     await Promise.all(jobs);
   })();
@@ -106,8 +110,15 @@ export function setQuantizer(fn) {
 }
 const snapped = new Map();
 
-/** A unit's picture for facing `dir` (rad, 0 = east, y down), skin variant and faction, or null. */
-export function unitSprite(type, dir, variantSeed = 0, faction = null) {
+/** How many walk frames a unit type has (0 = none: the renderer bobs the standing frame). */
+export function walkFrames(type) {
+  const w = manifest?.units?.[type]?.walk;
+  return w?.[0]?.[0]?.length || 0;
+}
+
+/** A unit's picture for facing `dir` (rad, 0 = east, y down), skin variant and faction, or null. `frame` >= 0 picks
+ * a walk-cycle frame (falling back to the standing frame if that one is missing). */
+export function unitSprite(type, dir, variantSeed = 0, faction = null, frame = -1) {
   const u = manifest?.units?.[type];
   if (!u) return null;
   const nv = u.variants ? u.variants.length : 1;
@@ -115,7 +126,8 @@ export function unitSprite(type, dir, variantSeed = 0, faction = null) {
   // Manifest facings run south, south-east, east, north-east, north, north-west, west, south-west (screen angles).
   const a = Math.atan2(Math.sin(dir), Math.cos(dir)); // -pi..pi, 0 = east, pi/2 = south
   const k = ((Math.round((Math.PI / 2 - a) / (Math.PI / 4)) % 8) + 8) % 8;
-  const key = `u:${type}:${v}:${k}`;
+  let key = `u:${type}:${v}:${k}`;
+  if (frame >= 0 && store.has(`${key}:w${frame}`)) key = `${key}:w${frame}`;
   const t = store.get(key);
   if (!t) return null;
   const sk = `${key}:${faction === "deepseam" ? "d" : ""}`;

@@ -211,3 +211,34 @@ test("replay: the same build order reproduces the same state", () => {
   assert.equal(a.hash, b.hash);
   assert.equal(a.credits, b.credits);
 });
+
+test("build queues: queue several, take one off, cancel with refund, wait for money, then build in order", () => {
+  const sim = createSim({ map, unitTypes: units, techtree, seed: 3, scenario: { players: [{ id: 0, faction: "collective", credits: 1000 }] } });
+  sim.spawnBuilding({ type: "site_office", owner: 0, cx: 40, cy: 40 });
+  sim.spawnBuilding({ type: "workers_camp", owner: 0, cx: 44, cy: 40 });
+  const P = sim.players[0], cost = techtree.units.security_crew.cost;
+  sim.issue({ type: "build", owner: 0, item: "security_crew", n: 4 });
+  sim.step();
+  assert.equal(P.queues.infantry.item, "security_crew");
+  assert.equal(P.backlog.infantry.length, 3, "one in progress, three waiting");
+  assert.equal(P.credits, 1000 - cost, "only the one in progress is paid for");
+  assert.equal(sim.options(0).find((o) => o.item === "security_crew").queued, 4);
+  sim.issue({ type: "cancel", owner: 0, category: "infantry", item: "security_crew" });
+  sim.step();
+  assert.equal(P.backlog.infantry.length, 2, "right-click takes one off the waiting list first");
+  sim.issue({ type: "cancel", owner: 0, category: "infantry", item: "security_crew", all: true });
+  sim.step();
+  assert.equal(P.queues.infantry, null);
+  assert.equal(P.backlog.infantry.length, 0);
+  assert.equal(P.credits, 1000, "the one in progress is refunded");
+  // More than we can pay for: the rest wait, and start as money arrives.
+  P.credits = cost * 2;
+  sim.issue({ type: "build", owner: 0, item: "security_crew", n: 3 });
+  const crews = () => sim.entities.filter((e) => e.type === "security_crew").length;
+  for (let t = 0; t < 20 * 60 && crews() < 2; t++) sim.step();
+  assert.equal(crews(), 2);
+  assert.equal(P.backlog.infantry.length + (P.queues.infantry ? 1 : 0), 1, "the third waits for money");
+  P.credits += cost;
+  for (let t = 0; t < 20 * 30 && crews() < 3; t++) sim.step();
+  assert.equal(crews(), 3, "and builds once it can pay");
+});
