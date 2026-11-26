@@ -3,6 +3,8 @@
 // same sounds offline (an OfflineAudioContext in headless Chrome) to listen to and measure.
 //
 //   const fx = createFx(ctx, out)       out: where the sound goes (music.js: a limiter, then the speakers)
+//   fx.load("assets/sfx/")              the recorded CC0 explosions (web/assets/sfx/CREDITS.md); until they arrive (or if
+//                                       they fail) everything is synthesised
 //   fx.play(kind, t, {v, pan})          kind: "vehicle" | "drone" | "building" | "infantry" | "blast"
 //                                       v: 0..1 (nearness: far = quieter, darker, wetter); pan: -1..1
 //
@@ -61,7 +63,7 @@ export function createFx(ctx, out) {
     lp.frequency.value = 900 + v * v * 17000; // far away: the highs are gone
     lp.Q.value = 0.5;
     dry.gain.value = 0.25 + 0.75 * v;
-    send.gain.value = 0.35 + 0.4 * (1 - v); // far away: more echo than blast
+    send.gain.value = (0.35 + 0.4 * (1 - v)) * (ready() ? 0.45 : 1); // far: more echo; the recordings carry their own air
     inp.connect(lp);
     let x = lp;
     if (p) { p.pan.value = Math.max(-1, Math.min(1, pan)); lp.connect(p); x = p; }
@@ -135,6 +137,21 @@ export function createFx(ctx, out) {
     crackle(t + 0.25, dest, 0.8 + 0.8 * s, 0.12, Math.round(10 * s));
   }
 
+  // Recorded explosions (CC0, web/assets/sfx): the crack of the blast, the bodies (a vehicle's fireball, a building's
+  // stores going up), a stone collapse, and distant booms. Layered with the synth thump and debris above.
+  const S = { crack: [], chunky: null, ship: null, wall: null, far: [] };
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  function smp(t, dest, buf, { rate = 1, gain = 1, offset = 0 } = {}) {
+    if (!buf) return;
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = buf;
+    s.playbackRate.value = rate;
+    g.gain.value = gain;
+    s.connect(g).connect(dest);
+    s.start(t, offset);
+  }
+  const ready = () => S.chunky && S.crack.length;
+
   const KINDS = {
     blast: (t, d) => blast(t, d, 1),
     // A vehicle: the blast, the fuel tank going up a beat later (a soft "whoomph"), metal chunks landing.
@@ -158,7 +175,15 @@ export function createFx(ctx, out) {
       blast(t + rnd(0.3, 0.45), d, 0.8);
       blast(t + rnd(0.7, 0.95), d, 1.0);
       noise(t + 0.6, d, { buf: brown, dur: 2.6, gain: 0.8, type: "lowpass", f0: 300, f1: 60, attack: 0.5, curve: 1.3 });
-      for (const [a, f] of [[0.9, 70], [1.4, 52]]) { // the steel frame groans as it folds
+      KINDS.groan(t, d);
+      for (let i = 0; i < 9; i++) ping(t + rnd(1.0, 2.6), d, rnd(150, 900), rnd(0.04, 0.1), rnd(0.2, 0.6)); // sheet metal
+      for (let i = 0; i < 14; i++) noise(t + rnd(1.1, 2.4), d, { dur: rnd(0.01, 0.04), gain: rnd(0.04, 0.12), type: "highpass", f0: rnd(4000, 8000) }); // glass
+      noise(t + 1.5, d, { dur: 2.2, gain: 0.12, type: "bandpass", f0: 2500, f1: 1200, attack: 0.6, curve: 1.2 }); // dust
+      crackle(t + 1.0, d, 3, 0.1, 30);
+    },
+    // The steel frame groaning as it folds (a building's collapse).
+    groan(t, d) {
+      for (const [a, f] of [[0.9, 70], [1.4, 52]]) {
         const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
         o.type = "sawtooth";
         o.frequency.setValueAtTime(f * rnd(0.9, 1.1), t + a);
@@ -172,10 +197,6 @@ export function createFx(ctx, out) {
         o.connect(bp).connect(g).connect(d);
         for (const x of [o, lfo]) { x.start(t + a); x.stop(t + a + 1.4); }
       }
-      for (let i = 0; i < 9; i++) ping(t + rnd(1.0, 2.6), d, rnd(150, 900), rnd(0.04, 0.1), rnd(0.2, 0.6)); // sheet metal
-      for (let i = 0; i < 14; i++) noise(t + rnd(1.1, 2.4), d, { dur: rnd(0.01, 0.04), gain: rnd(0.04, 0.12), type: "highpass", f0: rnd(4000, 8000) }); // glass
-      noise(t + 1.5, d, { dur: 2.2, gain: 0.12, type: "bandpass", f0: 2500, f1: 1200, attack: 0.6, curve: 1.2 }); // dust
-      crackle(t + 1.0, d, 3, 0.1, 30);
     },
     // A soldier going down: a body hitting the dirt, kit rattling. (The yelp is a voice line, played separately.)
     infantry(t, d) {
@@ -187,16 +208,68 @@ export function createFx(ctx, out) {
   };
   // Overall levels (the layers add up hot): a vehicle peaks near -6 dBFS up close, a building a little more.
   const LOUD = { blast: 0.55, vehicle: 0.55, drone: 0.45, building: 0.5, infantry: 1.5 };
-  const DUR = { blast: 2.5, vehicle: 2.5, drone: 1.5, building: 4.5, infantry: 0.8 };
+  const LOUD_REC = { blast: 0.72, vehicle: 0.78, drone: 1.35, building: 0.62, infantry: 1.5 }; // with the recordings
+  // With the recordings: far away, a distant boom; close up, crack + body + the synth sub and debris.
+  const thump = (t, d, f = 100, gain = 0.6, dur = 0.5) => tone(t, d, { f0: f * rnd(0.9, 1.1), f1: 30, dur, gain, attack: 0.004 });
+  const debris = (t, d, n, metal = 0) => {
+    for (let i = 0; i < n; i++) noise(t + rnd(0.2, 1.0), d, { dur: rnd(0.008, 0.03), gain: rnd(0.04, 0.1), type: "bandpass", f0: rnd(1500, 5000), q: 2 });
+    for (let i = 0; i < metal; i++) ping(t + rnd(0.4, 1.4), d, rnd(180, 600), rnd(0.03, 0.07), rnd(0.15, 0.35));
+  };
+  const far = (t, d, rate = 1) => smp(t, d, pick(S.far), { rate: rate * rnd(0.9, 1.1), gain: 0.9 });
+  const SAMPLED = {
+    blast(t, d, v) {
+      if (v < 0.35) return far(t, d);
+      smp(t, d, pick(S.crack), { rate: rnd(0.85, 1.1), gain: 0.7 });
+      smp(t, d, S.chunky, { rate: rnd(0.9, 1.15), gain: 0.8 });
+      thump(t, d);
+    },
+    vehicle(t, d, v) {
+      if (v < 0.35) { far(t, d); return; }
+      smp(t, d, pick(S.crack), { rate: rnd(0.85, 1.1), gain: 0.75 });
+      smp(t + rnd(0, 0.03), d, S.chunky, { rate: rnd(0.85, 1.15), gain: 0.85 });
+      thump(t, d, 100, 0.6);
+      debris(t, d, 6, 3);
+    },
+    drone(t, d, v) {
+      if (v < 0.35) { far(t, d, 1.4); return; }
+      smp(t, d, pick(S.crack), { rate: rnd(1.3, 1.6), gain: 0.55 });
+      noise(t, d, { dur: 0.35, gain: 0.18, type: "bandpass", f0: 5000, f1: 2000, q: 4 }); // the fizz
+      tone(t, d, { f0: 320, f1: 60, dur: 0.7, gain: 0.08, type: "sawtooth" }); // rotor winding down
+      noise(t + rnd(0.5, 0.7), d, { dur: 0.05, gain: 0.2, type: "bandpass", f0: 900, q: 1.2 }); // the shell lands
+    },
+    building(t, d, v) {
+      if (v < 0.3) { far(t, d, 0.85); smp(t + 0.5, d, pick(S.far), { rate: 0.75, gain: 0.7 }); return; }
+      smp(t, d, pick(S.crack), { rate: rnd(0.75, 0.9), gain: 0.8 });
+      smp(t + 0.02, d, S.ship, { rate: rnd(0.92, 1.05), gain: 0.95 });
+      smp(t + rnd(0.35, 0.5), d, S.chunky, { rate: rnd(0.75, 0.85), gain: 0.6 });
+      smp(t + rnd(1.0, 1.2), d, S.wall, { rate: rnd(0.8, 0.95), gain: 0.65 }); // the frame comes down
+      thump(t, d, 80, 0.7, 0.8);
+      KINDS.groan(t, d);
+      for (let i = 0; i < 6; i++) ping(t + rnd(1.2, 2.8), d, rnd(150, 900), rnd(0.03, 0.07), rnd(0.2, 0.6));
+    },
+  };
+  const DUR = { blast: 3.6, vehicle: 3.6, drone: 1.5, building: 6, infantry: 0.8 };
 
   return {
-    kinds: Object.keys(KINDS),
+    kinds: Object.keys(KINDS).filter((k) => k !== "groan"),
+    /** Load the recordings from `base` (a URL prefix); resolves when they are in (a missing file just stays synth). */
+    load(base) {
+      const get = (n) => fetch(`${base}${n}.m4a`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null);
+      return Promise.all([
+        Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map((k) => get(`crack-${k}`))).then((l) => { S.crack = l.filter(Boolean); }),
+        get("body-chunky").then((b) => { S.chunky = b; }), get("body-ship").then((b) => { S.ship = b; }),
+        get("collapse-wall").then((b) => { S.wall = b; }),
+        Promise.all([get("far-1"), get("far-2")]).then((l) => { S.far = l.filter(Boolean); }),
+      ]);
+    },
+    get sampled() { return !!ready(); },
     play(kind, t = ctx.currentTime + 0.005, { v = 1, pan = 0 } = {}) {
       if (!KINDS[kind]) return;
       const g = ctx.createGain();
-      g.gain.value = LOUD[kind] * (0.5 + 0.5 * v);
+      g.gain.value = (ready() && SAMPLED[kind] ? LOUD_REC : LOUD)[kind] * (0.5 + 0.5 * v);
       g.connect(chain(t, { v, pan, dur: DUR[kind] }));
-      KINDS[kind](t, g);
+      if (ready() && SAMPLED[kind]) SAMPLED[kind](t, g, v);
+      else KINDS[kind](t, g);
     },
   };
 }

@@ -2,6 +2,7 @@
 // files to listen to, and prints loudness and brightness so a change can be checked without speakers.
 //
 //   node tools/fx-clips.mjs                 # out/fx/<kind>.wav (near) and <kind>-far.wav, plus a montage
+//   node tools/fx-clips.mjs --synth         # the same with the synthesised fallback (no recordings)
 //
 // Setup once: (cd tools && npm install). Silent: nothing plays.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -31,9 +32,12 @@ const page = await browser.newPage();
 await page.route("http://fx.local/**", (route) => {
   const u = new URL(route.request().url());
   if (u.pathname === "/fx.js") return route.fulfill({ contentType: "text/javascript", body: readFileSync(join(ROOT, "web/js/ext/campaign/fx.js")) });
+  if (u.pathname.startsWith("/assets/sfx/")) { try { return route.fulfill({ body: readFileSync(join(ROOT, "web", u.pathname)) }); } catch { return route.fulfill({ status: 404, body: "" }); } }
   return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>fx</title>" });
 });
 await page.goto("http://fx.local/");
+const synth = process.argv.includes("--synth"); // the synthesised fallback instead of the recordings
+await page.evaluate((s) => { window.SAMPLED = !s; }, synth);
 const clips = await page.evaluate(async (SR) => {
   const { createFx } = await import("/fx.js");
   async function render(plan, secs) {
@@ -45,19 +49,20 @@ const clips = await page.evaluate(async (SR) => {
     bus.gain.value = 0.9;
     bus.connect(lim).connect(ctx.destination);
     const fx = createFx(ctx, bus);
+    if (window.SAMPLED) { await fx.load("/assets/sfx/"); if (!fx.sampled) throw new Error("recordings did not load"); }
     for (const [kind, t, o] of plan) fx.play(kind, t, o);
     const b = await ctx.startRendering();
     return [Array.from(b.getChannelData(0)), Array.from(b.getChannelData(1))];
   }
   const out = {};
-  for (const [kind, secs] of [["infantry", 1.2], ["drone", 2], ["vehicle", 3.2], ["building", 5.5], ["blast", 3]]) {
+  for (const [kind, secs] of [["infantry", 1.2], ["drone", 2], ["vehicle", 4], ["building", 6.5], ["blast", 4]]) {
     out[kind] = await render([[kind, 0.05, { v: 1 }]], secs);
     out[`${kind}-far`] = await render([[kind, 0.05, { v: 0.35, pan: 0.6 }]], secs);
   }
   // A firefight's worth: soldiers, a drone, two vehicles across the screen, then a building.
   out.montage = await render([["infantry", 0.1, { v: 0.9, pan: -0.4 }], ["infantry", 0.5, { v: 0.7, pan: 0.3 }],
     ["drone", 0.9, { v: 0.8, pan: 0.5 }], ["vehicle", 1.4, { v: 1, pan: -0.2 }], ["vehicle", 2.3, { v: 0.5, pan: 0.7 }],
-    ["infantry", 2.6, { v: 1, pan: 0 }], ["building", 3.4, { v: 1, pan: 0.1 }]], 9);
+    ["infantry", 2.6, { v: 1, pan: 0 }], ["building", 3.4, { v: 1, pan: 0.1 }]], 10);
   return out;
 }, SR);
 await browser.close();

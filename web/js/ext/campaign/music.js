@@ -103,6 +103,7 @@ export function createMusic() {
     fxOut.gain.value = sfxMuted ? 0 : 1;
     fxOut.connect(fxLim).connect(shaper((x) => Math.tanh(x * 1.2) / Math.tanh(1.2))).connect(ctx.destination);
     fx = createFx(ctx, fxOut);
+    fx.load("assets/sfx/"); // the recorded explosions (synth until they arrive)
     // Voices: a field radio. Band-limited to 300 Hz–3.2 kHz, lightly overdriven, a touch of hiss; straight out (not
     // through the 9-bit DAC: words must stay clear).
     const vhp = ctx.createBiquadFilter(); vhp.type = "highpass"; vhp.frequency.value = 300;
