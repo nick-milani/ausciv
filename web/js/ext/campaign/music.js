@@ -42,7 +42,8 @@ const SFX_KEY = "ausciv.sfx-muted";
 
 export function createMusic() {
   let ctx = null, master = null, bus = null, gtr = null, noise = null, sfxBus = null, sfxGain = null;
-  let timer = 0, nextTime = 0, step = 0, playing = false, level = 0.55;
+  const LEVEL = 0.55; // the score's normal level (the battle sits it lower; setLevel() puts it back)
+  let timer = 0, nextTime = 0, step = 0, playing = false, level = LEVEL;
   // On unless the player muted it with the ♪ button.
   let muted = false;
   try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch { /* fine */ }
@@ -533,7 +534,7 @@ export function createMusic() {
       }, fadeOut * 1000 + 50);
       api.onchange?.();
     },
-    setLevel(v, secs = 1) { level = v; applyGain(secs); },
+    setLevel(v = LEVEL, secs = 1) { level = v; applyGain(secs); },
     /** Start a part's song again from its top, fading in from silence (the intro does this every time it plays). */
     restart(name = track, { fadeIn = 3 } = {}) {
       if (!TRACKS[name]) return;

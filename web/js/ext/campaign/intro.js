@@ -37,6 +37,7 @@ export function playIntro(app, { music, startBattle }) {
   black.className = "intro-black";
   body.append(black);
   // The bait has its own music: a calm, pleasant board-game map theme (the strike kills it with a tape-stop).
+  music?.setLevel?.(undefined, 0); // full level again (a New game comes here with the battle's lower level still set)
   music?.restart("calm", { fadeIn: 2 });
   app.home();
   const c = app.cam;
