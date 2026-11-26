@@ -13,6 +13,9 @@ BATTLE_MAPS = {
     # Mission 1 and the M2 test map: the coast around Karratha and Dampier, the tidal flats, the Fortescue and
     # Maitland plains and the first ranges of the Chichester and Hamersley country inland.
     "pilbara": ("Pilbara: Karratha hinterland", "desert", (117.20, -21.05), (128, 96)),
+    # Mission 1 (both sides): Port Hedland, the iron-ore port, ~200 km east of the prologue's Karratha battlefield:
+    # the harbour and its spit, the salt flats and the Turner and Yule river plains running inland.
+    "port_hedland": ("Pilbara: Port Hedland", "desert", (118.62, -20.42), (128, 96)),
 }
 
 MARGIN_DEG = 0.35  # extra ETOPO1 around each window, so interpolation never runs off the samples

@@ -2,7 +2,7 @@
   "version": 1,
   "id": "ds-mission1",
   "name": "Deep Seam 1: The First Instalment",
-  "map": "pilbara",
+  "map": "port_hedland",
   "seed": 202,
   "players": [
     {
@@ -65,15 +65,15 @@
   ],
   "camera": {
     "cell": [
-      96,
-      24
+      94,
+      26
     ],
     "scale": 36
   },
   "reveal": [
     [
       26,
-      38,
+      79,
       7
     ]
   ],
@@ -81,8 +81,8 @@
     {
       "kind": "iron",
       "cell": [
-        37,
-        47
+        40,
+        84
       ],
       "radius": 3.2,
       "richness": 1000
@@ -90,8 +90,8 @@
     {
       "kind": "lithium",
       "cell": [
-        20,
-        33
+        16,
+        70
       ],
       "radius": 2.4,
       "richness": 800
@@ -99,8 +99,8 @@
     {
       "kind": "copper",
       "cell": [
-        58,
-        52
+        60,
+        72
       ],
       "radius": 2.6,
       "richness": 800
@@ -108,7 +108,7 @@
     {
       "kind": "iron",
       "cell": [
-        100,
+        104,
         42
       ],
       "radius": 3.2,
@@ -117,8 +117,8 @@
     {
       "kind": "rare_earth",
       "cell": [
-        112,
-        52
+        116,
+        54
       ],
       "radius": 2.4,
       "richness": 900
@@ -130,7 +130,7 @@
       "owner": 0,
       "cell": [
         100,
-        24
+        22
       ]
     },
     {
@@ -138,7 +138,7 @@
       "owner": 0,
       "cell": [
         96,
-        24
+        22
       ]
     },
     {
@@ -146,7 +146,7 @@
       "owner": 0,
       "cell": [
         92,
-        24
+        22
       ]
     },
     {
@@ -154,7 +154,7 @@
       "owner": 0,
       "cell": [
         92,
-        27
+        25
       ]
     },
     {
@@ -162,31 +162,31 @@
       "owner": 0,
       "cell": [
         106,
-        26
+        25
       ]
     },
     {
       "type": "export_terminal",
       "owner": 0,
       "cell": [
-        84,
-        14
-      ]
-    },
-    {
-      "type": "gun_tower",
-      "owner": 0,
-      "cell": [
         82,
-        17
+        28
       ]
     },
     {
       "type": "gun_tower",
       "owner": 0,
       "cell": [
-        88,
-        17
+        80,
+        31
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        86,
+        31
       ]
     },
     {
@@ -194,7 +194,7 @@
       "owner": 1,
       "cell": [
         24,
-        36
+        76
       ]
     },
     {
@@ -202,7 +202,7 @@
       "owner": 1,
       "cell": [
         20,
-        37
+        77
       ]
     },
     {
@@ -210,7 +210,7 @@
       "owner": 1,
       "cell": [
         28,
-        37
+        77
       ]
     },
     {
@@ -218,7 +218,7 @@
       "owner": 1,
       "cell": [
         24,
-        40
+        80
       ]
     },
     {
@@ -226,7 +226,7 @@
       "owner": 1,
       "cell": [
         33,
-        39
+        79
       ]
     }
   ],
@@ -245,7 +245,7 @@
       "owner": 0,
       "cell": [
         92.5,
-        28.5
+        30.5
       ],
       "count": 4
     },
@@ -253,7 +253,7 @@
       "type": "armoured_truck",
       "owner": 0,
       "cell": [
-        99.5,
+        100.5,
         40.5
       ]
     },
@@ -262,7 +262,7 @@
       "owner": 1,
       "cell": [
         27.5,
-        44.5
+        85.5
       ],
       "count": 4
     },
@@ -271,7 +271,7 @@
       "owner": 1,
       "cell": [
         31.5,
-        43.5
+        84.5
       ]
     }
   ],

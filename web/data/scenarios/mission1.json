@@ -2,7 +2,7 @@
   "version": 1,
   "id": "mission1",
   "name": "Mission 1: Pilbara",
-  "map": "pilbara",
+  "map": "port_hedland",
   "seed": 101,
   "players": [
     {
@@ -25,7 +25,6 @@
           "factory",
           "defence",
           "power",
-          "refinery",
           "defence"
         ],
         "waves": [
@@ -56,14 +55,14 @@
   "camera": {
     "cell": [
       28,
-      40
+      80
     ],
     "scale": 36
   },
   "reveal": [
     [
-      86,
-      15,
+      84,
+      29,
       6
     ]
   ],
@@ -71,8 +70,8 @@
     {
       "kind": "iron",
       "cell": [
-        37,
-        47
+        40,
+        84
       ],
       "radius": 3.2,
       "richness": 1000
@@ -80,8 +79,8 @@
     {
       "kind": "lithium",
       "cell": [
-        20,
-        33
+        16,
+        70
       ],
       "radius": 2.4,
       "richness": 800
@@ -89,8 +88,8 @@
     {
       "kind": "copper",
       "cell": [
-        58,
-        52
+        60,
+        72
       ],
       "radius": 2.6,
       "richness": 800
@@ -98,7 +97,7 @@
     {
       "kind": "iron",
       "cell": [
-        100,
+        104,
         42
       ],
       "radius": 3.2,
@@ -107,8 +106,8 @@
     {
       "kind": "rare_earth",
       "cell": [
-        112,
-        52
+        116,
+        54
       ],
       "radius": 2.4,
       "richness": 900
@@ -120,7 +119,7 @@
       "owner": 1,
       "cell": [
         100,
-        24
+        22
       ]
     },
     {
@@ -128,7 +127,7 @@
       "owner": 1,
       "cell": [
         96,
-        24
+        22
       ]
     },
     {
@@ -136,31 +135,31 @@
       "owner": 1,
       "cell": [
         106,
-        26
+        25
       ]
     },
     {
       "type": "export_terminal",
       "owner": 1,
       "cell": [
-        84,
-        14
-      ]
-    },
-    {
-      "type": "gun_tower",
-      "owner": 1,
-      "cell": [
         82,
-        17
+        28
       ]
     },
     {
       "type": "gun_tower",
       "owner": 1,
       "cell": [
-        88,
-        17
+        80,
+        31
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        86,
+        31
       ]
     }
   ],
@@ -170,7 +169,7 @@
       "owner": 0,
       "cell": [
         28.5,
-        40.5
+        80.5
       ]
     },
     {
@@ -178,7 +177,7 @@
       "owner": 0,
       "cell": [
         26.5,
-        44.5
+        84.5
       ],
       "count": 4
     },
@@ -187,7 +186,7 @@
       "owner": 0,
       "cell": [
         32.5,
-        43.5
+        83.5
       ]
     },
     {
@@ -204,7 +203,7 @@
       "owner": 1,
       "cell": [
         86.5,
-        19.5
+        34.5
       ],
       "count": 3
     },
@@ -212,7 +211,7 @@
       "type": "armoured_truck",
       "owner": 1,
       "cell": [
-        99.5,
+        100.5,
         40.5
       ]
     }
