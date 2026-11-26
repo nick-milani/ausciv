@@ -198,6 +198,20 @@ export function playIntro(app, { music, startBattle }) {
     });
     await ready;
     const to0 = app.battle.startView, target = [to0.x, to0.y];
+    // While the player explores, paint the strategic map's sprites for every zoom the dive will pass through, so the
+    // dive never stops to build them (it follows camera.js's direct path; past zoom 12 the shroud covers the map).
+    {
+      const c = app.cam, keep = { x: c.x, y: c.y, s: c.scale };
+      app.home();
+      const s0 = c.scale, x0 = c.x, y0 = c.y, s1 = to0.scale;
+      c.x = keep.x; c.y = keep.y; c.scale = keep.s;
+      const views = [];
+      for (let s = s0; s <= Math.min(12, s1); s *= 1.19) {
+        const k = (1 - s0 / s) / (1 - s0 / s1);
+        views.push({ x: x0 + (to0.x - x0) * k, y: y0 + (to0.y - y0) * k, s });
+      }
+      app.warmPath?.(views);
+    }
     // The bait: plain usaciv, free to explore, with one thing out of place: a red target pulsing on the Pilbara and a
     // call to action. Nothing happens until the player clicks it.
     await callToAction(target);

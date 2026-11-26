@@ -203,6 +203,31 @@ async function main() {
     if (warm.jobs.length) warm.handle = idle(runWarm);
   }
 
+  // A planned path (the cold open's dive): views the camera will pass through, warmed in idle time ahead of it. Unlike
+  // the step warm-up above, a camera move doesn't cancel it; it waits until the camera is still.
+  const path = { jobs: [], handle: 0 };
+  function warmPath(views) {
+    if (typeof mapRender.warmSprites !== "function") return;
+    path.jobs = [];
+    for (const { x, y, s } of views) {
+      const hw = (cam.w / 2 + CACHE_MARGIN) / s, hh = (cam.h / 2 + CACHE_MARGIN) / s, sh = (2 * hh) / WARM_STRIPS;
+      for (let k = 0; k < WARM_STRIPS; k++) path.jobs.push({ x0: x - hw, x1: x + hw, y0: y - hh + k * sh, y1: y - hh + (k + 1) * sh, s, dpr });
+    }
+    if (!path.handle && path.jobs.length) path.handle = idle(runPath);
+  }
+  function runPath(deadline) {
+    path.handle = 0;
+    if (!path.jobs.length) return;
+    if (document.hidden || cam.moving || gestureZoom) { path.handle = idle(runPath); return; } // later, when still
+    if (!warm.cv) { warm.cv = document.createElement("canvas"); warm.cv.width = warm.cv.height = 8; warm.ctx = warm.cv.getContext("2d"); }
+    do {
+      const vp = path.jobs.shift();
+      try { mapRender.warmSprites(warm.ctx, vp, w, { lens: state.lens, selectedCity: state.selectedCity, layers: staticLayers, app }); }
+      catch (err) { console.warn("path warm-up failed", err); path.jobs = []; }
+    } while (path.jobs.length && deadline.timeRemaining() > 6);
+    if (path.jobs.length) path.handle = idle(runPath);
+  }
+
   function record(list, ms) {
     list.push(ms);
     if (list.length > 60) list.shift();
@@ -1198,6 +1223,10 @@ async function main() {
     setHighlight(h) { state.highlight = h || null; requestDraw(); },
     setInputHook(fn) { inputHook = typeof fn === "function" ? fn : null; },
     /** Lock the camera against the player (wheel, pinch, drag, keys, double click); scripted flights still move it. */
+    /** Warm the map's sprites for views the camera is about to pass through ([{x, y, s}]), in idle time. */
+    warmPath(views) { warmPath(views); },
+    /** True while views queued by warmPath are still being painted. */
+    warmingPath() { return path.jobs.length > 0; },
     lockCamera(on) { camLocked = !!on; if (on) { held.clear(); updatePan(); } },
     /** Cap the map canvas's pixel ratio (Infinity = the screen's own); the canvas and caches resize to match. */
     setPixelRatioCap(cap) { const c = cap > 0 ? cap : Infinity; if (c !== pixelCap) { pixelCap = c; resize(); } },
