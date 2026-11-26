@@ -457,7 +457,51 @@ function teamRing(g, px, x, y, r, F) {
  *  so zoomed far out a truck no longer outgrows the base it came from. */
 const minFrac = (px) => Math.min(1, Math.max(0.55, 1 / (px * 24)));
 
+// --- the sprite cache ---------------------------------------------------------------------------------------------------
+// Drawing every unit as vector paths each frame costs too much in big fights (80 units: ~4,000 paths a frame), so each
+// unit is drawn once into a small canvas per (type, faction, skin, facing, turret aim, load, animation frame, zoom
+// step) and copied after that. Only the brief hit flash and the hovering drones draw live.
+const CACHE_MAX = 3000;
+const spriteCache = new Map(); // key → {c, R}, oldest first (LRU)
+const factionIds = new WeakMap();
+let factionSeq = 0;
+const fid = (F) => { let n = factionIds.get(F); if (n == null) factionIds.set(F, (n = ++factionSeq)); return n; };
+const bucket = (v, n) => ((Math.round((v / TAU) * n) % n) + n) % n;
+
 export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
+  const spec = VEH[e.type], kind = KIND[e.type];
+  // Live only for the brief white hit flash (and drones, which hover): everything else comes from the cache. Muzzle
+  // flashes and tracers are drawn by effects.js on top, so a firing unit loses only its little recoil kick.
+  if ((A.hitAge ?? 9) <= 0.12 || !(kind || spec)) return drawUnitLive(g, px, t, e, x, y, F, A);
+  // Render at the next quarter-octave of on-screen scale at or above this one, so the copy is never blurry.
+  const S = 2 ** (Math.ceil(Math.log2((1 / px) * (globalThis.devicePixelRatio || 1)) * 4) / 4);
+  const load = e.job ? Math.round(Math.min(1, (e.job.load || 0) / 200) * 4) : -1;
+  // Moving: an animation frame, each unit keeping its own phase (soldiers: 8 frames a stride; vehicles: 12 a second).
+  let frame = -1, tr = 0;
+  if (e.moving) {
+    if (kind) { frame = Math.floor((((t * 9 + (e.id % 97) * 0.37 * 3) / TAU) * 8) % 8 + 8) % 8; tr = ((frame + 0.5) / 8) * (TAU / 9); }
+    else { frame = Math.floor(t * 12 + (e.id % 97) * 0.37) % 12; tr = frame / 12; }
+  }
+  const key = `${e.type}|${fid(F)}|${kind ? A.skin ?? 3 : 0}|${bucket(e.dir || 0, 32)}|${spec?.gun ? bucket(A.aim ?? e.dir ?? 0, 32) : 0}|${load}|${frame}|${S}`;
+  let hit = spriteCache.get(key);
+  if (hit) { spriteCache.delete(key); spriteCache.set(key, hit); } // most recently used goes last
+  else {
+    const pxS = 1 / S, mf = minFrac(px);
+    const R = kind ? 0.6 * Math.max(1, (pxS * 16 * mf) / 0.44) : spec.L * 1.25 * Math.max(((e.radius || 0.42) * 2.3) / spec.L, (pxS * 26 * mf) / spec.L) + 0.15;
+    const c = document.createElement("canvas");
+    c.width = c.height = Math.max(4, Math.ceil(2 * R * S));
+    const cg = c.getContext("2d");
+    cg.setTransform(S, 0, 0, S, R * S, R * S);
+    drawUnitLive(cg, pxS, tr, { ...e, id: 0 }, 0, 0, F, { ...A, shotAge: 9, hitAge: 9 });
+    hit = { c, R };
+    spriteCache.set(key, hit);
+    if (spriteCache.size > CACHE_MAX) spriteCache.delete(spriteCache.keys().next().value);
+  }
+  g.drawImage(hit.c, x - hit.R, y - hit.R, 2 * hit.R, 2 * hit.R);
+  return true;
+}
+
+function drawUnitLive(g, px, t, e, x, y, F, A = {}) {
   const kind = KIND[e.type], mf = minFrac(px);
   if (kind) {
     // Never smaller than ~16 px tall on screen (less at the widest zoom), so a squad still reads zoomed out.
