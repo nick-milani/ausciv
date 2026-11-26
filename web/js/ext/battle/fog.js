@@ -16,7 +16,8 @@ export function createFog(grid) {
   const shroud = document.createElement("canvas");
   const dim = document.createElement("canvas");
   for (const c of [shroud, dim]) { c.width = W * FPX; c.height = H * FPX; }
-  let version = -1;
+  let version = -1, exploredSum = -1;
+  const sum = (m) => { let n = 0; for (let i = 0; i < m.length; i++) if (m[i]) n += i + 1; return n; };
 
   // Punch out the cells where `mask` is set: interior cells as squares, cells on the edge as jittered blobs.
   function carve(cv, mask, fill) {
@@ -28,8 +29,10 @@ export function createFog(grid) {
     g.globalCompositeOperation = "destination-out";
     g.fillStyle = "#000";
     for (let y = 0; y < H; y++) {
+      let run = -1; // interior cells in a row go out as one rectangle
+      const flush = (x) => { if (run >= 0) g.fillRect(run * FPX - 1, y * FPX - 1, (x - run) * FPX + 2, FPX + 2); run = -1; };
       for (let x = 0; x < W; x++) {
-        if (!mask[y * W + x]) continue;
+        if (!mask[y * W + x]) { flush(x); continue; }
         let inner = true;
         for (let dy = -1; dy <= 1 && inner; dy++) {
           for (let dx = -1; dx <= 1; dx++) {
@@ -38,9 +41,10 @@ export function createFog(grid) {
           }
         }
         if (inner) {
-          g.fillRect(x * FPX - 1, y * FPX - 1, FPX + 2, FPX + 2);
+          if (run < 0) run = x;
           continue;
         }
+        flush(x);
         // Edge cell: an irregular blob, larger than the cell, so the boundary looks broken and rocky.
         const cx = (x + 0.5) * FPX, cy = (y + 0.5) * FPX;
         g.beginPath();
@@ -53,6 +57,7 @@ export function createFog(grid) {
         }
         g.fill();
       }
+      flush(W);
     }
     g.globalCompositeOperation = "source-over";
   }
@@ -60,7 +65,8 @@ export function createFog(grid) {
   function update(f, ver) {
     if (ver === version) return;
     version = ver;
-    carve(shroud, f.explored, "#000");
+    const es = sum(f.explored); // the explored area only grows, and slowly: rebuild the shroud only when it changed
+    if (es !== exploredSum) { exploredSum = es; carve(shroud, f.explored, "#000"); }
     carve(dim, f.visible, "rgba(0,0,0,0.42)");
   }
 
@@ -72,5 +78,5 @@ export function createFog(grid) {
     ctx.drawImage(shroud, ox, oy, W, H);
   }
 
-  return { draw, invalidate: () => (version = -1) };
+  return { draw, invalidate: () => { version = -1; exploredSum = -1; } };
 }

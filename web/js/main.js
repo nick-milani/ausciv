@@ -80,6 +80,7 @@ async function main() {
   const ctx = canvas.getContext("2d");
   const cam = new Camera(world.width, world.height);
   let dpr = 1;
+  let pixelCap = Infinity; // app.setPixelRatioCap: a slow machine renders below the screen's full Retina resolution
   let hits = [];
   let queued = false;
   let userMoved = false;
@@ -347,7 +348,7 @@ async function main() {
   }
 
   function resize() {
-    dpr = window.devicePixelRatio || 1;
+    dpr = Math.min(window.devicePixelRatio || 1, pixelCap);
     const cw = Math.max(1, innerWidth), ch = Math.max(1, innerHeight);
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
@@ -1187,6 +1188,9 @@ async function main() {
     },
     setHighlight(h) { state.highlight = h || null; requestDraw(); },
     setInputHook(fn) { inputHook = typeof fn === "function" ? fn : null; },
+    /** Cap the map canvas's pixel ratio (Infinity = the screen's own); the canvas and caches resize to match. */
+    setPixelRatioCap(cap) { const c = cap > 0 ? cap : Infinity; if (c !== pixelCap) { pixelCap = c; resize(); } },
+    pixelRatio() { return dpr; },
     /** Hide the big state names (static map) and/or the city banners, e.g. while a battle has the screen. */
     setMapChrome({ labels = true, banners = true } = {}) {
       state.hideLabels = !labels;

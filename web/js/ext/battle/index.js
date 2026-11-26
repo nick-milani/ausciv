@@ -36,6 +36,7 @@ import { loadSprites, setQuantizer } from "./sprites.js";
 
 const MAX_SCALE = 140; // css px per km at full zoom: the art is vector, so it stays crisp all the way in
 const DEFAULT_SCENARIO = "m4-test";
+const RES_KEY = "ausciv.res"; // the battle's learned pixel-ratio cap (adaptive resolution)
 const TIPS_FOR = 6 * 60 * 1000; // tutorial prompts run for the first minutes (spec: the first five), then stop
 
 async function getJSON(path) {
@@ -817,6 +818,7 @@ export function install(app) {
   // --- loop ----------------------------------------------------------------------------------------------------------
   function loop(now) {
     if (!B) return;
+    pace(now);
     const dt = Math.min(0.25, (now - (B.last || now)) / 1000);
     B.last = now;
     if (!document.hidden && !B.paused) {
@@ -880,6 +882,24 @@ export function install(app) {
     app.cam.insets = { right: SIDEBAR_W };
     app.setMapChrome({ labels: false, banners: false });
     document.body.classList.add("in-battle");
+    app.setPixelRatioCap(+localStorage.getItem(RES_KEY) || Infinity);
+  }
+  /** Adaptive resolution: if frames run slow (mean over ~2 s above 24 ms), drop the canvas from Retina 2x to 1.5x,
+   *  then 1x; the step is remembered for the next battle. Throttled or hidden frames (> 250 ms) don't count. */
+  function pace(now) {
+    const d = now - (B.paceLast || now);
+    B.paceLast = now;
+    if (d <= 0 || d > 250 || document.hidden) return;
+    (B.frames ||= []).push(d);
+    if (B.frames.length < 120) return;
+    const mean = B.frames.reduce((a, b) => a + b, 0) / B.frames.length; // the mean, so stutter counts too
+    B.frames = [];
+    const r = app.pixelRatio();
+    if (mean > 24 && r > 1) {
+      const next = r > 1.5 ? 1.5 : 1;
+      try { localStorage.setItem(RES_KEY, String(next)); } catch {}
+      app.setPixelRatioCap(next);
+    }
   }
   async function enter(params) {
     const id = params?.scenario || DEFAULT_SCENARIO;
@@ -942,6 +962,7 @@ export function install(app) {
     app.cam.limits = null;
     app.cam.insets = null;
     app.setMapChrome({ labels: true, banners: true });
+    app.setPixelRatioCap(Infinity);
     document.body.classList.remove("in-battle");
     hud.hidden = true;
     sidebar.hide();
