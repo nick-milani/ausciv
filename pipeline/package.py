@@ -21,11 +21,12 @@ SOURCE_ZIP = f"{NAME}-source.zip"
 
 # What goes into the source zip (relative to ROOT). Downloads, caches and build output are left out: anyone can
 # recreate them with `uv run python -m pipeline all`.
-SOURCE_ITEMS = ["README.md", "LICENSE", "pyproject.toml", "uv.lock", ".gitignore", "docs", "pipeline", "tests", "web"]
-SKIP_NAMES = {"__pycache__", ".DS_Store"}
+SOURCE_ITEMS = ["README.md", "LICENSE", "CLAUDE.md", "pyproject.toml", "uv.lock", ".gitignore", "docs", "pipeline", "tests",
+                "tools", "web"]
+SKIP_NAMES = {"__pycache__", ".DS_Store", "node_modules"}
 SKIP_SUFFIXES = {".pyc", ".part"}
 # Dev-only pages (art gallery, trailer maker) ship in the source zip but not on the public site.
-SITE_SKIP_DIRS = {"dev"}
+SITE_SKIP_DIRS = {"dev", "test"}  # dev pages and the Node tests are not part of the site
 
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 

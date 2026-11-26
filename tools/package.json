@@ -1,0 +1,9 @@
+{
+  "name": "ausciv-tools",
+  "private": true,
+  "description": "Local check tools only (never shipped with the site): a headless-browser page check.",
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
