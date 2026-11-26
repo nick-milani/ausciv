@@ -50,11 +50,15 @@ export function install(app) {
   const music = createMusic();
   const pill = overlay("sound-pill", "🔇 Click anywhere for sound");
   pill.hidden = true;
-  const muteBtn = app.ui.addTopButton({ id: "btn-music", icon: "♪", label: "Music", title: "Music on or off", onClick: () => music.setMuted(!music.muted) });
-  const sfxBtn = app.ui.addTopButton({ id: "btn-sfx", icon: "🔊", label: "Sound", title: "Sound effects and voices on or off", onClick: () => { music.ensure(); music.setSfxMuted(!music.sfxMuted); } });
+  // Two switches, always labelled: the score, and the sound effects with the voices.
+  const muteBtn = app.ui.addTopButton({ id: "btn-music", icon: "♫", label: "Music", title: "Music on or off", onClick: () => { music.ensure(); music.setMuted(!music.muted); } });
+  const sfxBtn = app.ui.addTopButton({ id: "btn-sfx", icon: "💥", label: "SFX", title: "Sound effects and voices on or off", onClick: () => { music.ensure(); music.setSfxMuted(!music.sfxMuted); } });
+  const setLabel = (btn, text) => { const l = btn?.querySelector(".lbl"); if (l) l.textContent = text; };
   music.onchange = () => {
     sfxBtn?.classList.toggle("muted", music.sfxMuted);
     sfxBtn?.setAttribute("aria-pressed", String(!music.sfxMuted));
+    setLabel(sfxBtn, music.sfxMuted ? "SFX off" : "SFX on");
+    setLabel(muteBtn, music.muted ? "Music off" : "Music on");
     pill.hidden = !(music.playing && !music.muted && music.needsGesture);
     muteBtn?.setAttribute("aria-pressed", String(!music.muted));
     muteBtn?.classList.toggle("muted", music.muted);
@@ -72,6 +76,7 @@ export function install(app) {
   window.addEventListener("keydown", firstGesture, true);
   // The intro tracks for menus, the cold open and the prologue; the marches for the missions; the Core's for the end.
   const scoreFor = (name, params) => {
+    if (document.body.classList.contains("intro-fake")) return; // the cold open runs its own score (intro.js)
     const sc = params?.scenario;
     music.setTrack(name !== "battle" || sc === "prologue" ? "intro" : sc === "ending" ? "core" : "battle");
     if (music.playing) music.setLevel(name === "battle" ? 0.45 : 0.6, 1.5);

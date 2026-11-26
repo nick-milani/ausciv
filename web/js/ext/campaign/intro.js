@@ -32,11 +32,12 @@ export function playIntro(app, { music, startBattle }) {
   app.ui.setMapToggle("hologram", false);
   app.ui.setMapToggle("retro", false);
   // Every time: from black, on the whole continent at the furthest zoom (no flight out from wherever we were), with
-  // the music silenced until the glitch brings the song in again from its top.
+  // the calm theme playing until the strike, then the metal from its top.
   const black = document.createElement("div");
   black.className = "intro-black";
   body.append(black);
-  music?.stop({ fadeOut: 0.4 });
+  // The bait has its own music: a calm, pleasant board-game map theme (the strike kills it with a tape-stop).
+  music?.restart("calm", { fadeIn: 2 });
   app.home();
   const c = app.cam;
   if (c.flight) { c.x = c.flight.x1; c.y = c.flight.y1; c.scale = c.flight.s1; c.stop(); }
@@ -136,6 +137,7 @@ export function playIntro(app, { music, startBattle }) {
     await sleep(1450);
     // The hit.
     hitAt = performance.now();
+    music?.tapeStop?.(0.9);
     music?.cine?.("impact");
     setTimeout(() => music?.cine?.("emp"), 180);
     const flash = document.createElement("div");

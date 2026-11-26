@@ -846,3 +846,7 @@ body.retro .panel, body.retro .camp-card, body.retro .cm-inner { text-shadow: 1p
 body.intro-shake { animation: intro-shake .09s linear infinite; }
 @keyframes intro-shake { 0% { transform: translate(9px, -6px); } 25% { transform: translate(-11px, 4px); } 50% { transform: translate(6px, 9px); }
   75% { transform: translate(-7px, -10px); } 100% { transform: translate(4px, 3px); } }
+/* The two sound switches keep their labels on narrow screens (an icon alone read as two "sound" buttons). */
+#btn-music .lbl, #btn-sfx .lbl { display: inline !important; }
+#btn-music.muted, #btn-sfx.muted { opacity: .55; }
+#btn-music.muted .lbl, #btn-sfx.muted .lbl { text-decoration: line-through; }
