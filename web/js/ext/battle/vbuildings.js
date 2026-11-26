@@ -359,7 +359,7 @@ function billboard(g, px, t, x, y, F) {
   for (const u of [0.25, 0.75]) { const p = inset(u, 1.05); g.fillStyle = "#2a2a2e"; g.fillRect(p[0] - 0.03, p[1] - 0.02, 0.06, 0.04); const lg = g.createRadialGradient(p[0], p[1], 0, p[0], p[1] + 0.2, 0.4); lg.addColorStop(0, `rgba(255,250,220,${0.5 * lit})`); lg.addColorStop(1, "rgba(255,250,220,0)"); g.fillStyle = lg; g.fillRect(p[0] - 0.4, p[1], 0.8, 0.5); }
 }
 
-function megaCore(g, px, t, x, y, F) {
+function mythicCore(g, px, t, x, y, F) {
   const P = painter(g, px, t);
   P.pad(x, y, 3, 3, 45);
   const cx = x + 1.5, cy = y + 1.55;
@@ -448,7 +448,7 @@ const ART = {
   motor_pool: motorPool,
   billboard,
   gun_tower: (g, px, t, x, y, F, A) => gunTower(g, px, t, x, y, A.aim ?? 2.4, F, A.shotAge),
-  mega_core: megaCore,
+  mythic_core: mythicCore,
 };
 export const hasBuildingArt = (type) => !!ART[type];
 
