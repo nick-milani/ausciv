@@ -704,8 +704,8 @@ export function install(app) {
   });
   function retryCard(title, reason, id, who = "harrow") {
     showCard("camp-result lost", `<h2>${esc(title)}</h2><p>${esc(reason || "")}</p>
-      <div class="br-buttons"><button class="btn primary" data-a="retry">Try again</button><button class="btn" data-a="menu">Menu</button></div>`,
-    { retry: () => battle(id), menu: () => { closeCard(); openMenu(); } }, { who, line: reason });
+      <div class="br-buttons"><button class="btn primary" data-a="retry">Try again</button>${id === "prologue" ? "" : '<button class="btn" data-a="map">Campaign map</button>'}<button class="btn" data-a="menu">Menu</button></div>`,
+    { retry: () => battle(id), map: () => { closeCard(); app.setMode("campaign"); }, menu: () => { closeCard(); openMenu(); } }, { who, line: reason });
   }
 
   // --- #cutscene=<id> ----------------------------------------------------------------------------------------------------
