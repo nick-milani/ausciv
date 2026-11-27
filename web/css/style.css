@@ -506,10 +506,11 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .lens-picker { width: auto; margin: 0 8px; max-height: 60vh; }
   .lp-body { grid-template-columns: 1fr; }
 
-  #minimap-wrap { display: none; bottom: 64px; left: 8px; }
+  /* Above the bottom bar, which grows by the home-bar inset on an iPhone (the toggle sat half under it). */
+  #minimap-wrap { display: none; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); left: max(8px, env(safe-area-inset-left, 0px)); }
   body.minimap-on #minimap-wrap { display: block; }
   .minimap-toggle {
-    display: grid; place-items: center; position: fixed; left: 8px; bottom: 60px; z-index: 11; width: 38px; height: 38px; padding: 0;
+    display: grid; place-items: center; position: fixed; left: max(8px, env(safe-area-inset-left, 0px)); bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 11; width: 38px; height: 38px; padding: 0;
     cursor: pointer; color: var(--gold-bright); border-radius: 50%;
   }
   body.minimap-on .minimap-toggle { bottom: auto; top: 50px; }
