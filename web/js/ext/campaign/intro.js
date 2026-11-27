@@ -12,7 +12,7 @@
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIVE_MS = 22000; // the dive: long and slow, and nothing the player does skips or speeds it
-const STRIKE_ZOOM = 2.4; // the strike's view: the target in the middle at this many times the home view's zoom
+const STRIKE_ZOOM = 6; // the strike's view: the Pilbara filling the screen, the target in the middle (× the home zoom)
 // How Australia got here: a timeline card the player reads at their own pace, after the strike on Australia, before the dive.
 const TIMELINE = [
   ["2036", "Core Zero, the AI trusted with world trade, goes rogue. Every port on Earth stops."],
@@ -273,10 +273,11 @@ export function playIntro(app, { music, startBattle }) {
     app.selectCity?.(null);
     const c0 = app.cam;
     c0.stop();
-    c0.flyTo(strikeView.x, strikeView.y, strikeView.s, 1600, { maxStep: 1 / 30 }); // over to the target at once, the same view for all
+    c0.flyTo(strikeView.x, strikeView.y, strikeView.s, 3200, { maxStep: 1 / 30 }); // over to the Pilbara at once, slow enough to follow
     while (c0.flight) await sleep(30);
     for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the battle's tiles (under the flight) first
     await strike(target);
+    await sleep(1400); // a beat on the smoking Pilbara before the archive card
     await timeline(); // the lore, after Australia is hit and before the dive, read at the player's own pace
 
     // The switch.
