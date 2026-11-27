@@ -530,7 +530,7 @@
     }
   },
   "music": {
-    "src": "assets/music/iron-march.mp3",
-    "start": 16
+    "src": "assets/music/iron-march-2.mp3",
+    "start": 8
   }
 }
