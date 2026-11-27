@@ -4,12 +4,12 @@
 // field is filled in, so the cutscene player picks them up (it falls back to the code-drawn placeholders).
 //
 //   node tools/stills.mjs                     # whatever is missing
-//   node tools/stills.mjs --only twist        # one cutscene (twist | briefing | ending), or a cast name (QUILL)
+//   node tools/stills.mjs --only twist        # one cutscene (twist | briefing | ending), or a cast name (HARROW)
 //   node tools/stills.mjs --force             # redo even the ones that exist (with --only, just those)
 //   node tools/stills.mjs --recast            # redo the character portraits too
 //   node tools/stills.mjs --cast-only         # just the character portraits (check them before the shots)
 //   node tools/stills.mjs --dry               # list what it would make, no calls
-//   node tools/stills.mjs --heads             # the talking-head frames for the in-game cards (--only QUILL)
+//   node tools/stills.mjs --heads             # the talking-head frames for the in-game cards (--only HARROW)
 //   node tools/stills.mjs --edit assets/cutscenes/twist-5.jpg "the sign reads X"   # one change to an existing still
 //
 // The key: GEMINI_API_KEY in the environment or in ausciv/.env (gitignored). It is never printed. The model: the

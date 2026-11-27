@@ -11,7 +11,7 @@ import { css, shade, mix } from "../../color.js";
 
 export const SKIN = [[59, 34, 25], [90, 52, 34], [122, 74, 46], [156, 100, 64], [180, 122, 82], [201, 143, 101], [220, 165, 125], [236, 193, 154]];
 export const FACTION = {
-  // The Collective: sky-blue paint and hi-vis, so they pop off the red dirt and never read as the ember-trimmed enemy.
+  // The Collective: sky-blue paint and cyan trim, so they pop off the red dirt and never read as the ember-trimmed enemy.
   collective: { body: [38, 112, 168], dark: [18, 52, 84], light: [120, 182, 228], trim: [64, 232, 255], metal: [150, 148, 144], cloth: [44, 104, 150] },
   compact: { body: [38, 38, 46], dark: [16, 16, 20], light: [92, 92, 104], trim: [224, 176, 64], metal: [176, 150, 90], cloth: [30, 30, 36] },
   // The Deep Seam: the Compact's hardliners, soot-black with ember trim.
@@ -360,7 +360,7 @@ export function infantry(g, px, t, x, y, dir, { moving = false, skin = 3, kind =
     for (const ox of [-0.075, 0.075]) { g.beginPath(); g.ellipse(ox, -0.32, 0.04, 0.028, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
     g.fillStyle = "#c8a24a"; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(-0.04 + k * 0.027, -0.24, px * 1.2, 0, Math.PI * 2); g.fill(); } // studs
   } else if (!back) {
-    g.fillStyle = "#e8e23a"; g.fillRect(-0.05, -0.33, 0.1, 0.12); // hi-vis vest
+    g.fillStyle = "#3a3634"; g.fillRect(-0.05, -0.33, 0.1, 0.12); // a dark work vest
     g.fillStyle = css(F.trim); g.fillRect(-0.05, -0.27, 0.1, 0.018);
   } else {
     g.fillStyle = "#e8a83a"; g.fillRect(-0.055, -0.33, 0.11, 0.15);

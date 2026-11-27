@@ -10,6 +10,8 @@
 
 import { FRAME_W, FRAME_H, vhsFrame, medianCut, paletteLut } from "./vhs.js";
 import { drawStill } from "./stills.js";
+import { esc } from "../../format.js";
+import { villain } from "../../ui/villain.js";
 
 const SRC_W = 640, SRC_H = 400; // placeholder stills are painted at twice the frame size, for the pans
 const CUT = 0.35; // seconds of tracking glitch at each cut
@@ -134,7 +136,7 @@ export function playCutscene(scene, { onShot } = {}) {
       t0 = performance.now();
       const s = shots[k];
       who.textContent = s.speaker ? `${s.speaker}: ` : "";
-      line.textContent = "";
+      line.textContent = ""; line.dataset.n = "0";
       onShot?.(k, s);
     }
 
@@ -146,7 +148,7 @@ export function playCutscene(scene, { onShot } = {}) {
       // Typewriter subtitles.
       const text = s.line || "";
       const n = Math.min(text.length, Math.floor(t * 38));
-      if (line.textContent.length !== n) line.textContent = text.slice(0, n);
+      if (line.dataset.n !== String(n)) { line.dataset.n = n; line.innerHTML = villain(esc(text.slice(0, n))); } // Core Zero lights up once typed
       // The still, panned and zoomed, into the 320×200 frame.
       const e = t / dur, ease = e * e * (3 - 2 * e);
       const [ax, ay, az] = s.from || [0.5, 0.5, 1], [bx, by, bz] = s.to || s.from || [0.5, 0.5, 1.12];

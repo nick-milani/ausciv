@@ -71,7 +71,7 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
   } else if (suit) {
     if (!back) { g.fillStyle = "#e8e4dc"; g.beginPath(); g.moveTo(-0.022, -0.34); g.lineTo(0.022, -0.34); g.lineTo(0, -0.27); g.closePath(); g.fill(); g.fillStyle = css(F.trim); g.fillRect(-0.006, -0.33, 0.012, 0.07); }
   } else {
-    g.fillStyle = "#e8e23a"; g.fillRect(-0.052, -0.33 - breathe, 0.104, back ? 0.15 : 0.12); // hi-vis vest
+    g.fillStyle = css(shade(F.cloth, -0.12)); g.fillRect(-0.052, -0.33 - breathe, 0.104, back ? 0.15 : 0.12); // a work vest in the faction colours
     g.fillStyle = css(F.trim); g.fillRect(-0.052, -0.28, 0.104, 0.017); if (back) g.fillRect(-0.052, -0.235, 0.104, 0.017);
   }
   // Arms and weapon: arms swing on the march; the weapon jumps back when it fires.

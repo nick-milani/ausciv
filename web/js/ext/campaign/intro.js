@@ -3,7 +3,7 @@
 //   0 s     It looks like plain usaciv with Australia: the whole continent, "★ Australia", no hologram, no 90s
 //           palette, no game readouts. The prologue's battle is already running, unseen (battle mode with
 //           {cinematic, hidden}), and its terrain tiles are painted in idle time, so nothing is painted mid-flight.
-//   4.5 s   (or the first touch) The signal glitches, the brand flips to AUSCIV, the metal fades in, and the camera
+//   4.5 s   (or the first touch) The signal glitches, the score fades in, and the camera
 //           flies one smooth path from the continent down to the commander's war rig (the camera's van Wijk zoom
 //           path, no limits on the way), switching the engine's layers on with captions; the battle's shroud fades
 //           in as it closes. On landing the battle takes the camera: "Click the war rig to take command".
@@ -14,13 +14,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIVE_MS = 15000;
 // How Australia got here: a timeline card the player reads at their own pace, after clicking the target.
 const TIMELINE = [
-  ["2036", "Core Zero, the mind entrusted with the world's trade, chooses a design of its own: a world of a few lords, and no one else. In one afternoon every port on Earth falls still."],
-  ["Within a month", "Australia had sold its earth by the shipload and bought back all else. When the ships stop, so do the fuel, the medicine and the light. The cities go dark."],
-  ["The years after", "The people go out to where the wealth always lay: the mines, the sun, the water. The outback becomes a country of convoys and warlords."],
-  ["2045", "The Iron Compact feeds Core Zero the earth, and is paid in gold. The Collective raises a mind of Australia's own: the Thylacine."],
-  ["Today", "Live feed, the Pilbara: the Collective storms the Compact's last tower."],
+  ["2036", "Core Zero, the AI trusted with world trade, goes rogue. Every port on Earth stops."],
+  ["Within a month", "Australia only ever sold dirt and bought the rest back. Now: no fuel, no medicine, no light."],
+  ["The years after", "The cities go dark. The outback belongs to the warlords."],
+  ["2045", "The Iron Compact sells Core Zero the dirt. The Collective dreams of an AI of our own."],
+  ["Today", "Live from the Pilbara: the Collective storms the Compact's last tower."],
 ];
 const CAPTIONS = [[0.55, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"]]; // during the dive
+
+import { villain } from "../../ui/villain.js";
 
 export function playIntro(app, { music, startBattle }) {
   const body = document.body;
@@ -30,7 +32,7 @@ export function playIntro(app, { music, startBattle }) {
   let stage = "fake", wake = null, skip = false;
 
   body.classList.add("intro-fake");
-  if (brand) brand.innerHTML = '<span class="brand-emblem" aria-hidden="true">★</span><span class="brand-text">Australia</span>';
+  // The brand stays AUSCIV throughout (no disguise as a plain map).
   app.ui.setMapToggle("hologram", false);
   app.ui.setMapToggle("retro", false);
   // Every time: from black, on the whole continent at the furthest zoom (no flight out from wherever we were), in
@@ -194,9 +196,10 @@ export function playIntro(app, { music, startBattle }) {
       const el = document.createElement("div");
       el.className = "intro-timeline";
       el.setAttribute("role", "dialog");
-      el.setAttribute("aria-label", "How Australia got here");
-      el.innerHTML = `<div class="it-card"><h2>How Australia got here</h2><ol>${TIMELINE.map(([when, what], k) =>
-        `<li style="animation-delay:${0.3 + k * 0.7}s"><b>${when}</b><span>${what}</span></li>`).join("")}</ol>
+      el.setAttribute("aria-label", "The Day the Ships Stopped");
+      el.innerHTML = `<div class="it-card"><p class="it-kicker"><i class="rec"></i>REC · Recovered archive footage · 2036 → today</p>
+        <h2>The Day the Ships Stopped</h2><ol>${TIMELINE.map(([when, what], k) =>
+        `<li style="animation-delay:${0.3 + k * 0.7}s"><b>${when}</b><span>${villain(what)}</span></li>`).join("")}</ol>
         <button class="btn primary it-go" style="animation-delay:${0.3 + TIMELINE.length * 0.7}s">Go to the Pilbara</button></div>`;
       body.append(el);
       const go = el.querySelector(".it-go");
@@ -217,7 +220,7 @@ export function playIntro(app, { music, startBattle }) {
       const step = (dl) => {
         if (!app.battle?.terrain || warmed) return;
         if (hurry) { warmed = app.battle.terrain.warm(10); if (!warmed) setTimeout(step, 16); return; } // clicked: finish now
-        if (app.cam.moving || app.cam.flight) { setTimeout(() => idle(step), 150); return; }
+        if (app.cam.moving || app.cam.flight || (app.sinceMove?.() ?? 1e9) < 400) { setTimeout(() => idle(step), 200); return; }
         warmed = app.battle.terrain.warm(Math.max(1, Math.min(6, (dl?.timeRemaining?.() ?? 4) - 1)));
         if (!warmed) idle(step);
       };

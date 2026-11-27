@@ -26,6 +26,7 @@ import { withSide } from "../../game/variants.js";
 import { replaySteps } from "../../game/replay.js";
 import { boxSelect, pickUnit, mergeSelection, createGroups } from "../../game/select.js";
 import { setHud } from "../../ui/topbar.js";
+import { villain } from "../../ui/villain.js";
 import { createTerrain } from "./terrain.js";
 import { createFog } from "./fog.js";
 import { drawUnit, drawSelection } from "./units.js";
@@ -460,14 +461,14 @@ export function install(app) {
     if (sig === missionSig) { talkTip(tip); return; }
     missionSig = sig;
     missionEl.hidden = false;
-    missionBody.innerHTML = `<h3>Objectives</h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
-      ${tip ? `<p class="bm-tip"><b>${B.sim.players[B.me]?.faction === "deepseam" ? "FOREMAN" : "QUILL"}</b> ${tip.text}</p>` : ""}`;
-    // Dr Quill on the comms link, talking each time a new tip comes up.
+    missionBody.innerHTML = villain(`<h3>Objectives</h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
+      ${tip ? `<p class="bm-tip"><b>${B.sim.players[B.me]?.faction === "deepseam" ? "FOREMAN" : "HARROW"}</b> ${tip.text}</p>` : ""}`);
+    // Doc Harrow on the comms link, talking each time a new tip comes up.
     tipFace.hidden = !tip;
-    if (tip && !tipHead && app.campaign?.mountHead) tipHead = app.campaign.mountHead(tipFace, B.sim.players[B.me]?.faction === "deepseam" ? "foreman" : "quill", { size: 64 });
+    if (tip && !tipHead && app.campaign?.mountHead) tipHead = app.campaign.mountHead(tipFace, B.sim.players[B.me]?.faction === "deepseam" ? "foreman" : "harrow", { size: 64 });
     talkTip(tip);
   }
-  /** Dr Quill (or the Foreman) talks each new tip, but not over the rally on the radio. */
+  /** Doc Harrow (or the Foreman) talks each new tip, but not over the rally on the radio. */
   function talkTip(tip) {
     if (tip && tip.text !== lastTip && radioEl.hidden) { lastTip = tip.text; tipHead?.talk(app.campaign.sayTime(tip.text)); }
   }
@@ -525,7 +526,7 @@ export function install(app) {
     const won = r.winners.includes(B.me);
     const P = B.sim.players[B.me];
     resultEl.innerHTML = `<h2>${won ? "Mission accomplished" : "Mission failed"}</h2>
-      <p>${r.mission?.reason || (won ? "The Iron Compact's base is rubble." : "Your base has fallen.")}</p>
+      <p>${villain(r.mission?.reason || (won ? "The Iron Compact's base is rubble." : "Your base has fallen."))}</p>
       <dl><dt>Time</dt><dd>${Math.floor(B.sim.tick / 20 / 60)}:${String(Math.floor(B.sim.tick / 20) % 60).padStart(2, "0")}</dd>
         <dt>Enemies destroyed</dt><dd>${P.kills}</dd><dt>Losses</dt><dd>${P.losses}</dd>
         <dt>Credits earned</dt><dd>${Math.floor(P.earned).toLocaleString("en-AU")}</dd></dl>

@@ -65,15 +65,15 @@ function figure(g, x, y, s, { skin, coat = "#222", hat = null, back = false, glo
   }
 }
 
-/** Leader portraits (briefing hologram and cutscenes). who: "quill" | "foreman" | "core". */
+/** Leader portraits (briefing hologram and cutscenes). who: "harrow" | "foreman" | "core". */
 export function drawPortrait(g, w, h, who, t = 0) {
   if (who === "core") return drawCoreEye(g, w, h, t);
   bg(g, w, h, who === "foreman" ? "#140806" : "#06202c", who === "foreman" ? "#2a0e06" : "#02080e");
   const cx = w / 2, cy = h * 0.42, s = Math.min(w, h) * 0.2;
-  if (who === "quill") {
-    // Dr Aurora Quill, the Collective's chief scientist: lab coat over welded leather, goggles up, steel-capped.
+  if (who === "harrow") {
+    // Doc Harrow, the Collective's chief engineer: a patched oilskin coat, a scruffy dark beard, goggles up, a rough grin.
     glow(g, cx, cy, s * 4, "rgba(54,224,255,A)", 0.35);
-    g.fillStyle = "#e8e6df"; // lab coat
+    g.fillStyle = "#6a4a2a"; // the oilskin coat
     g.beginPath();
     g.moveTo(cx - s * 2.8, h);
     g.quadraticCurveTo(cx - s * 2.6, cy + s * 1.6, cx - s * 0.9, cy + s * 1.15);
@@ -89,14 +89,18 @@ export function drawPortrait(g, w, h, who, t = 0) {
     g.fill();
     g.fillStyle = "#36e0ff";
     g.fillRect(cx - s * 2.2, cy + s * 2.6, s * 0.9, s * 0.12); // a cyan patch on the sleeve
-    g.fillStyle = SKIN[2];
+    g.fillStyle = SKIN[4];
     g.fillRect(cx - s * 0.38, cy + s * 0.6, s * 0.76, s * 0.7);
     g.beginPath();
     g.ellipse(cx, cy, s * 0.82, s, 0, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = "#1a0e0a"; // close-cropped curls
+    g.fillStyle = "#2a1c14"; // a wiry dark mop
     g.beginPath();
-    g.ellipse(cx, cy - s * 0.45, s * 0.9, s * 0.62, 0, Math.PI, 0);
+    g.ellipse(cx, cy - s * 0.48, s * 0.98, s * 0.7, 0, Math.PI, 0);
+    g.fill();
+    g.fillStyle = "#4a4440"; // the scruffy dark beard
+    g.beginPath();
+    g.ellipse(cx, cy + s * 0.55, s * 0.78, s * 0.55, 0, 0, Math.PI);
     g.fill();
     g.fillStyle = "#2a2a30"; // welding goggles pushed up
     g.fillRect(cx - s * 0.8, cy - s * 0.62, s * 1.6, s * 0.3);
@@ -196,7 +200,7 @@ const STILLS = {
     vignette(g, w, h);
   },
   foreman(g, w, h, t) { drawPortrait(g, w, h, "foreman", t); },
-  quill(g, w, h, t) { drawPortrait(g, w, h, "quill", t); },
+  harrow(g, w, h, t) { drawPortrait(g, w, h, "harrow", t); },
   core_eye(g, w, h, t) { drawCoreEye(g, w, h, t); },
   countdown(g, w, h, t, shot) {
     bg(g, w, h, "#100004", "#000");

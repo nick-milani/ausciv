@@ -4,7 +4,7 @@
 // (an adaptive 256-colour palette, colour bleed, a tracking glitch now and then). Falls back to the portrait drawn in
 // code (stills.js) when the frames are missing.
 //
-//   const h = mountHead(el, "quill", {size: 120})   h.talk(seconds)   h.stop()   h.destroy()
+//   const h = mountHead(el, "harrow", {size: 120})   h.talk(seconds)   h.stop()   h.destroy()
 
 import { vhsFrame, medianCut, paletteLut } from "./vhs.js";
 import { drawPortrait } from "./stills.js";
@@ -66,7 +66,7 @@ export function mountHead(el, who, { size = 120 } = {}) {
     if (!alive) return;
     const f = pick(now);
     if (set) g.drawImage(set.img[f], 0, 0, RES, RES);
-    else drawPortrait(g, RES, RES, who === "foreman" ? "foreman" : who === "core" ? "core" : "quill", now / 1000);
+    else drawPortrait(g, RES, RES, who === "foreman" ? "foreman" : who === "core" ? "core" : "harrow", now / 1000);
     const im = g.getImageData(0, 0, RES, RES);
     const glitch = Math.random() < 0.015 ? 0.5 : 0;
     vhsFrame(im.data, RES, RES, { frame: Math.floor(now / 80), cut: glitch, palette: set?.palette, lut: set?.lut });

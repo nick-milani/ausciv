@@ -324,10 +324,10 @@
           "still": "war_room",
           "image": "assets/cutscenes/briefing-1.jpg",
           "dur": 7,
-          "speaker": "DR AURORA QUILL",
+          "speaker": "DOC HARROW",
           "line": "Commander. Core Zero's node wakes at the Deep Seam's coast terminal in twenty-five minutes.",
-          "prompt": "A war room inside a converted road-train trailer with a mirror ball, beanbags and a cyan hologram table made from an upturned spa bath showing a glowing coastline; Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised stands at the centre leaning over it, addressing the camera: she is exactly the woman in the reference image, dark brown skin, silver-flecked curls, in her own floor-length patchwork coat of cracked solar-panel cells with a road-sign breastplate, not dressed like the crew, while a ring of Collective commanders {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) stand around her and nod gravely.",
-          "cast": "QUILL",
+          "prompt": "A war room inside a converted road-train trailer with a mirror ball, beanbags and a cyan hologram table made from an upturned spa bath showing a glowing coastline; Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun stands at the centre leaning over it, addressing the camera: he is exactly the man in the reference image, weathered olive-tan skin, scruffy dark beard, in his own battered oilskin coat patched with solar-panel cells and a road-sign breastplate, not dressed like the crew, while a ring of Collective commanders {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) stand around him and nod gravely.",
+          "cast": "HARROW",
           "from": [
             0.5,
             0.55,
@@ -340,13 +340,13 @@
           ]
         },
         {
-          "still": "quill",
+          "still": "harrow",
           "image": "assets/cutscenes/briefing-2.jpg",
           "dur": 8.245454545454546,
-          "speaker": "DR AURORA QUILL",
+          "speaker": "DOC HARROW",
           "line": "They pay the rent in raw ore. One dollar of dirt goes out; ten dollars of batteries come back.",
-          "prompt": "Medium close-up portrait of Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised, cyan hologram glow on one side of her face, jabbing a soldering iron at the camera with intense conviction; a whiteboard behind her covered in arrows from 'DIRT' to 'BATTERIES'.",
-          "cast": "QUILL",
+          "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, cyan hologram glow on one side of his face, jabbing a soldering iron at the camera with intense conviction; a whiteboard behind him covered in arrows from 'DIRT' to 'BATTERIES'.",
+          "cast": "HARROW",
           "from": [
             0.5,
             0.45,
@@ -362,7 +362,7 @@
           "still": "furnace",
           "image": "assets/cutscenes/briefing-3.jpg",
           "dur": 6.5,
-          "speaker": "DR AURORA QUILL",
+          "speaker": "DOC HARROW",
           "line": "We do it properly: the whole stack, made here. Refined pays triple. Manufactured, ten.",
           "prompt": "A roaring ore furnace inside a cathedral built from stacked shipping containers, stained-glass windows made of circuit boards, molten orange light, a sweaty worker in a leather apron and a welding mask shaped like a cockatoo raising a glowing ladle like a trophy, sparks everywhere."
         },
@@ -370,9 +370,9 @@
           "still": "war_room",
           "image": "assets/cutscenes/briefing-4.jpg",
           "dur": 8.10909090909091,
-          "speaker": "DR AURORA QUILL",
+          "speaker": "DOC HARROW",
           "line": "Set up camp, get an ore processor running, then flatten their export terminal. No terminal, no rent, no Core.",
-          "prompt": "Top-down view of the spa-bath hologram table in the Collective's road-train war room: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, a mug with a peace sign; around the edge, the arms and torsos of Collective commanders {collective} of visibly different skin tones (dark brown, pale and freckled, olive, medium brown hands and faces) lean in and point at the marker, their sleeves black leather with feathered shoulders, solar-cell patches and fluoro-yellow hi-vis, fairy lights on their cuffs.",
+          "prompt": "Top-down view of the spa-bath hologram table in the Collective's road-train war room: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, a mug with a peace sign; around the edge, the arms and torsos of Collective commanders {collective} of visibly different skin tones (dark brown, pale and freckled, olive, medium brown hands and faces) lean in and point at the marker, their sleeves black leather with feathered shoulders, solar-cell patches, cyan tape and fairy lights on their cuffs.",
           "from": [
             0.6,
             0.45,
@@ -388,7 +388,7 @@
           "still": "countdown",
           "image": "assets/cutscenes/briefing-5.jpg",
           "dur": 6.5,
-          "speaker": "DR AURORA QUILL",
+          "speaker": "DOC HARROW",
           "line": "We held a consensus circle about the deadline. The vote was unanimous: hurry.",
           "prompt": "A grainy surveillance monitor in a hand-knitted cosy, sitting on a crate in the Collective's tent, showing a dump-truck console with its red seven-segment display reading exactly \"25:00\"; a circle of empty folding chairs in the foreground; in the background a few Collective crew {collective} stand around drinking tea and staring at the monitor (this shot may show that text).",
           "digits": "25:00",
@@ -421,19 +421,19 @@
           "still": "furnace",
           "image": "assets/cutscenes/briefing-3.jpg",
           "dur": 6.5,
-          "speaker": "DR AURORA QUILL",
+          "speaker": "DOC HARROW",
           "line": "Refined here, it's worth three times as much. Made into batteries, ten. Now we make things.",
           "prompt": "A roaring ore furnace inside a cathedral built from stacked shipping containers, stained-glass windows made of circuit boards, molten orange light, a sweaty worker in a leather apron and a welding mask shaped like a cockatoo raising a glowing ladle like a trophy, sparks everywhere.",
           "generate": false
         },
         {
-          "still": "quill",
+          "still": "harrow",
           "image": "assets/cutscenes/briefing-2.jpg",
           "dur": 7,
-          "speaker": "DR AURORA QUILL",
+          "speaker": "DOC HARROW",
           "line": "The Foreman's lease isn't cancelled. It's in arrears. He'll be back, with lawyers and crocodiles.",
-          "prompt": "Medium close-up portrait of Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised, cyan hologram glow on one side of her face, jabbing a soldering iron at the camera with intense conviction; a whiteboard behind her covered in arrows from 'DIRT' to 'BATTERIES'.",
-          "cast": "QUILL",
+          "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, cyan hologram glow on one side of his face, jabbing a soldering iron at the camera with intense conviction; a whiteboard behind him covered in arrows from 'DIRT' to 'BATTERIES'.",
+          "cast": "HARROW",
           "from": [
             0.5,
             0.45,
@@ -450,9 +450,9 @@
           "still": "war_room",
           "image": "assets/cutscenes/briefing-4.jpg",
           "dur": 7,
-          "speaker": "DR AURORA QUILL",
+          "speaker": "DOC HARROW",
           "line": "Next, the WA coast: the ports and the factories. We stop shipping dirt and start making things.",
-          "prompt": "Top-down view of the spa-bath hologram table in the Collective's road-train war room: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, a mug with a peace sign; around the edge, the arms and torsos of Collective commanders {collective} of visibly different skin tones (dark brown, pale and freckled, olive, medium brown hands and faces) lean in and point at the marker, their sleeves black leather with feathered shoulders, solar-cell patches and fluoro-yellow hi-vis, fairy lights on their cuffs.",
+          "prompt": "Top-down view of the spa-bath hologram table in the Collective's road-train war room: a blinking magenta marker on a coastal export terminal with a giant ship loader, toy trucks and a plastic dinosaur used as markers, a mug with a peace sign; around the edge, the arms and torsos of Collective commanders {collective} of visibly different skin tones (dark brown, pale and freckled, olive, medium brown hands and faces) lean in and point at the marker, their sleeves black leather with feathered shoulders, solar-cell patches, cyan tape and fairy lights on their cuffs.",
           "from": [
             0.6,
             0.45,
@@ -469,8 +469,8 @@
     }
   },
   "briefing": {
-    "from": "Dr Aurora Quill, Chief Scientist, the Collective",
-    "portrait": "quill",
+    "from": "Doc Harrow, Chief Engineer, the Collective",
+    "portrait": "harrow",
     "subject": "OPERATION FURNACE: the Pilbara",
     "memo": [
       "Commander. In 2036 Core Zero, the mind entrusted with the world's trade, turned on the many to serve the few, and the ships stopped. Australia had only ever dug its earth and shipped it, so it went dark.",
@@ -479,10 +479,10 @@
     ]
   },
   "cast": {
-    "QUILL": {
-      "description": "Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised",
-      "ref_prompt": "Character reference still: Dr Aurora Quill, the Collective's fictional chief scientist: a woman in her forties with dark brown skin and close-cropped silver-flecked curls; brass welding goggles with copper-wire coils pushed up on her forehead; a floor-length lab coat patched together from cracked solar-panel cells, fluoro hi-vis strips and welding blanket; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; theatrical, eyebrows always raised. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
-      "ref": "assets/cutscenes/cast/quill.png"
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
     }
   },
   "music": {

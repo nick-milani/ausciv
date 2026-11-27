@@ -1065,8 +1065,8 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .it-card li { position: relative; display: grid; gap: 2px; opacity: 0; animation: it-line .6s ease-out forwards; text-align: left; }
 .it-card li::before { content: ""; position: absolute; left: -25px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #36e0ff; box-shadow: 0 0 8px #36e0ff; }
 .it-card li:last-child::before { background: #ff3030; box-shadow: 0 0 10px #ff3030; }
-.it-card li b { font: 700 13px var(--serif); letter-spacing: .2em; text-transform: uppercase; color: #36e0ff; }
-.it-card li:last-child b { color: #ff6a5a; }
+.it-card li > b { font: 700 13px var(--serif); letter-spacing: .2em; text-transform: uppercase; color: #36e0ff; }
+.it-card li:last-child > b { color: #ff6a5a; }
 .it-card li span { font-size: 17px; line-height: 1.45; color: var(--ink); }
 .it-go { opacity: 0; animation: it-line .5s ease-out forwards; }
 @keyframes it-line { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -1087,3 +1087,16 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .battle-radio .br-who i { width: 7px; height: 7px; border-radius: 50%; background: #ff3b6b; box-shadow: 0 0 8px #ff3b6b; animation: holo-blink .8s steps(2, end) infinite; }
 .battle-radio .br-line { font: 600 17px/1.35 var(--sans); color: #eefaff; text-shadow: 0 1px 0 #000; }
 @keyframes radio-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
+
+/* Core Zero, the villain: wherever its name is printed (ui/villain.js), red, glowing, with a faint glitch. */
+.villain { color: #ff3b5c !important; font-weight: 800; font-family: inherit; text-transform: none; letter-spacing: .03em; text-shadow: 0 0 8px rgba(255,40,80,.75), 1px 0 0 rgba(54,224,255,.35);
+  animation: villain-glitch 4s steps(1, end) infinite; white-space: nowrap; }
+@keyframes villain-glitch { 0%, 92%, 100% { transform: none; } 93% { transform: translateX(1px) skewX(-6deg); } 95% { transform: translateX(-1px); } }
+@media (prefers-reduced-motion: reduce) { .villain { animation: none; } }
+
+/* The cold open's archive card: recovered footage, big years down the side. */
+.it-kicker { margin: 0 0 6px; font: 700 11px var(--serif); letter-spacing: .24em; text-transform: uppercase; color: #ff6a5a; display: flex; align-items: center; gap: 8px; }
+.it-kicker .rec { width: 9px; height: 9px; border-radius: 50%; background: #ff3030; box-shadow: 0 0 8px #ff3030; animation: holo-blink 1s steps(2, end) infinite; }
+.it-card h2 { font-size: 30px; letter-spacing: .1em; text-shadow: 0 0 18px rgba(54,224,255,.35); }
+.it-card li { grid-template-columns: 7.5em 1fr; column-gap: 14px; align-items: baseline; }
+.it-card li > b { font-size: 15px; }

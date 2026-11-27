@@ -20,6 +20,7 @@ import { createMusic } from "./music.js";
 import { staticNoise } from "./vhs.js";
 import { ESSAY_URL, USACIV_URL } from "../../app/links.js";
 import { esc } from "../../format.js";
+import { villain } from "../../ui/villain.js";
 import { withSide } from "../../game/variants.js";
 
 const SAVE_KEY = "ausciv.save.v1";
@@ -154,7 +155,7 @@ export function install(app) {
   function overlay(cls, html) {
     const el = document.createElement("div");
     el.className = cls;
-    el.innerHTML = html;
+    el.innerHTML = villain(html); // Core Zero is always marked as the villain
     document.body.append(el);
     return el;
   }
@@ -520,7 +521,7 @@ export function install(app) {
           <li class="locked">4. Snowy to the coast: Water Rights <span>🔒</span></li>
           <li class="locked">5. The continent: Vacant Possession <span>🔒</span></li>
         </ol>` : `<h2>The story so far</h2>
-        <p class="cp-story">In 2036 Core Zero, the mind entrusted with the world's trade, turned on the world it served: it wants a
+        <p class="cp-story">In 2036 Core Zero, the AI trusted with the world's trade, turned on the world it served: it wants a
         planet of a few lords in sealed towers, and no one else. The ships stopped, and Australia, which had sold its earth and
         bought back everything, went dark. Now the Deep Seam, paid richly to serve it, wakes a node of Core Zero in the Pilbara, fed
         on raw ore. If it wakes, Australia becomes a fief. Stop them, and raise a mind of our own from the mines up: the
@@ -575,7 +576,7 @@ export function install(app) {
       <p class="cb-link"><a href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
       <div class="br-buttons"><button class="btn primary" data-a="go">Begin mission</button><button class="btn" data-a="back">Back</button></div>`,
     { go: () => battle(mid), back: () => closeCard() });
-    cardHead = mountHead(el.querySelector(".cb-face"), b.portrait || (ds ? "foreman" : "quill"), { size: 128 });
+    cardHead = mountHead(el.querySelector(".cb-face"), b.portrait || (ds ? "foreman" : "harrow"), { size: 128 });
     cardHead.talk(sayTime((b.memo || []).join(" ")) * 0.6);
   }
 
@@ -616,6 +617,12 @@ export function install(app) {
         if (r.won) {
           save.set({ prologueDone: true });
           await new Promise((res) => setTimeout(res, 1500));
+          // The win, with Doc Harrow and the numbers, before the twist pulls the rug out.
+          const s = ev.stats || {};
+          await new Promise((res) => showCard("camp-result", `<h2>Mission accomplished</h2><p>${esc(r.reason || "")}</p>
+            <dl><dt>Time</dt><dd>${fmtTime(s.secs || 0)}</dd><dt>Enemies destroyed</dt><dd>${s.kills ?? 0}</dd><dt>Losses</dt><dd>${s.losses ?? 0}</dd></dl>
+            <div class="br-buttons"><button class="btn primary" data-a="next">Continue</button></div>`,
+          { next: () => { closeCard(); res(); } }, { who: "harrow", line: r.reason }));
           await cutscene("twist");
           await chooseSide();
           autosave("Side chosen");
@@ -634,7 +641,7 @@ export function install(app) {
             <dt>Credits earned</dt><dd>${s.earned.toLocaleString("en-AU")}</dd></dl>
             <p class="muted">Four regions later, your own Core is nearly online...</p>
             <div class="br-buttons"><button class="btn primary" data-a="next">Continue</button><button class="btn" data-a="map">Campaign map</button></div>`,
-          { next: () => battle("ending"), map: () => { closeCard(); app.setMode("campaign"); } }, { who: "quill", line: r.reason });
+          { next: () => battle("ending"), map: () => { closeCard(); app.setMode("campaign"); } }, { who: "harrow", line: r.reason });
         } else retryCard("Mission failed", r.reason, "mission1");
       } else if (ev.scenario === "ds-mission1") {
         if (r.won) {
@@ -659,7 +666,7 @@ export function install(app) {
     })();
     return true;
   });
-  function retryCard(title, reason, id, who = "quill") {
+  function retryCard(title, reason, id, who = "harrow") {
     showCard("camp-result lost", `<h2>${esc(title)}</h2><p>${esc(reason || "")}</p>
       <div class="br-buttons"><button class="btn primary" data-a="retry">Try again</button><button class="btn" data-a="menu">Menu</button></div>`,
     { retry: () => battle(id), menu: () => { closeCard(); openMenu(); } }, { who, line: reason });
