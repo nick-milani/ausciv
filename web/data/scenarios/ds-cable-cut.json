@@ -368,7 +368,13 @@
   },
   "tutorial": [
     {
-      "text": "No base: what you landed with is all you have. Keep the drill tanks alive.",
+      "text": "No base: what you landed with is all you have. Press E to select everyone, then right-click the cable station up the coast to the east, or press T and they pick their own targets.",
+      "done": {
+        "ordered": true
+      }
+    },
+    {
+      "text": "Keep the drill tanks alive: pull a damaged one back behind the Croc-Dozer.",
       "done": {
         "after": 40
       }
@@ -458,5 +464,8 @@
       "ref": "assets/cutscenes/cast/foreman.png"
     }
   },
-  "music": {"src": "assets/music/high-voltage.mp3", "start": 0}
+  "music": {
+    "src": "assets/music/high-voltage.mp3",
+    "start": 0
+  }
 }

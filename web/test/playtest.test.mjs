@@ -60,3 +60,46 @@ test("no dead ends on the Deep Seam side either: no trucks and no money, the exp
     assert.ok(!sim.entities.some((e) => e.owner === enemy.id && e.type === "armoured_truck"), "the enemy got none");
   }
 });
+
+test("unit cap: at economy.unit_cap a finished unit waits in the factory, the menu says why, and it comes out when there is room", () => {
+  const sim = boot("ds-mission1");
+  const cap = techtree.economy.unit_cap;
+  assert.ok(cap >= 50, "a cap is set");
+  const P = sim.players[0];
+  const hq = sim.entities.find((e) => e.owner === 0 && e.kind === "building");
+  if (!sim.entities.some((e) => e.owner === 0 && e.type === "security_office")) { // a barracks to train from
+    const g = sim.grid;
+    outer: for (let r = 3; r < 20; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const cx = Math.round(hq.x - g.ox) + dx, cy = Math.round(hq.y - g.oy) + dy;
+      if (sim.canPlace(0, "security_office", cx, cy).ok) { sim.spawnBuilding({ type: "security_office", owner: 0, cx, cy }); break outer; }
+    }
+  }
+  const filler = [];
+  while (sim.unitCount(0) < cap) filler.push(sim.spawn({ type: "private_security", owner: 0, x: hq.x + 6 + (filler.length % 10) * 0.4, y: hq.y + 6 + Math.floor(filler.length / 10) * 0.4 }));
+  const opt = sim.options(0).find((o) => o.item === "private_security");
+  assert.equal(opt.status, "locked");
+  assert.match(opt.reason, /Unit limit/, JSON.stringify(opt));
+  P.credits = 5000;
+  sim.issue({ type: "build", owner: 0, item: "private_security" });
+  let capEvent = false;
+  for (let t = 0; t < 30 * TICK_HZ; t++) { sim.step(); if (sim.events.some((e) => e.type === "unit-cap" && e.owner === 0)) capEvent = true; }
+  assert.equal(sim.unitCount(0), cap, "nothing came out over the cap");
+  assert.ok(capEvent, "it said so");
+  sim.damage(filler[0], filler[0].hp + 1, { owner: 1, kind: "shell", from: 0 });
+  for (let t = 0; t < 3 * TICK_HZ; t++) sim.step();
+  assert.equal(sim.unitCount(0), cap, "the waiting unit took the free place");
+});
+
+test("ore running out is never silent: the last of a field says 'depleted', and a harvester with nowhere to dig says so", () => {
+  const sim = boot("ds-mission1");
+  const truck = sim.entities.find((e) => e.owner === 0 && e.job);
+  // Leave a single cell of ore, right under the truck.
+  const c = sim.grid.cellAt(truck.x, truck.y);
+  for (let k = 0; k < sim.ore.amount.length; k++) { sim.ore.amount[k] = 0; sim.ore.kind[k] = 0; }
+  sim.ore.amount[c] = 30; sim.ore.kind[c] = 1;
+  truck.job.state = "mine"; truck.moving = false; truck.path = null;
+  const seen = new Set();
+  for (let t = 0; t < 20 * TICK_HZ; t++) { sim.step(); for (const e of sim.events) if (e.owner === 0) seen.add(e.type); }
+  assert.ok(seen.has("ore-depleted"), "the field said it ran dry");
+  assert.ok(seen.has("no-ore"), "the idle harvester said it had nowhere to go");
+});

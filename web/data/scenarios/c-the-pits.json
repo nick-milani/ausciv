@@ -409,7 +409,7 @@
   },
   "tutorial": [
     {
-      "text": "A strike squad, no base. Take out the tower, then the post's Security Office.",
+      "text": "A strike squad, no base. Press E to select both, then right-click the gun tower to the east. Then the post's Security Office behind it.",
       "done": {
         "destroyed": {
           "type": "security_office",
@@ -515,5 +515,8 @@
       "ref": "assets/cutscenes/cast/harrow.png"
     }
   },
-  "music": {"src": "assets/music/deep-water.mp3", "start": 0}
+  "music": {
+    "src": "assets/music/deep-water.mp3",
+    "start": 0
+  }
 }

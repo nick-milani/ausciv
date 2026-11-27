@@ -312,15 +312,15 @@
   },
   "tutorial": [
     {
-      "text": "No base this time. Your crawlers carry the batteries: three must reach the east edge.",
+      "text": "No base: your crawlers carry the batteries, and three must reach the east edge. Drag a box round the crawlers, then right-click far to the east to drive them.",
       "done": {
-        "after": 15
+        "ordered": true
       }
     },
     {
-      "text": "Send the escorts ahead and the crawlers behind. Ambushes wait in the saltbush.",
+      "text": "Send the escorts ahead: press E to select your war rigs and utes, then right-click east of the crawlers. Ambushes wait in the saltbush.",
       "done": {
-        "ordered": true
+        "after": 75
       }
     },
     {
@@ -396,5 +396,8 @@
       "ref": "assets/cutscenes/cast/harrow.png"
     }
   },
-  "music": {"src": "assets/music/red-shift.mp3", "start": 0}
+  "music": {
+    "src": "assets/music/red-shift.mp3",
+    "start": 0
+  }
 }
