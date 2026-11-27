@@ -126,6 +126,8 @@ export function install(app) {
   };
   window.addEventListener("pointerdown", firstGesture, true);
   window.addEventListener("keydown", firstGesture, true);
+  // Build the audio graph in the first quiet moment after load, so the first click or scroll doesn't wait on it.
+  (window.requestIdleCallback || ((f) => setTimeout(f, 500)))(() => { try { music.prepare(); } catch { /* sound stays off */ } }, { timeout: 3000 });
   // The intro tracks for menus, the cold open and the prologue; the marches for the missions; the Core's for the end.
   // The score: each level (a battle) starts its own song from the top and loops it for the whole level (scenario
   // "music": {src, start}); the campaign map and the menus play the Bourne-style thriller takes; a cutscene's own song

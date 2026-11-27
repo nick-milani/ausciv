@@ -509,16 +509,26 @@ export function createTerrain(grid) {
   /** Paint missing tiles for up to `ms` of time (coarse LOD first); true once every tile of the warmed LODs exists.
    * The cold open warms the map before its dive, so no tile is painted mid-flight. The close LODs (LODS[2], [3]) are
    * only used past the dive's end zoom; they are painted lazily and kept in an LRU cache. */
-  let warmAt = 0;
+  // A tile is painted in bands (tileJob), so one call never runs much past `ms` (a whole tile is 50-100 ms).
+  let warmAt = 0, warmJob = null;
   const warmTotal = TXY.slice(0, WARM_LODS).reduce((n, [a, b]) => n + a * b, 0);
   function warm(ms = 8) {
     const t0 = performance.now();
     while (warmAt < warmTotal) {
-      let k = warmAt, lod = 0;
-      while (k >= TXY[lod][0] * TXY[lod][1]) { k -= TXY[lod][0] * TXY[lod][1]; lod++; }
-      tile(lod, k % TXY[lod][0], Math.floor(k / TXY[lod][0]));
+      if (!warmJob) {
+        let k = warmAt, lod = 0;
+        while (k >= TXY[lod][0] * TXY[lod][1]) { k -= TXY[lod][0] * TXY[lod][1]; lod++; }
+        const tx = k % TXY[lod][0], ty = Math.floor(k / TXY[lod][0]);
+        if (tiles.has(`${lod}:${tx}:${ty}`)) { warmAt++; continue; }
+        warmJob = tileJob(lod, tx, ty); warmJob.at = [lod, tx, ty];
+      }
+      const left = ms - (performance.now() - t0);
+      if (left <= 0) break;
+      const cv = warmJob.step(left);
+      if (!cv) break;
+      tile(warmJob.at[0], warmJob.at[1], warmJob.at[2], cv);
+      warmJob = null;
       warmAt++;
-      if (performance.now() - t0 > ms) break;
     }
     return warmAt >= warmTotal;
   }

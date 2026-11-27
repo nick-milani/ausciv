@@ -88,6 +88,7 @@ function layerOpts(ctx, vp, w, opts, extra) {
  *                   app.registerStaticLayer in main.js), drawn at their z among the steps below (see Z)
  *   app             handed to the layers as o.app
  *   snapshot        true when drawing a share image (layers see o.snapshot)
+ *   rows            [y0, y1] css px: paint only this band of the canvas (a progressive render, a band per frame)
  *
  * A layer's draw(ctx, vp, w, o) starts in world units (km; o.screen() / o.world() switch transforms) with ctx saved
  * and restored around it. o = {Rpx, s, dpr, lod, lens, selectedCity, showResources, snapshot, app, cells, range,
@@ -97,11 +98,33 @@ export function drawStatic(ctx, vp, w, opts) {
   const { grid } = w;
   const { s, dpr } = vp;
   const R = grid.R;
+  const W = w.raw.width, H = w.raw.height;
+  // opts.rows = [y0, y1] (css px of this canvas): paint only that band, clipped, with the cells around it (their art
+  // reaches into it); the rest of the frame (transforms, labels, layers) is the same as a full render, so the bands of
+  // a progressive render join seamlessly.
+  const band = opts.rows || null;
+  const bm = band ? Math.max(3 * R, 90 / s) : 0; // km of cells above and below the band whose art may reach it
+  const { r0, r1, c0, c1 } = band
+    ? grid.range(vp.x0, vp.y0 + band[0] / s - bm, vp.x1, vp.y0 + band[1] / s + bm)
+    : grid.range(vp.x0, vp.y0, vp.x1, vp.y1);
+  const worldT = () => ctx.setTransform(dpr * s, 0, 0, dpr * s, -vp.x0 * dpr * s, -vp.y0 * dpr * s);
+  if (band) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    ctx.rect(0, Math.floor(band[0] * dpr), ctx.canvas.width, Math.ceil(band[1] * dpr) - Math.floor(band[0] * dpr));
+    ctx.clip();
+  }
+  try {
+    drawStaticIn(ctx, vp, w, opts, { grid, s, dpr, R, W, H, r0, r1, c0, c1, worldT });
+  } finally {
+    if (band) ctx.restore();
+  }
+}
+
+function drawStaticIn(ctx, vp, w, opts, { grid, s, dpr, R, W, H, r0, r1, c0, c1, worldT }) {
   const Rpx = R * s;
   const lod = lodFor(Rpx);
-  const W = w.raw.width, H = w.raw.height;
-  const { r0, r1, c0, c1 } = grid.range(vp.x0, vp.y0, vp.x1, vp.y1);
-  const worldT = () => ctx.setTransform(dpr * s, 0, 0, dpr * s, -vp.x0 * dpr * s, -vp.y0 * dpr * s);
 
   const T = opts.timings; // optional {section: ms} for profiling
   let tMark = T ? performance.now() : 0;

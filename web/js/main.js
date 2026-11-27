@@ -105,7 +105,7 @@ async function main() {
   // Tiles, glyphs, rivers, borders, labels and resources are rendered into an offscreen canvas covering the view
   // plus a margin. Panning blits it; zooming blits it scaled and re-renders once the camera settles.
   const cache = { cv: document.createElement("canvas"), key: null, vp: null, hits: { resources: [] } };
-  const cctx = cache.cv.getContext("2d");
+  let cctx = cache.cv.getContext("2d");
   // Each registered layer's id, visibility and own sig() are part of the key, so toggling or restyling a layer
   // re-renders the cache (and nothing else does).
   const layersSig = () => staticLayers.map((l) => {
@@ -123,31 +123,71 @@ async function main() {
     `|${state.selectedCity?.id ?? ""}|${resourceFilterSig(state.resourceFilter)}|${layersSig()}|${state.hideLabels ? 1 : 0}${state.hideBase ? "|nobase" : ""}`;
 
   // lead: [-1|0|1, -1|0|1], the direction a pan ran off the cache; the new cache reaches further that way (and less
-  // the other way, same size), so a steady pan re-renders less often.
-  function renderStatic(lead = null) {
-    const t0 = performance.now();
-    const s = cam.scale;
+  // the other way, same size), so a steady pan re-renders less often. scale: the zoom to render at (a zoom-out in
+  // progress renders a little further out, so the cache keeps covering the view).
+  function cacheVp(lead = null, s = cam.scale) {
     const v = cam.view();
+    const cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2;
+    const hw = cam.w / 2 / s, hh = cam.h / 2 / s;
     const m = CACHE_MARGIN / s;
     const ox = lead ? lead[0] * PAN_LEAD * m : 0, oy = lead ? lead[1] * PAN_LEAD * m : 0;
-    const vp = {
-      x0: v.x0 - m + ox, y0: v.y0 - m + oy, x1: v.x1 + m + ox, y1: v.y1 + m + oy, s, dpr,
+    return {
+      x0: cx - hw - m + ox, y0: cy - hh - m + oy, x1: cx + hw + m + ox, y1: cy + hh + m + oy, s, dpr,
       cssW: cam.w + 2 * CACHE_MARGIN, cssH: cam.h + 2 * CACHE_MARGIN,
     };
+  }
+  function sizeCanvas(cv, vp) {
     const W = Math.ceil(vp.cssW * dpr), H = Math.ceil(vp.cssH * dpr);
-    if (cache.cv.width !== W || cache.cv.height !== H) {
-      cache.cv.width = W;
-      cache.cv.height = H;
-    }
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  }
+  const staticOpts = (hits, rows = null) => ({
+    lens: state.lens, showResources: state.showResources, resourceFilter: state.resourceFilter, selectedCity: state.selectedCity, hits,
+    layers: staticLayers, app, labels: !state.hideLabels, layersOnly: !!state.hideBase, rows,
+  });
+  function renderStatic(lead = null) {
+    const t0 = performance.now();
+    back.job = null;
+    const vp = cacheVp(lead);
+    sizeCanvas(cache.cv, vp);
     const hitsOut = {};
-    drawStatic(cctx, vp, w, {
-      lens: state.lens, showResources: state.showResources, resourceFilter: state.resourceFilter, selectedCity: state.selectedCity, hits: hitsOut,
-      layers: staticLayers, app, labels: !state.hideLabels, layersOnly: !!state.hideBase,
-    });
+    drawStatic(cctx, vp, w, staticOpts(hitsOut));
     cache.hits = { resources: hitsOut.resources || [] };
     cache.vp = vp;
     cache.key = cacheKey();
     record(perf.static, performance.now() - t0);
+  }
+
+  // Progressive re-render: the new cache is painted into a back canvas a band at a time (a few ms per frame) while the
+  // old one stays on screen, blitted scaled; the two swap when it is done. A full render at a new zoom is 30-80 ms on
+  // a big screen, a visible hitch every time a pan or zoom settles. A view the old cache can't cover still renders at once.
+  const BANDS = 8, BAND_BUDGET = 7; // ms of painting per frame
+  const back = { cv: document.createElement("canvas"), ctx: null, job: null };
+  back.ctx = back.cv.getContext("2d");
+  function startRender(lead = null, s = cam.scale) {
+    const vp = cacheVp(lead, s);
+    sizeCanvas(back.cv, vp);
+    back.job = { vp, key: cacheKey(), band: 0, hits: {}, ms: 0 };
+  }
+  function stepRender(budget = BAND_BUDGET) {
+    const j = back.job, t0 = performance.now();
+    if (!j) return;
+    const h = j.vp.cssH / BANDS;
+    while (j.band < BANDS) {
+      const b = j.band++;
+      drawStatic(back.ctx, j.vp, w, staticOpts(j.hits, [b * h, b === BANDS - 1 ? j.vp.cssH : (b + 1) * h]));
+      if (performance.now() - t0 > budget) break;
+    }
+    j.ms += performance.now() - t0;
+    if (j.band < BANDS) return;
+    // Done: swap the canvases.
+    const cv = cache.cv;
+    cache.cv = back.cv; back.cv = cv;
+    const c2 = cctx; cctx = back.ctx; back.ctx = c2;
+    cache.vp = j.vp;
+    cache.key = j.key;
+    cache.hits = { resources: j.hits.resources || [] };
+    back.job = null;
+    record(perf.static, j.ms);
   }
 
   // --- sprite warm-up ----------------------------------------------------------------------------------------
@@ -218,11 +258,16 @@ async function main() {
   function runPath(deadline) {
     path.handle = 0;
     if (!path.jobs.length) return;
-    if (document.hidden || cam.moving || gestureZoom) { path.handle = idle(runPath); return; } // later, when still
+    // Later, once the player has been still for a moment: a strip costs 10-60 ms, a hitch mid-gesture.
+    if (document.hidden || cam.moving || gestureZoom || performance.now() - lastMove < 400) {
+      path.handle = setTimeout(() => { path.handle = idle(runPath); }, 250);
+      return;
+    }
     if (!warm.cv) { warm.cv = document.createElement("canvas"); warm.cv.width = warm.cv.height = 8; warm.ctx = warm.cv.getContext("2d"); }
     do {
       const vp = path.jobs.shift();
-      try { mapRender.warmSprites(warm.ctx, vp, w, { lens: state.lens, selectedCity: state.selectedCity, layers: staticLayers, app }); }
+      const t0 = performance.now();
+      try { mapRender.warmSprites(warm.ctx, vp, w, { lens: state.lens, selectedCity: state.selectedCity, layers: staticLayers, app }); record(perf.warm, performance.now() - t0); }
       catch (err) { console.warn("path warm-up failed", err); path.jobs = []; }
     } while (path.jobs.length && deadline.timeRemaining() > 6);
     if (path.jobs.length) path.handle = idle(runPath);
@@ -237,17 +282,37 @@ async function main() {
     const t0 = performance.now();
     const v = cam.view();
     const c = cache.vp;
-    const sameKey = c && cache.key === cacheKey();
-    const covers = sameKey && v.x0 >= c.x0 && v.y0 >= c.y0 && v.x1 <= c.x1 && v.y1 <= c.y1;
+    const key = cacheKey();
+    const sameKey = c && cache.key === key;
+    const inside = (r, a = 0) => r && v.x0 - a >= r.x0 && v.y0 - a >= r.y0 && v.x1 + a <= r.x1 && v.y1 + a <= r.y1;
+    const covers = inside(c);
     const ratio = c ? cam.scale / c.s : 1;
-    // Re-render when the cache misses the view, when the zoom has settled, or when a zoom-in gets too blurry.
     // A pinch counts as moving: the scale changes every pointer event, and re-rendering each one would stall.
     const settling = moving || gestureZoom;
-    if (!covers || (!settling && Math.abs(ratio - 1) > 1e-3) || ratio > 2) {
-      // A pure pan (same layer, same zoom) that ran off an edge: lead the new cache in that direction.
-      const pan = sameKey && cam.scale === c.s && !gestureZoom
-        ? [v.x0 < c.x0 ? -1 : v.x1 > c.x1 ? 1 : 0, v.y0 < c.y0 ? -1 : v.y1 > c.y1 ? 1 : 0] : null;
-      renderStatic(pan);
+    // A pure pan (same layer, same zoom) near or off an edge: lead the new cache in that direction.
+    const leadOf = (a) => sameKey && cam.scale === c.s && !gestureZoom
+      ? [v.x0 - a < c.x0 ? -1 : v.x1 + a > c.x1 ? 1 : 0, v.y0 - a < c.y0 ? -1 : v.y1 + a > c.y1 ? 1 : 0] : null;
+    if (!covers && (!c || cam.flight || state.hideBase || !sameKey || !back.job || !inside(back.job.vp))) {
+      // Nothing on hand covers the view (a jump, a flight, a battle's own layers): render it now, as before.
+      renderStatic(sameKey ? leadOf(0) : null);
+      if (!settling) scheduleWarm();
+    } else if (!state.hideBase && !cam.flight) {
+      const edge = (CACHE_MARGIN * 0.5) / cam.scale; // start the next cache while half the margin is still left
+      const j = back.job;
+      const want = !sameKey || !inside(c, edge) || (!settling && Math.abs(ratio - 1) > 1e-3) || ratio > 2;
+      // A queued render is still good if it is for this key and covers the view; once settled it must be at this zoom.
+      const stale = j && (j.key !== key || !inside(j.vp, edge * 0.5) || cam.scale / j.vp.s > 2 || (!settling && j.vp.s !== cam.scale));
+      if (want && (!j || stale)) {
+        const zoomingOut = settling && ratio < 0.999;
+        startRender(zoomingOut ? null : leadOf(edge), zoomingOut ? cam.scale * 0.85 : cam.scale);
+      }
+      if (back.job) {
+        const done = back.job;
+        stepRender(covers ? BAND_BUDGET : Infinity); // the old cache no longer covers the view: finish now
+        if (!back.job && !settling && done.vp.s === cam.scale) scheduleWarm();
+      }
+    } else if (!sameKey || (!settling && Math.abs(ratio - 1) > 1e-3) || ratio > 2) {
+      renderStatic(null);
       if (!settling) scheduleWarm();
     }
 
@@ -296,7 +361,7 @@ async function main() {
       lastUrlCamSig = urlCamSig;
       url.schedule();
     }
-    if (moving) requestDraw();
+    if (moving || back.job) requestDraw();
     else if (selectionAnimates() && !document.hidden && !animTimer) {
       // Keep the selected state's border highlight animating, at a gentle frame rate.
       animTimer = setTimeout(() => { animTimer = 0; requestDraw(); }, SELECT_ANIM_MS);
@@ -386,7 +451,9 @@ async function main() {
     events.emit("resize", { w: cam.w, h: cam.h, dpr });
   }
 
+  let lastMove = -1e9; // when the player last panned or zoomed (performance.now())
   function moved() {
+    lastMove = performance.now();
     userMoved = true;
     dockFramed = false;
     hideTooltip();
@@ -1222,11 +1289,13 @@ async function main() {
     },
     setHighlight(h) { state.highlight = h || null; requestDraw(); },
     setInputHook(fn) { inputHook = typeof fn === "function" ? fn : null; },
-    /** Lock the camera against the player (wheel, pinch, drag, keys, double click); scripted flights still move it. */
+    /** ms since the player last panned or zoomed the map: background painting waits for a quiet moment. */
+    sinceMove() { return performance.now() - lastMove; },
     /** Warm the map's sprites for views the camera is about to pass through ([{x, y, s}]), in idle time. */
     warmPath(views) { warmPath(views); },
     /** True while views queued by warmPath are still being painted. */
     warmingPath() { return path.jobs.length > 0; },
+    /** Lock the camera against the player (wheel, pinch, drag, keys, double click); scripted flights still move it. */
     lockCamera(on) { camLocked = !!on; if (on) { held.clear(); updatePan(); } },
     /** Cap the map canvas's pixel ratio (Infinity = the screen's own); the canvas and caches resize to match. */
     setPixelRatioCap(cap) { const c = cap > 0 ? cap : Infinity; if (c !== pixelCap) { pixelCap = c; resize(); } },

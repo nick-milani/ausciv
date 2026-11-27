@@ -564,6 +564,9 @@ export function createMusic() {
     },
     /** Make sure the audio is built (needs a gesture to actually sound). */
     ensure() { if (!ctx) build(); if (ctx.state !== "running") ctx.resume().catch(() => {}); },
+    /** Build the audio graph ahead of time, silent (suspended until a gesture): building it costs ~130 ms, a hitch
+     *  if it waits for the first click or scroll. */
+    prepare() { if (!ctx) build(); },
     get playing() { return playing; },
     get muted() { return muted; },
     get needsGesture() { return !!ctx && ctx.state !== "running"; },
