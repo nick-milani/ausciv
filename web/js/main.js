@@ -999,6 +999,54 @@ async function main() {
     }
   };
   canvas.addEventListener("contextmenu", (e) => { if (hooked(e)) e.preventDefault(); });
+  // Two fingers always pinch-zoom and pan, whoever holds the pointer: a battle or the campaign screen takes single
+  // touches through its input hook, but a second finger turns the gesture into the camera's. The hook is told the first
+  // finger was cancelled (so it is no tap, pan or selection box), and every finger of the gesture stays the camera's
+  // until the last one lifts.
+  const fingers = new Map(); // pointerId -> {x, y}, touch pointers while a hook is installed
+  let twoFinger = null; // {dist, cx, cy} while a two-finger gesture runs
+  function fingerGesture(e) {
+    if (!inputHook || e.pointerType !== "touch") return false;
+    const id = e.pointerId;
+    if (e.type === "pointerdown") {
+      fingers.set(id, { x: e.clientX, y: e.clientY });
+      if (twoFinger) return true;
+      if (fingers.size < 2 || camLocked) return false;
+      for (const other of fingers.keys()) {
+        if (other === id) continue;
+        try { inputHook("pointercancel", { type: "pointercancel", pointerId: other, pointerType: "touch", target: canvas, button: 0, shiftKey: false,
+          clientX: e.clientX, clientY: e.clientY, preventDefault() {} }); } catch (err) { console.error("input hook failed", err); }
+      }
+      const [a, b] = [...fingers.values()];
+      twoFinger = { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+      try { canvas.setPointerCapture(id); } catch { /* synthetic */ }
+      cam.stop();
+      hideTooltip();
+      return true;
+    }
+    if (!fingers.has(id)) return false;
+    if (e.type === "pointermove") {
+      fingers.set(id, { x: e.clientX, y: e.clientY });
+      if (!twoFinger) return false;
+      if (fingers.size >= 2 && !camLocked) {
+        const [a, b] = [...fingers.values()];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+        if (twoFinger.dist > 0 && dist > 0) cam.zoomAt(cx, cy, dist / twoFinger.dist);
+        gestureZoom = true;
+        cam.panBy(cx - twoFinger.cx, cy - twoFinger.cy);
+        twoFinger = { dist, cx, cy };
+        moved();
+        requestDraw();
+      }
+      return true;
+    }
+    // pointerup / pointercancel
+    fingers.delete(id);
+    if (!twoFinger) return false;
+    if (fingers.size === 0) { twoFinger = null; if (gestureZoom) { gestureZoom = false; requestDraw(); } }
+    else if (fingers.size >= 2) { const [a, b] = [...fingers.values()]; twoFinger = { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; }
+    return true;
+  }
   const pointers = new Map(); // pointerId -> {x, y}
   let drag = null; // {moved}
   let pinch = null; // {dist, cx, cy}
@@ -1029,7 +1077,7 @@ async function main() {
   }
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (hooked(e)) return;
+    if (fingerGesture(e) || hooked(e)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
     cam.stop();
@@ -1042,7 +1090,7 @@ async function main() {
     }
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (hooked(e)) return;
+    if (fingerGesture(e) || hooked(e)) return;
     const p = pointers.get(e.pointerId);
     if (!p) {
       if (e.pointerType === "mouse") hover(e.clientX, e.clientY);
@@ -1075,7 +1123,7 @@ async function main() {
     }
   });
   canvas.addEventListener("pointerup", (e) => {
-    if (hooked(e)) return;
+    if (fingerGesture(e) || hooked(e)) return;
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
     if (gestureZoom && pointers.size < 2) { gestureZoom = false; requestDraw(); } // render the settled zoom
@@ -1134,7 +1182,7 @@ async function main() {
     hideTooltip();
   });
   canvas.addEventListener("pointercancel", (e) => {
-    if (hooked(e)) return;
+    if (fingerGesture(e) || hooked(e)) return;
     pointers.delete(e.pointerId);
     pinch = null;
     if (gestureZoom) { gestureZoom = false; requestDraw(); }
