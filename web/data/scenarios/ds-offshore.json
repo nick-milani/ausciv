@@ -1,0 +1,412 @@
+{
+  "version": 1,
+  "id": "ds-offshore",
+  "name": "Deep Seam 2: Offshore",
+  "map": "dampier",
+  "seed": 404,
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 3500
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 2000,
+      "ai": {
+        "buildOrder": [
+          "defence",
+          "defence"
+        ],
+        "waves": [
+          {
+            "at": 240,
+            "size": 4
+          },
+          {
+            "at": 420,
+            "size": 6
+          },
+          {
+            "at": 600,
+            "size": 8
+          },
+          {
+            "at": 780,
+            "size": 10
+          },
+          {
+            "at": 960,
+            "size": 12
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      44,
+      88
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      106,
+      66,
+      8
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        58.5,
+        92.5
+      ],
+      "radius": 3,
+      "richness": 1000
+    },
+    {
+      "kind": "iron",
+      "cell": [
+        72.5,
+        82.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        88.5,
+        88.5
+      ],
+      "radius": 2.6,
+      "richness": 900
+    },
+    {
+      "kind": "iron",
+      "cell": [
+        120.5,
+        76.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    }
+  ],
+  "buildings": [
+    {
+      "type": "compact_hq",
+      "owner": 0,
+      "cell": [
+        44,
+        88
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        39,
+        90
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        49,
+        91
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 0,
+      "cell": [
+        36,
+        84
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 0,
+      "cell": [
+        50,
+        86
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 0,
+      "cell": [
+        44,
+        92
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 0,
+      "cell": [
+        54,
+        90
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        112,
+        66
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        107,
+        64
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        118,
+        64
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        108,
+        69
+      ]
+    },
+    {
+      "type": "lighthouse",
+      "owner": 1,
+      "cell": [
+        100,
+        61
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        104,
+        66
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        99,
+        70
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "armoured_truck",
+      "owner": 0,
+      "cell": [
+        40.5,
+        86.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "drill_tank",
+      "owner": 0,
+      "cell": [
+        52.5,
+        84.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "private_security",
+      "owner": 0,
+      "cell": [
+        47.5,
+        84.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "good_boy",
+      "owner": 0,
+      "cell": [
+        56.5,
+        87.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "bilge_barge",
+      "owner": 0,
+      "cell": [
+        35.5,
+        81.5
+      ]
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        104.5,
+        69.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "war_rig",
+      "owner": 1,
+      "cell": [
+        110.5,
+        73.5
+      ],
+      "count": 2
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "light",
+        "text": "Put out the Collective's lighthouse: it watches the bay",
+        "when": {
+          "destroyed": {
+            "type": "lighthouse",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "works",
+        "text": "Take the Burrup: destroy the Collective's Site Office",
+        "when": {
+          "destroyed": {
+            "type": "site_office",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "rent",
+        "text": "Pay the gas instalment: ship 5,000 credits of raw ore",
+        "when": {
+          "earned": 5000
+        }
+      }
+    ],
+    "countdown": {
+      "label": "Lease due",
+      "owner": 0,
+      "seconds": 1800,
+      "onExpire": "lose",
+      "expireText": "The rent is late. The landlord repossesses the barges, and you on them."
+    },
+    "winTitle": "Instalment paid",
+    "winText": "The Burrup is ours and the gas goes offshore, where it belongs. The landlord is thrilled. The rent goes up.",
+    "loseTitle": "Lease terminated",
+    "loseText": "The Collective holds the Burrup. The landlord keeps the deposit, and the barges."
+  },
+  "tutorial": [
+    {
+      "text": "The Collective holds the Burrup to the east. Its lighthouse spots anything on the water.",
+      "done": {
+        "after": 12
+      }
+    },
+    {
+      "text": "Bilge Barge: select foot units, right-click the barge to board, then Unload (U) on a beach.",
+      "done": {
+        "after": 90
+      }
+    },
+    {
+      "text": "Keep the armoured trucks hauling: raw ore pays the rent on unload.",
+      "done": {
+        "earned": 1500
+      }
+    },
+    {
+      "text": "Drill tanks chew through buildings. Press Army (E), then Attack (T).",
+      "done": {
+        "ordered": true
+      }
+    }
+  ],
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION OFFSHORE: the Burrup",
+    "memo": [
+      "Commander. The landlord has reviewed the rent. The new rent is the gas.",
+      "The Collective has squatted on the Burrup and is turning perfectly good export gas into electricity for itself. Locally. The cheek of it.",
+      "Put out their lighthouse, take the peninsula, and keep the trucks hauling: the instalment is due in thirty minutes. Barges are in the motor pool. Mind the sharks; they're ours, but they don't know that."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Deep Seam 2: offshore",
+      "shots": [
+        {
+          "still": "ds_dock",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "Listen, Commander. That hiss is the sound of a peninsula going offshore.",
+          "prompt": "Dusk on the Burrup peninsula's red rocks: a rusty Deep Seam gas tanker pulling away from a jetty, flames from a gas flare, the Foreman, the Deep Seam's fictional leader, in his immaculate black double-breasted suit with an ember-red tie and a cockatoo on his shoulder, standing on the jetty raising a champagne flute; Deep Seam crews {deepseam} cheering behind him; a smashed lighthouse smoking on the headland.",
+          "cast": "FOREMAN",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/ds-offshore_outro-1.jpg"
+        },
+        {
+          "still": "ds_lease",
+          "dur": 5.5,
+          "speaker": "THE LEASE",
+          "line": "Notice of rent review. Effective immediately. New rent: the north.",
+          "image": "assets/cutscenes/ds_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "foreman",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "The north. Darwin in the wet season. Pack the crocodiles a raincoat.",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

@@ -25,7 +25,12 @@ const WEB = join(ROOT, "web");
 const SCEN = join(WEB, "data", "scenarios");
 const OUT = "assets/cutscenes"; // under web/
 const API = "https://generativelanguage.googleapis.com/v1beta";
-const FILES = ["prologue.json", "mission1.json", "ending.json", "ds-mission1.json"];
+// The first four name their stills <cutscene>-<n>; every later campaign mission (data/campaigns.json) names them
+// <scenario id>_<cutscene>-<n>, so two missions' "outro" scenes never share a file.
+const LEGACY = ["prologue.json", "mission1.json", "ending.json", "ds-mission1.json"];
+const CAMPAIGNS = JSON.parse(readFileSync(join(WEB, "data", "campaigns.json"), "utf8"));
+const FILES = [...LEGACY, ...["collective", "deepseam"].flatMap((k) => CAMPAIGNS[k].missions.filter((m) => m.id).map((m) => `${m.id}.json`))]
+  .filter((f, k, a) => a.indexOf(f) === k);
 const LOOK = JSON.parse(readFileSync(join(WEB, "data", "cutscene-style.json"), "utf8")); // the look of every still
 
 const args = process.argv.slice(2);
@@ -183,7 +188,8 @@ async function main() {
         if (s.generate === false || !s.prompt) continue;
         if (only && cast[only] && s.cast !== only) continue;
         // Made as PNG; the site ships them as JPEG (sips -s format jpeg), and either counts as done.
-        const jpg = `${OUT}/${id}-${k + 1}.jpg`, path = `${OUT}/${id}-${k + 1}.png`;
+        const stem = LEGACY.includes(f) ? id : `${d.id}_${id}`;
+        const jpg = `${OUT}/${stem}-${k + 1}.jpg`, path = `${OUT}/${stem}-${k + 1}.png`;
         if (existsSync(join(WEB, jpg)) && !flag("--force")) { s.image = jpg; continue; }
         s.image = path;
         if (existsSync(join(WEB, path)) && !flag("--force")) continue;

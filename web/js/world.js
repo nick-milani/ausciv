@@ -111,6 +111,19 @@ export function prepareWorld(world, cities, extras = {}) {
   return prepared;
 }
 
+/** A lon/lat point in map km (world.json `projection`: the Albers forward of geo.py), or null without a projection. */
+export function lonLatToWorld(world, lon, lat) {
+  const p = world?.projection;
+  if (!p || !p.albers) return null;
+  const RAD = Math.PI / 180, RE = 6371.0088, a = p.albers;
+  const n = (Math.sin(a.lat1 * RAD) + Math.sin(a.lat2 * RAD)) / 2;
+  const c = Math.cos(a.lat1 * RAD) ** 2 + 2 * n * Math.sin(a.lat1 * RAD);
+  const rho0 = (RE * Math.sqrt(c - 2 * n * Math.sin(a.lat0 * RAD))) / n;
+  const rho = (RE * Math.sqrt(c - 2 * n * Math.sin(lat * RAD))) / n, th = n * (lon - a.lon0) * RAD;
+  const X = rho * Math.sin(th), Y = rho0 - rho * Math.cos(th);
+  return [X - p.min_x + p.margin, p.max_y + p.margin - Y];
+}
+
 /** Latitude of every cell centre (Float32Array), from world.json `projection` (Albers inverse, as in geo.py), or null. */
 function cellLatitudes(world, grid) {
   const p = world.projection;

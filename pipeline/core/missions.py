@@ -19,6 +19,11 @@ BATTLE_MAPS = {
     # Mission 3 (Portland, a water invasion): Portland and the smelter on Point Danger, the capes (Nelson and
     # Bridgewater) and Discovery Bay to the west, Bass Strait to the south, the grazing land and plantations inland.
     "portland": ("Victoria: Portland and Bridgewater Bay", "coast", (141.48, -38.16), (128, 96)),
+    # The Collective's Mission 2, Spodumene: Greenbushes, the lithium mine in the jarrah forest hills of the south-west,
+    # with the Blackwood valley and the coastal plain towards Bunbury.
+    "greenbushes": ("South-west WA: Greenbushes", "forest", (116.0, -33.85), (128, 96)),
+    # The Deep Seam's Mission 2, Offshore: the Dampier Archipelago and the Burrup, rocky islands and open sea.
+    "dampier": ("Pilbara: Dampier Archipelago", "desert", (116.75, -20.55), (128, 96)),
 }
 
 MARGIN_DEG = 0.35  # extra ETOPO1 around each window, so interpolation never runs off the samples

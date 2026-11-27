@@ -1,0 +1,403 @@
+{
+  "version": 1,
+  "id": "c-spodumene",
+  "name": "Mission 2: Spodumene",
+  "map": "greenbushes",
+  "seed": 303,
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "credits": 4000
+    },
+    {
+      "id": 1,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": false,
+      "credits": 2500,
+      "ai": {
+        "buildOrder": [
+          "power",
+          "kennel",
+          "factory",
+          "defence",
+          "power",
+          "kennel",
+          "defence"
+        ],
+        "waves": [
+          {
+            "at": 300,
+            "size": 4
+          },
+          {
+            "at": 480,
+            "size": 6
+          },
+          {
+            "at": 660,
+            "size": 8
+          },
+          {
+            "at": 840,
+            "size": 10
+          },
+          {
+            "at": 1020,
+            "size": 12
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      104,
+      78
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      28,
+      14,
+      7
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "lithium",
+      "cell": [
+        92.5,
+        70.5
+      ],
+      "radius": 3,
+      "richness": 1100
+    },
+    {
+      "kind": "lithium",
+      "cell": [
+        72.5,
+        62.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "lithium",
+      "cell": [
+        56.5,
+        80.5
+      ],
+      "radius": 2.6,
+      "richness": 900
+    },
+    {
+      "kind": "rare_earth",
+      "cell": [
+        84.5,
+        34.5
+      ],
+      "radius": 2.4,
+      "richness": 900
+    },
+    {
+      "kind": "lithium",
+      "cell": [
+        40.5,
+        30.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    }
+  ],
+  "buildings": [
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        30,
+        7
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        25,
+        8
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        33,
+        10
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        26,
+        13
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 1,
+      "cell": [
+        31,
+        15
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 1,
+      "cell": [
+        22,
+        20
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        27,
+        22
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        36,
+        18
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "mobile_camp",
+      "owner": 0,
+      "cell": [
+        104.5,
+        78.5
+      ]
+    },
+    {
+      "type": "security_crew",
+      "owner": 0,
+      "cell": [
+        101.5,
+        82.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "ute",
+      "owner": 0,
+      "cell": [
+        108.5,
+        81.5
+      ]
+    },
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        106.5,
+        84.5
+      ]
+    },
+    {
+      "type": "good_boy",
+      "owner": 1,
+      "cell": [
+        32.5,
+        22.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        28.5,
+        18.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "armoured_truck",
+      "owner": 1,
+      "cell": [
+        30.5,
+        26.5
+      ]
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "deploy",
+        "text": "Deploy the mobile camp into a Site Office",
+        "when": {
+          "owns": {
+            "role": "hq"
+          }
+        }
+      },
+      {
+        "id": "refinery",
+        "text": "Bring an Ore Processor online to refine the spodumene",
+        "when": {
+          "owns": {
+            "role": "refinery",
+            "powered": true
+          }
+        },
+        "after": "deploy"
+      },
+      {
+        "id": "fab",
+        "text": "Build an R&D Lab, then a Battery Fab",
+        "when": {
+          "owns": {
+            "role": "fab"
+          }
+        },
+        "after": "refinery"
+      },
+      {
+        "id": "wharf",
+        "text": "Destroy the Deep Seam's ore wharf on the coast (north-west)",
+        "when": {
+          "destroyed": {
+            "type": "export_terminal",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "winTitle": "Charged",
+    "winText": "The first battery made in Australia in nine years. The wharf is firewood.",
+    "loseTitle": "Mission failed",
+    "loseText": "The camp is gone. The jarrah goes for pit props and the lithium goes out raw."
+  },
+  "tutorial": [
+    {
+      "text": "Deploy the camp in a clearing: the forest is slow going for trucks.",
+      "done": {
+        "owns": {
+          "role": "hq"
+        }
+      }
+    },
+    {
+      "text": "Solar Farm, then an Ore Processor. Its crawler finds the lithium on its own.",
+      "done": {
+        "owns": {
+          "role": "refinery"
+        }
+      }
+    },
+    {
+      "text": "Good Boys eat infantry. Run them over with a war rig: big vehicles squash anything on foot.",
+      "done": {
+        "after": 240
+      }
+    },
+    {
+      "text": "A Battery Fab needs an R&D Lab first. Batteries pay ten times the dirt.",
+      "done": {
+        "owns": {
+          "role": "fab"
+        }
+      }
+    },
+    {
+      "text": "The wharf is on the coast to the north-west. Press Army (E), then Attack (T).",
+      "done": {
+        "ordered": true
+      }
+    }
+  ],
+  "briefing": {
+    "from": "Doc Harrow, Chief Engineer, the Collective",
+    "portrait": "harrow",
+    "subject": "OPERATION SPODUMENE: the south-west",
+    "memo": [
+      "Commander. The Pilbara's ore stays home now. Next, lithium: the richest hard-rock seam on Earth sits under the jarrah at Greenbushes.",
+      "The Deep Seam got here first. They log the forest for pit props, ship the rock out raw, and lease dogs to guard it. Good Boys: very loyal, until the subscription bounces.",
+      "Plan: set up camp, refine the spodumene, then build an R&D Lab and a Battery Fab. The first battery made here since the ships stopped. Then burn their wharf."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Mission 2: charged",
+      "shots": [
+        {
+          "still": "fab",
+          "dur": 6.5,
+          "speaker": "",
+          "line": "The first battery made in Australia in nine years rolls off the line.",
+          "prompt": "Inside a hand-built battery factory in a jarrah-forest clearing: a conveyor of glowing cyan battery cells under a cathedral roof of salvaged sheet iron, a Collective crew {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) cheering as the first cell rolls off the line, sparks, steam, fairy lights. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/c-spodumene_outro-1.jpg"
+        },
+        {
+          "still": "harrow",
+          "dur": 6.5,
+          "speaker": "DOC HARROW",
+          "line": "Ten times the value of the dirt. And this time it's ours.",
+          "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, holding up a glowing cyan battery cell like a trophy, grinning, a burning wharf glowing orange through the trees behind him.",
+          "cast": "HARROW",
+          "from": [
+            0.5,
+            0.45,
+            1.05
+          ],
+          "to": [
+            0.5,
+            0.42,
+            1.25
+          ],
+          "image": "assets/cutscenes/c-spodumene_outro-2.jpg"
+        },
+        {
+          "still": "war_room",
+          "dur": 7,
+          "speaker": "DOC HARROW",
+          "line": "Next, Kwinana. If we can make one battery, we can make a whole factory coast.",
+          "image": "assets/cutscenes/briefing-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

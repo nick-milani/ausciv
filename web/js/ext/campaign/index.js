@@ -22,14 +22,16 @@ import { ESSAY_URL, USACIV_URL } from "../../app/links.js";
 import { esc } from "../../format.js";
 import { villain } from "../../ui/villain.js";
 import { withSide } from "../../game/variants.js";
+import { lonLatToWorld } from "../../world.js";
 
 const SAVE_KEY = "ausciv.save.v1";
 const COLD_KEY = "ausciv.coldopen"; // sessionStorage: this tab is in the cold open (a reload replays it)
+// Campaign battles: the prologue, the ending, and every built mission in data/campaigns.json (added when it loads).
 const CAMPAIGN = new Set(["prologue", "mission1", "ending", "ds-mission1", "portland", "ds-portland"]);
 const CUTSCENES = { twist: "prologue", briefing: "mission1", ending: "ending", ds_briefing: "ds-mission1", // cutscene → scenario file
   m1_outro: ["mission1", "outro"], ds1_outro: ["ds-mission1", "outro"] }; // or [scenario file, its cutscene key] // cutscene → scenario file
 
-/** Saved progress: {prologueDone, mission1Done, portlandDone, dsMission1Done, dsPortlandDone, endingSeen, stats}. Never throws. */
+/** Saved progress: {prologueDone, done: {scenario id: true}, (legacy) mission1Done…, endingSeen, stats}. Never throws. */
 function createSave() {
   let mem = {};
   try { mem = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") || {}; } catch { mem = {}; }
@@ -215,14 +217,15 @@ export function install(app) {
 
   // --- cutscenes, the title card, static -----------------------------------------------------------------------------
   async function cutscene(id) {
-    const [file, key] = [].concat(CUTSCENES[id], id); // "twist" → prologue.json's "twist"; m1_outro → mission1.json's "outro"
+    // "twist" → prologue.json's "twist"; m1_outro → mission1.json's "outro"; or [scenario file, cutscene key] directly
+    const [file, key] = Array.isArray(id) ? id : [].concat(CUTSCENES[id], id);
     const sc = await scenarioFile(file);
     const scene = sc?.cutscenes?.[key];
     if (!scene) return;
-    playing = id;
+    playing = Array.isArray(id) ? null : id;
     app.hash.soon();
     if (id === "twist") music.restart("twist", { fadeIn: 0.8 }); // the vault: its own thriller cue, from the top
-    else if (/_outro$/.test(id)) music.setTrack("map"); // a mission won: the thriller takes over from the level's song
+    else if (/_outro$/.test(id) || key === "outro") music.setTrack("map"); // a mission won: the thriller takes over from the level's song
     app.battle?.pause?.(true);
     music.setHeld(false); // the battle pauses under the scene, but the scene has its own music
     try { await playCutscene(scene); } finally {
@@ -421,89 +424,85 @@ export function install(app) {
   }
 
   // --- the campaign map ------------------------------------------------------------------------------------------------
-  let regions = null;
-  app.loadData("regions").then((d) => { regions = d?.regions || null; app.requestDraw(); });
-  const unlocked = (r) => r.id === "pilbara";
-  const regionsOverlay = {
-    id: "campaign-regions",
-    z: 45,
-    draw(ctx, cam) {
-      if (app.mode !== "campaign" || !regions) return;
-      const G = app.w.grid, t = performance.now() / 1000;
-      const px = 1 / cam.scale;
-      for (const r of regions) {
-        if (!r.lonlat) continue; // the whole continent is Mission 5's
-        const lit = unlocked(r);
-        ctx.fillStyle = lit ? `rgba(54,224,255,${0.22 + 0.12 * Math.sin(t * 2.5)})` : "rgba(6,8,20,.55)";
-        ctx.beginPath();
-        for (const i of r.cells) {
-          const x = G.cx(i), y = G.cy(i);
-          G.corners.forEach(([dx, dy], k) => (k ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy)));
-          ctx.closePath();
-        }
-        ctx.fill();
-        ctx.strokeStyle = lit ? "rgba(120,240,255,.9)" : "rgba(255,92,208,.35)";
-        ctx.lineWidth = px * (lit ? 2 : 1);
-        ctx.stroke();
-      }
-    },
-  };
-  // Region names in the style of the map's state names: spaced capitals in the condensed face, nudged apart so no
-  // two overlap (the Snowy, Portland and Melbourne sit close together).
+  // Ten missions per side (data/campaigns.json). A marker per mission on the map: won (green tick), open (pulsing cyan,
+  // click for the briefing), locked (the one before it is not won yet), or planned (not built yet).
+  let campaigns = null;
+  app.loadData("campaigns").then((d) => {
+    campaigns = d || null;
+    for (const side of ["collective", "deepseam"]) for (const m of campaigns?.[side]?.missions || []) if (m.id) CAMPAIGN.add(m.id);
+    app.requestDraw();
+    if (app.mode === "campaign") { app.setMode(null); app.setMode("campaign"); } // the panel lists them
+  });
+  const sideKey = () => (save.get().faction === "deepseam" ? "deepseam" : "collective");
+  const missionsOf = (side = sideKey()) => campaigns?.[side]?.missions || [];
+  const isDone = (m) => !!(m?.id && (save.get().done?.[m.id] || (m.done && save.get()[m.done])));
+  /** Open: built, and every built mission before it won. */
+  const isOpen = (m, side = sideKey()) => !!m.id && missionsOf(side).filter((q) => q.n < m.n && q.id).every(isDone);
+  const missionById = (id) => { for (const side of ["collective", "deepseam"]) { const m = missionsOf(side).find((q) => q.id === id); if (m) return { m, side }; } return null; };
+  /** The next built mission after `id` on its side, or null. */
+  const nextAfter = (id) => { const f = missionById(id); return f ? missionsOf(f.side).find((q) => q.n > f.m.n && q.id) || null : null; };
+  /** The first open mission not won yet, else the last open one. */
+  const currentMission = () => { const open = missionsOf().filter((m) => isOpen(m)); return open.find((m) => !isDone(m)) || open[open.length - 1] || null; };
+  const markerAt = (m) => (m.lonlat ? lonLatToWorld(app.w?.raw || app.w, m.lonlat[0], m.lonlat[1]) : null);
+  const markerState = (m) => (isDone(m) ? "done" : !m.id ? "planned" : isOpen(m) ? "open" : "locked");
   const LABEL_FONT = '"Avenir Next Condensed", "DIN Alternate", Bahnschrift, "Arial Narrow", sans-serif';
-  const labelsOverlay = {
-    id: "campaign-labels",
+  const markersOverlay = {
+    id: "campaign-markers",
     z: 46,
     space: "screen",
     draw(ctx) {
-      if (app.mode !== "campaign" || !regions) return;
+      if (app.mode !== "campaign" || !campaigns) return;
+      const t = performance.now() / 1000, ms = missionsOf();
       ctx.save();
-      ctx.textAlign = "center";
-      ctx.lineJoin = "round";
-      const placed = [];
-      for (const r of regions) {
-        if (!r.lonlat) continue;
-        const lit = unlocked(r);
-        const [x0, y0, x1, y1] = r.bbox;
-        let [sx, sy] = app.cam.toScreen((x0 + x1) / 2, (y0 + y1) / 2);
-        const name = `${r.mission} · ${r.name.split(" (")[0].split(":")[0]}`.toUpperCase();
-        const sub = lit ? "▶  BRIEFING" : "LOCKED";
-        ctx.font = `600 ${lit ? 16 : 13}px ${LABEL_FONT}`;
-        ctx.letterSpacing = lit ? "3px" : "2px";
-        const w = ctx.measureText(name).width + 12, h = 34;
-        for (let k = 0; k < 8 && placed.some((p) => Math.abs(p.x - sx) < (p.w + w) / 2 && Math.abs(p.y - sy) < h); k++) sy += h * 0.6;
-        placed.push({ x: sx, y: sy, w });
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(2,8,18,.85)";
-        ctx.strokeText(name, sx, sy);
-        ctx.fillStyle = lit ? "#d8fbff" : "#f2b8e4";
-        ctx.fillText(name, sx, sy);
-        ctx.font = `600 11px ${LABEL_FONT}`;
-        ctx.letterSpacing = "2px";
-        ctx.strokeText(sub, sx, sy + 15);
-        ctx.fillStyle = lit ? "#7dff9a" : "rgba(242,184,228,.75)";
-        ctx.fillText(sub, sx, sy + 15);
-      }
+      // The route: a dotted line from mission to mission.
+      const pts = ms.map((m) => { const w = markerAt(m); return w ? app.cam.toScreen(w[0], w[1]) : null; });
+      ctx.setLineDash([3, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = sideKey() === "deepseam" ? "rgba(255,90,60,.55)" : "rgba(54,224,255,.5)";
+      ctx.beginPath(); pts.forEach((p, k) => p && (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign = "center"; ctx.lineJoin = "round";
+      ms.forEach((m, k) => {
+        const p = pts[k]; if (!p) return;
+        const st = markerState(m), [x, y] = p;
+        const col = { done: "#7dff9a", open: "#36e0ff", locked: "#f2b8e4", planned: "rgba(200,210,230,.55)" }[st];
+        if (st === "open") { ctx.strokeStyle = `rgba(54,224,255,${0.5 + 0.4 * Math.sin(t * 3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 12 + 3 * Math.sin(t * 3), 0, Math.PI * 2); ctx.stroke(); }
+        ctx.fillStyle = "rgba(2,8,18,.85)"; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = `700 11px ${LABEL_FONT}`; ctx.fillStyle = col; ctx.fillText(st === "done" ? "✔" : String(m.n), x, y + 4);
+        if (st === "planned" && app.cam.scale < 0.35) return; // planned ones keep quiet zoomed out
+        const name = m.title.split(":")[0].toUpperCase();
+        ctx.font = `600 ${st === "open" ? 14 : 12}px ${LABEL_FONT}`; ctx.letterSpacing = "2px";
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(2,8,18,.85)";
+        ctx.strokeText(name, x, y - 15); ctx.fillStyle = st === "planned" ? "rgba(220,230,240,.6)" : "#d8fbff"; ctx.fillText(name, x, y - 15);
+        if (st === "open") { ctx.font = `600 10px ${LABEL_FONT}`; ctx.strokeText("▶ BRIEFING", x, y + 24); ctx.fillStyle = "#7dff9a"; ctx.fillText("▶ BRIEFING", x, y + 24); }
+      });
       ctx.restore();
     },
   };
   let campaignPanel = null, removers = [], down = null;
   function campaignInput(type, e) {
     if (type === "pointerdown") { down = [e.clientX, e.clientY]; return false; }
-    if (type !== "pointerup" || !down || !regions) return false;
+    if (type !== "pointerup" || !down || !campaigns) return false;
     const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
     down = null;
     if (moved > 6) return false;
-    const cell = app.w.grid.cellAt(...app.cam.toWorld(e.clientX, e.clientY));
-    const r = regions.find((q) => q.lonlat && q.cells.includes(cell));
-    if (!r) return false;
-    if (unlocked(r)) briefing();
-    else app.ui.toast(`${r.name}: locked. Coming after v1.`);
+    const hit = missionsOf().find((m) => { const w = markerAt(m); if (!w) return false; const [x, y] = app.cam.toScreen(w[0], w[1]); return Math.hypot(x - e.clientX, y - e.clientY) < 16; });
+    if (!hit) return false;
+    if (hit.id && isOpen(hit)) briefing(hit.id);
+    else app.ui.toast(!hit.id ? `${hit.n}. ${hit.title}: coming soon.` : `${hit.n}. ${hit.title}: win the mission before it first.`);
     return true;
+  }
+  /** The campaign list for the panel: the prologue, then the side's ten missions (won, open, locked or coming). */
+  function missionList() {
+    const li = (m) => {
+      const st = markerState(m);
+      if (st === "done" || st === "open") return `<li class="${st === "done" ? "done" : "next"}"><button class="btn" data-a="brief" data-id="${esc(m.id)}">${m.n}. ${esc(m.title)}</button>${st === "done" ? " <span>✔</span>" : ""}</li>`;
+      return `<li class="locked">${m.n}. ${esc(m.title)} <span>${st === "planned" ? "soon" : "🔒"}</span></li>`;
+    };
+    return `<h2>Campaign</h2><ol><li class="done">Prologue: Final Strike <span>✔</span></li>${missionsOf().map(li).join("")}</ol>`;
   }
   app.registerMode("campaign", {
     enter() {
-      removers = [app.registerOverlay(regionsOverlay), app.registerOverlay(labelsOverlay)];
+      removers = [app.registerOverlay(markersOverlay)];
       app.setInputHook(campaignInput);
       app.setMapChrome({ labels: true, banners: false }); // city banners crowd the regions
       app.home();
@@ -514,36 +513,17 @@ export function install(app) {
         and it pays better than anyone ever has. In the world it is making a few own everything and the rest pay rent; you mean
         to be among the few. Your Core is leased from a landlord who never visits, and the rent is paid in raw ore, by the tonne. Clause 4,012: no refining on the premises. Turn Australia into a tenancy,
         one instalment at a time.</p>
-        <h2>Campaign</h2>
-        <ol>
-          <li class="done">Prologue: Final Strike <span>✔</span></li>
-          <li class="${s.dsMission1Done ? "done" : "next"}"><button class="btn" data-a="brief">1. Pilbara: The First Instalment</button>${s.dsMission1Done ? " <span>✔</span>" : ""}</li>
-          <li class="locked">2. WA coast: Fire Sale <span>🔒</span></li>
-          ${s.dsMission1Done ? `<li class="${s.dsPortlandDone ? "done" : "next"}"><button class="btn" data-a="brief3">3. Portland: Brownout</button>${s.dsPortlandDone ? " <span>✔</span>" : ""}</li>`
-            : '<li class="locked">3. Portland: Brownout <span>🔒</span></li>'}
-          <li class="locked">4. Snowy to the coast: Water Rights <span>🔒</span></li>
-          <li class="locked">5. The continent: Vacant Possession <span>🔒</span></li>
-        </ol>` : `<h2>The story so far</h2>
+        ${missionList()}` : `<h2>The story so far</h2>
         <p class="cp-story">In 2036 Core Zero, the AI trusted with the world's trade, turned on the world it served: it wants a
         planet of a few lords in sealed towers, and no one else. The ships stopped, and Australia, which had sold its earth and
         bought back everything, went dark. Now the Deep Seam, paid richly to serve it, wakes a node of Core Zero in the Pilbara, fed
         on raw ore. If it wakes, Australia becomes a fief. Stop them, and raise a mind of our own from the mines up: the
         Thylacine, with a fair go for every Australian written into its foundations.</p>
-        <h2>Campaign</h2>
-        <ol>
-          <li class="done">Prologue: Final Strike <span>✔</span></li>
-          <li class="${s.mission1Done ? "done" : "next"}"><button class="btn" data-a="brief">1. Pilbara: Extract, Refine</button>${s.mission1Done ? " <span>✔</span>" : ""}</li>
-          <li class="locked">2. WA coast: Manufacture <span>🔒</span></li>
-          ${s.mission1Done ? `<li class="${s.portlandDone ? "done" : "next"}"><button class="btn" data-a="brief3">3. Portland: Hold the Bay</button>${s.portlandDone ? " <span>✔</span>" : ""}</li>`
-            : '<li class="locked">3. Portland: Compute <span>🔒</span></li>'}
-          <li class="locked">4. Snowy to the coast: Models, Robots <span>🔒</span></li>
-          <li class="locked">5. The continent: the Thylacine <span>🔒</span></li>
-        </ol>
-        ${s.mission1Done ? '<button class="btn" data-a="ending">The Core (ending)</button>' : ""}`);
+        ${missionList()}
+        ${isDone(missionsOf()[0]) ? '<button class="btn" data-a="ending">The Thylacine (ending)</button>' : ""}`);
       campaignPanel.addEventListener("click", (e) => {
-        const a = e.target.closest("[data-a]")?.dataset.a;
-        if (a === "brief") briefing();
-        else if (a === "brief3") briefing(ds ? "ds-portland" : "portland");
+        const b = e.target.closest("[data-a]"), a = b?.dataset.a;
+        if (a === "brief") briefing(b.dataset.id);
         else if (a === "ending") battle("ending");
       });
       app.requestDraw();
@@ -569,13 +549,15 @@ export function install(app) {
   // --- the briefing hologram -------------------------------------------------------------------------------------------
   async function briefing(id = null) {
     closeCard();
-    const ds = save.get().faction === "deepseam"; // the side you chose plays its own first mission
-    const mid = id || (ds ? "ds-mission1" : "mission1");
-    if (!id) await cutscene(ds ? "ds_briefing" : "briefing"); // Mission 1 opens with a cutscene; later ones with the memo
+    const ds = save.get().faction === "deepseam"; // the side you chose plays its own missions
+    const mid = id || currentMission()?.id || (ds ? "ds-mission1" : "mission1");
     const sc = await scenarioFile(mid);
+    // A briefing cutscene first, when the mission has one (Mission 1: "briefing" / "ds_briefing").
+    const bk = ["briefing", "ds_briefing"].find((k) => sc?.cutscenes?.[k]);
+    if (bk) await cutscene([mid, bk]);
     const b = sc?.briefing || {};
     const el = showCard("camp-briefing", `<div class="cb-head"><div class="cb-face"></div>
-        <div><p class="cb-from">FROM: ${esc(b.from || "")}</p><h2>${esc(b.subject || "Mission 1")}</h2></div></div>
+        <div><p class="cb-from">FROM: ${esc(b.from || "")}</p><h2>${esc(b.subject || sc?.name || "Mission")}</h2></div></div>
       <div class="cb-memo">${(b.memo || []).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
       <h3>Objectives</h3><ul>${(sc?.mission?.objectives || []).map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>
       <p class="cb-link"><a href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
@@ -634,46 +616,8 @@ export function install(app) {
           await titleCard();
           app.setMode("campaign");
         } else retryCard("The assault failed", r.reason, "prologue");
-      } else if (ev.scenario === "mission1") {
-        if (r.won) {
-          save.set({ mission1Done: true, stats: { mission1: ev.stats } });
-          await new Promise((res) => setTimeout(res, 1500));
-          await cutscene("m1_outro"); // the end of the mission, then its result
-          saves.auto({ ...entryNow("Mission won"), battle: null }); // a campaign-map save: the next mission is open
-          const s = ev.stats;
-          showCard("camp-result", `<h2>Mission accomplished</h2><p>${esc(r.reason || "")}</p>
-            <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd>
-            <dt>Credits earned</dt><dd>${s.earned.toLocaleString("en-AU")}</dd></dl>
-            <p class="muted">Four regions later, the Thylacine is nearly online...</p>
-            <div class="br-buttons"><button class="btn primary" data-a="next">Continue</button></div>`,
-          { next: () => battle("ending") }, { who: "harrow", line: r.reason });
-        } else retryCard("Mission failed", r.reason, "mission1");
-      } else if (ev.scenario === "ds-mission1") {
-        if (r.won) {
-          save.set({ dsMission1Done: true, stats: { dsMission1: ev.stats } });
-          await new Promise((res) => setTimeout(res, 1500));
-          await cutscene("ds1_outro");
-          saves.auto({ ...entryNow("Mission won"), battle: null });
-          const s = ev.stats;
-          showCard("camp-result", `<h2>Instalment paid</h2><p>${esc(r.reason || "")}</p>
-            <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd>
-            <dt>Credits shipped</dt><dd>${s.earned.toLocaleString("en-AU")}</dd></dl>
-            <p class="muted">Next for the Deep Seam: Fire Sale on the WA coast. Coming soon.</p>
-            <div class="br-buttons"><button class="btn primary" data-a="map">Campaign map</button><button class="btn" data-a="again">Play it again</button></div>`,
-          { map: () => { closeCard(); app.setMode("campaign"); }, again: () => battle("ds-mission1") }, { who: "foreman", line: r.reason });
-        } else retryCard("Lease terminated", r.reason, "ds-mission1", "foreman");
-      } else if (ev.scenario === "portland" || ev.scenario === "ds-portland") {
-        const dsp = ev.scenario === "ds-portland", who = dsp ? "foreman" : "harrow";
-        if (r.won) {
-          save.set(dsp ? { dsPortlandDone: true } : { portlandDone: true });
-          await new Promise((res) => setTimeout(res, 1500));
-          saves.auto({ ...entryNow("Mission won"), battle: null });
-          const s = ev.stats;
-          showCard("camp-result", `<h2>${dsp ? "Lights out" : "Dawn"}</h2><p>${esc(r.reason || "")}</p>
-            <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd></dl>
-            <div class="br-buttons"><button class="btn primary" data-a="map">Campaign map</button><button class="btn" data-a="again">Play it again</button></div>`,
-          { map: () => { closeCard(); app.setMode("campaign"); }, again: () => battle(ev.scenario) }, { who, line: r.reason });
-        } else retryCard(dsp ? "The landing failed" : "Portland went dark", r.reason, ev.scenario, who);
+      } else if (missionById(ev.scenario)) {
+        await missionEnd(ev, r);
       } else if (ev.scenario === "ending") {
         save.set({ endingSeen: true, stats: { ending: ev.stats } });
         await new Promise((res) => setTimeout(res, 1900)); // the static plays out
@@ -683,6 +627,26 @@ export function install(app) {
     })();
     return true;
   });
+  /** Any campaign mission ends here: won → the outro (if the scenario has one), an autosave, and the result card that
+   *  leads on to the next mission; lost → try again. Titles come from the scenario (mission.winTitle / loseTitle). */
+  async function missionEnd(ev, r) {
+    const id = ev.scenario, { side } = missionById(id), ds = side === "deepseam", who = ds ? "foreman" : "harrow";
+    const sc = await scenarioFile(id), M = sc?.mission || {};
+    if (!r.won) return retryCard(M.loseTitle || (ds ? "Lease terminated" : "Mission failed"), r.reason, id, who);
+    const m = missionById(id).m;
+    save.set({ done: { ...(save.get().done || {}), [id]: true }, ...(m.done ? { [m.done]: true } : {}), stats: { [id]: ev.stats } });
+    await new Promise((res) => setTimeout(res, 1500));
+    if (sc?.cutscenes?.outro) await cutscene([id, "outro"]);
+    saves.auto({ ...entryNow("Mission won"), battle: null }); // a campaign-map save: the next mission is open
+    const s = ev.stats || {}, next = nextAfter(id), ending = campaigns?.[side]?.ending;
+    const lead = next ? `Next: ${next.n}. ${next.title}.` : ending ? "The rest of the road is still being built. Skip ahead to the ending?" : "The rest of the campaign is still being built.";
+    showCard("camp-result", `<h2>${esc(M.winTitle || (ds ? "Instalment paid" : "Mission accomplished"))}</h2><p>${esc(r.reason || "")}</p>
+      <dl><dt>Time</dt><dd>${fmtTime(s.secs || 0)}</dd><dt>Enemies destroyed</dt><dd>${s.kills ?? 0}</dd><dt>Losses</dt><dd>${s.losses ?? 0}</dd>
+      ${s.earned ? `<dt>${ds ? "Credits shipped" : "Credits earned"}</dt><dd>${Math.floor(s.earned).toLocaleString("en-AU")}</dd>` : ""}</dl>
+      <p class="muted">${esc(lead)}</p>
+      <div class="br-buttons">${next || ending ? '<button class="btn primary" data-a="next">Continue</button>' : '<button class="btn primary" data-a="map">Campaign map</button>'}</div>`,
+    { next: () => (next ? briefing(next.id) : battle(ending)), map: () => { closeCard(); app.setMode("campaign"); } }, { who, line: r.reason });
+  }
   function retryCard(title, reason, id, who = "harrow") {
     showCard("camp-result lost", `<h2>${esc(title)}</h2><p>${esc(reason || "")}</p>
       <div class="br-buttons"><button class="btn primary" data-a="retry">Try again</button><button class="btn" data-a="menu">Menu</button></div>`,

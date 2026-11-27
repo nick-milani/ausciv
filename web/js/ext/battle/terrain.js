@@ -35,6 +35,16 @@ const COAST = {
   stone: "#4a4a46", stoneShine: "rgba(230,230,220,.45)", tuft: ["rgba(48,78,36,.85)", "#3e6a30", "#9cc864"], trees: "green",
 };
 
+// Forest theatre (the south-west's jarrah country): dark green forest floor, granite tors, golden paddocks on the
+// cleared flats, tea-coloured creeks; the vector pass draws tree crowns and granite boulders instead of spinifex and
+// gibbers.
+const FOREST = {
+  plain: [62, 84, 44], plain2: [84, 104, 52], scrub: [34, 60, 34], creek: [118, 100, 64], flat: [176, 166, 88],
+  shore: [250, 244, 228], rough: [92, 88, 62], rock: [124, 122, 114], rockLit: [214, 210, 198], rockDark: [48, 48, 44],
+  deep: [18, 92, 140], shallow: [54, 206, 206], lagoon: [120, 236, 226], foam: [248, 255, 252], sand: [252, 246, 230],
+  stone: "#5c5a54", stoneShine: "rgba(230,228,220,.45)", // granite boulders
+};
+
 function hash2(x, y, s) {
   let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 2147483647)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -97,7 +107,8 @@ function fields(grid) {
 export function createTerrain(grid) {
   const F = fields(grid);
   const { W, H, ox, oy, ground } = grid;
-  const P = grid.theatre === "coast" ? COAST : DESERT;
+  const P = grid.theatre === "coast" ? COAST : grid.theatre === "forest" ? FOREST : DESERT;
+  const forest = grid.theatre === "forest";
   const tiles = new Map(); // `${lod}:${tx}:${ty}` → canvas
   const TXY = TILES.map((t) => [Math.ceil(W / t), Math.ceil(H / t)]);
   const timing = { n: LODS.map(() => 0), ms: LODS.map(() => 0), max: LODS.map(() => 0) };
@@ -340,6 +351,8 @@ export function createTerrain(grid) {
     g.fillStyle = P.stoneShine;
     g.fill(shine);
 
+    if (forest) { trees(g, px, ua, va, ub, vb); return; }
+
     // Spinifex hummocks: a soft shadow, a dark olive mound, a fan of blades (lit on the upper left, dark on the right).
     const shadow = new Path2D(), mound = new Path2D(), bladeLit = new Path2D(), bladeDark = new Path2D();
     const blades = PX >= 64 ? 11 : 7;
@@ -420,6 +433,42 @@ export function createTerrain(grid) {
     g.strokeStyle = "#4a3424"; g.lineWidth = Math.max(2 * px, 0.025); g.stroke(trunk);
     g.fillStyle = "#2e5a2a"; g.fill(crown);
     g.fillStyle = "rgba(150,200,110,.55)"; g.fill(lit);
+  }
+
+  // Jarrah and marri crowns: a soft shadow to the lower right, a dark crown of three or four lobes, lit on the upper
+  // left. Dense in the forest (the "scrub" ground), scattered over paddocks, none on rock, water or roads.
+  function trees(g, px, ua, va, ub, vb) {
+    const shadow = new Path2D(), crown = new Path2D(), lit = new Path2D(), trunk = new Path2D();
+    lattice(1.25, 81, ua, va, ub, vb, (u, v, sx, sy) => {
+      const p = 0.12 + sample(F.scrub, u, v) * 0.7 - sample(F.flat, u, v) * 0.1 - sample(F.creek, u, v) * 0.05;
+      if (hash2(sx, sy, 83) > p || !open(u, v)) return;
+      const r = 0.1 + hash2(sx, sy, 84) * 0.1;
+      shadow.moveTo(u + r * 0.5 + r * 1.2, v + r * 0.35);
+      shadow.ellipse(u + r * 0.5, v + r * 0.35, r * 1.2, r * 0.6, 0, 0, Math.PI * 2);
+      trunk.moveTo(u, v);
+      trunk.lineTo(u, v - r * 0.9);
+      const n = 3 + Math.floor(hash2(sx, sy, 85) * 2);
+      for (let j = 0; j < n; j++) {
+        const a = (j / n) * Math.PI * 2 + hash2(sx, sy, 86) * 3, rr = r * (0.55 + hash2(sx * 7 + j, sy, 87) * 0.25);
+        const cx = u + Math.cos(a) * r * 0.45, cy = v - r * 1.15 + Math.sin(a) * r * 0.3;
+        crown.moveTo(cx + rr, cy);
+        crown.ellipse(cx, cy, rr, rr * 0.82, 0, 0, Math.PI * 2);
+        lit.moveTo(cx - rr * 0.25 + rr * 0.5, cy - rr * 0.3);
+        lit.ellipse(cx - rr * 0.25, cy - rr * 0.3, rr * 0.5, rr * 0.38, 0, 0, Math.PI * 2);
+      }
+    });
+    g.fillStyle = "rgba(10,20,8,.38)";
+    g.fill(shadow);
+    g.strokeStyle = "#3a2a1c";
+    g.lineWidth = Math.max(1.6 * px, 0.02);
+    g.stroke(trunk);
+    g.fillStyle = "#24401f";
+    g.fill(crown);
+    g.fillStyle = "rgba(120,160,70,.55)";
+    g.fill(lit);
+    g.strokeStyle = "rgba(10,22,8,.6)";
+    g.lineWidth = Math.max(0.8 * px, 0.01);
+    g.stroke(crown);
   }
 
   let scratch = null; // the raster base before its smooth upscale (close LODs)
