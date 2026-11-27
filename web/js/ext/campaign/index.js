@@ -237,8 +237,8 @@ export function install(app) {
     if (!scene) return;
     playing = id;
     app.hash.soon();
-    if (id === "twist") music.restart("twist", { fadeIn: 0.8 }); // the vault: its own thriller cue, from the top
-    else if (/_outro$/.test(id)) music.setTrack("map"); // a mission won: the thriller takes over from the level's song
+    if (id === "twist" && music.track !== "twist") music.restart("twist", { fadeIn: 0.8 }); // from the top, unless the win already started it
+    else if (music.track !== "twist" && music.track !== "map") music.setTrack("map"); // every cutscene: Vault Chase take 2 (no violas)
     app.battle?.pause?.(true);
     music.setHeld(false); // the battle pauses under the scene, but the scene has its own music
     try { await playCutscene(scene); } finally {
@@ -637,6 +637,9 @@ export function install(app) {
         }
         if (r.won) {
           save.set({ prologueDone: true });
+          // The win changes the music: the cutscene score (Vault Chase take 2) from its top, under the result card, on
+          // through the cutscene, the side choice, the title and the campaign map.
+          music.restart("twist", { fadeIn: 1.2 });
           await new Promise((res) => setTimeout(res, 1500));
           // The win, with Doc Harrow and the numbers, before the twist pulls the rug out.
           const s = ev.stats || {};
