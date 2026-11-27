@@ -1377,3 +1377,17 @@ body:not(.in-battle) #yields { display: none; }
   .battle-mission.mini.news .bm-icon::after { content: ""; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%;
     background: #ffc24a; box-shadow: 0 0 8px #ffc24a; animation: holo-blink 1s steps(2, end) infinite; }
 }
+/* A readout with nothing to say (OFFLINE: no countdown in this mission) leaves the battle's top bar. */
+body.in-battle .hud-slot.offline { display: none; }
+@media (pointer: coarse), (max-width: 760px), (max-height: 520px) {
+  /* Callouts on a phone: just below the middle of the screen, across it, clear of the objectives and the Build handle above and the radio strip below. */
+  .battle-callout { top: 55%; bottom: auto; left: 12px; right: 12px; font-size: 17px; }
+}
+@media (max-width: 560px) {
+  /* The battle's top bar on a phone: the numbers only, tight, so all of them fit beside Menu and Help. */
+  body.in-battle #topbar { gap: 6px; padding-left: 6px; padding-right: 6px; }
+  body.in-battle .yields { gap: 8px; }
+  body.in-battle .hud-slot { gap: 3px; }
+  body.in-battle .hud-value { font-size: 13px; letter-spacing: 0; }
+  body.in-battle .brand .brand-emblem { width: 20px; height: 20px; font-size: 12px; }
+}
