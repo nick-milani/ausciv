@@ -703,20 +703,22 @@ export function install(app) {
   // A reload during the cold open (the URL then holds only map keys such as #layers=none, or battle=prologue once it
   // has landed) plays the cold open again, as long as the player has not taken command; #intro plays it on request.
   const h = location.hash.replace(/^#/, "");
-  const MAP_KEYS = new Set(["at", "layers", "lens", "city", "state"]);
   const keys = new URLSearchParams(h);
   let replay = false;
   try { replay = sessionStorage.getItem(COLD_KEY) === "1"; } catch { /* no storage: no replay */ }
   if (keys.has("intro")) { app.setMode(null); coldOpen(); }
   else if (replay && !save.get().tookCommand && !keys.has("campaign") && !keys.has("cutscene")
     && (!keys.has("battle") || keys.get("battle") === "prologue")) { app.setMode(null); coldOpen(); }
-  else if (!app.mode && !h) {
-    if (save.get().prologueDone) app.setMode("campaign");
+  // A visit with no link of its own (nothing in the address, or only the last map view, #at=…&layers=…, which a return
+  // leaves behind and is not a place the player chose) goes where the player is in the story: the campaign screen
+  // after the prologue, back into the prologue if they took command and left before winning it, else the cold open.
+  // A link that names a place (#city=, #state=, #lens=) still opens on the map.
+  else if (!app.mode && [...keys.keys()].every((k) => k === "at" || k === "layers")) {
+    const s = save.get();
+    if (s.prologueDone) app.setMode("campaign");
+    else if (s.tookCommand) battle("prologue");
     else coldOpen();
   }
-  // A returning player: the address keeps the last map view (#at=…&layers=…), which is not a link to a place they
-  // chose, so a visit with a save and nothing but map keys starts on the campaign screen, with its mission list.
-  else if (!app.mode && save.get().prologueDone && [...keys.keys()].every((k) => MAP_KEYS.has(k))) app.setMode("campaign");
 
   /** The cold open: the usaciv bait, the glitch and the metal, one dive into the prologue's live battle (intro.js). */
   async function coldOpen() {
