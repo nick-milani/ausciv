@@ -666,8 +666,8 @@
     ]
   },
   "music": {
-    "src": "assets/music/iron-march.mp3",
-    "start": 16
+    "src": "assets/music/riptide.mp3",
+    "start": 0
   },
   "cast": {
     "HARROW": {

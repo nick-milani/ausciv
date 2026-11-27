@@ -27,6 +27,9 @@
   <h1>Music</h1>
   <p class="lede">Every song in the game and where it plays, plus candidates kept for later. Play one at a time.</p>
 
+  <h2>New: Riptide (Portland, both sides)</h2>
+  <div id="fresh"></div>
+
   <h2>Kept for later: mysterious (not in the game; files in web/dev/music/, never shipped)</h2>
   <div id="new"></div>
 
@@ -34,6 +37,10 @@
   <div id="old"></div>
 </main>
 <script>
+  const FRESH = [
+    ["riptide.mp3", "Riptide", "Portland on both sides (the sea invasion). Driving techno: four-on-the-floor kick, synth bass, arpeggios. Loops 0:36 to 2:14.", true],
+    ["riptide-take1.mp3", "Riptide, take 1 (alternative)", "The same brief, the other take: industrial guitar rock with breakbeats. Not used: too close to Iron March, which plays just before Portland. Say if you prefer it."],
+  ];
   const NEW = [
     ["twist-mystery-take1.mp3", "Mystery, take 1", "Low strings, a lone sparse piano motif, glassy synths, a slow build of unease. No drums."],
     ["twist-mystery-take2.mp3", "Mystery, take 2", "The same brief, another take."],
@@ -47,9 +54,9 @@
     ["vault-chase-take2.mp3", "Vault chase, take 2", "The campaign map, menus and cutscenes, from the prologue's victory cutscene on.", true],
     ["vault-chase-edit.m4a", "Vault chase, edit", "An earlier cut, unused."],
     ["neon-foundry.mp3", "Neon foundry", "The ending (the Core comes online)."],
-    ["neon-foundry-2.mp3", "Neon foundry, take 2", "Unused."],
-    ["iron-march.mp3", "Iron march", "The Collective's levels (Mission 1 and Portland)."],
-    ["iron-march-2.mp3", "Iron march, take 2", "The Deep Seam's levels (its Mission 1 and Portland)."],
+    ["neon-foundry-2.mp3", "Neon foundry, take 2", "Spare: the next level's song."],
+    ["iron-march.mp3", "Iron march", "The Collective's Mission 1."],
+    ["iron-march-2.mp3", "Iron march, take 2", "The Deep Seam's Mission 1."],
   ];
   let n = 0;
   const render = (list, id) => {
@@ -57,8 +64,9 @@
       <div class="opt${now ? " now" : ""}"><div class="n">${++n}</div>
         <div class="name">${name}${now ? '<span class="tag">NOW</span>' : ""}<small>${f}</small></div>
         <div class="what">${what}</div>
-        <audio controls preload="metadata" src="${f.startsWith("twist-") ? "music/" : "../assets/music/"}${f}"></audio></div>`).join("");
+        <audio controls preload="metadata" src="${/^(twist-|riptide-take)/.test(f) ? "music/" : "../assets/music/"}${f}"></audio></div>`).join("");
   };
+  render(FRESH, "fresh");
   render(NEW, "new");
   render(OLD, "old");
   // One at a time: starting a track pauses the others.
