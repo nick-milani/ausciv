@@ -1182,3 +1182,8 @@ body.intro-fake .brand-rmx { display: none; }
   box-shadow: inset 0 0 0 2px rgba(255,140,60,.25), 0 0 16px rgba(255,90,30,.45);
   -webkit-mask-image: repeating-linear-gradient(-40deg, #000 0 9px, rgba(0,0,0,.55) 9px 11px);
   mask-image: repeating-linear-gradient(-40deg, #000 0 9px, rgba(0,0,0,.55) 9px 11px); }
+
+/* The Esc menu wears the game's logo too (the title card's, smaller). */
+.cm-inner h2.tc-max { display: inline-flex; align-items: center; gap: .18em; margin: 4px 0 20px; font-size: 54px; letter-spacing: 0; color: inherit; text-shadow: none; }
+.cm-inner h2.tc-max .tc-word { -webkit-text-stroke: 1.5px #2a0e04; filter: drop-shadow(3px 3px 0 #000) drop-shadow(0 0 12px rgba(255,130,40,.55)); }
+.cm-inner h2.tc-max .tc-rmx { font-size: .3em; }
