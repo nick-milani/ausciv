@@ -441,14 +441,18 @@ async function main() {
     return true;
   }
 
-  function resize() {
+  // keepView: a resolution change (not a new window size) keeps the camera exactly where it is.
+  function resize(keepView = false) {
     dpr = Math.min(window.devicePixelRatio || 1, pixelCap);
     const cw = Math.max(1, innerWidth), ch = Math.max(1, innerHeight);
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
+    const keep = keepView && cam.scale > 0 ? { x: cam.x, y: cam.y, s: cam.scale } : null;
     cam.resize(cw, ch);
-    // Keep refitting until the user has moved the map (the first layout may be tiny or hidden).
-    if (!userMoved || !(cam.scale > 0)) home();
+    if (keep) { cam.x = keep.x; cam.y = keep.y; cam.scale = keep.s; }
+    // Keep refitting until the user has moved the map (the first layout may be tiny or hidden), but never in a mode
+    // that frames its own view (a battle: refitting there threw a mission's opening view out to the whole map).
+    else if ((!userMoved && !modes.mode) || !(cam.scale > 0)) home();
     else updateMinScale();
     requestDraw();
     events.emit("resize", { w: cam.w, h: cam.h, dpr });
@@ -1301,7 +1305,7 @@ async function main() {
     /** Lock the camera against the player (wheel, pinch, drag, keys, double click); scripted flights still move it. */
     lockCamera(on) { camLocked = !!on; if (on) { held.clear(); updatePan(); } },
     /** Cap the map canvas's pixel ratio (Infinity = the screen's own); the canvas and caches resize to match. */
-    setPixelRatioCap(cap) { const c = cap > 0 ? cap : Infinity; if (c !== pixelCap) { pixelCap = c; resize(); } },
+    setPixelRatioCap(cap) { const c = cap > 0 ? cap : Infinity; if (c !== pixelCap) { pixelCap = c; resize(true); } },
     pixelRatio() { return dpr; },
     /** Hide the big state names (static map) and/or the city banners, e.g. while a battle has the screen. */
     setMapChrome({ labels = true, banners = true, base = true } = {}) {

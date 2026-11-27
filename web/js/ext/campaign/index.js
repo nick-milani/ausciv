@@ -215,16 +215,16 @@ export function install(app) {
       app.moved();
       return;
     }
-    let skip = false;
-    const onSkip = (e) => { skip = true; if (e.type !== "wheel") { e.preventDefault(); e.stopPropagation(); } };
-    window.addEventListener("pointerdown", onSkip, true);
-    window.addEventListener("keydown", onSkip, true);
+    // Unskippable, like the prologue's dive: a click used to cut it to a quick, jerky 0.7 s flight. Clicks and keys
+    // during it are swallowed (the camera is locked too).
+    const swallow = (e) => { e.preventDefault(); e.stopPropagation(); };
+    window.addEventListener("pointerdown", swallow, true);
+    window.addEventListener("keydown", swallow, true);
     c.stop();
     c.flyTo(to.x, to.y, to.scale, 6500, { direct: true, maxStep: 1 / 30 }); // a slow frame slows it, never jumps it
-    while (c.flight && !skip) await new Promise((r) => setTimeout(r, 50));
-    if (skip) { c.flyTo(to.x, to.y, to.scale, 700); while (c.flight) await new Promise((r) => setTimeout(r, 50)); }
-    window.removeEventListener("pointerdown", onSkip, true);
-    window.removeEventListener("keydown", onSkip, true);
+    while (c.flight) await new Promise((r) => setTimeout(r, 50));
+    window.removeEventListener("pointerdown", swallow, true);
+    window.removeEventListener("keydown", swallow, true);
     app.battle.endCinematic();
     app.moved();
   }
