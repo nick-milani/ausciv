@@ -291,7 +291,7 @@
       }
     ],
     "winTitle": "Charged",
-    "winText": "The first battery made in Australia in nine years. The wharf is firewood.",
+    "winText": "The first battery ever made in Australia. The wharf is firewood.",
     "loseTitle": "Mission failed",
     "loseText": "The camp is gone. The jarrah goes for pit props and the lithium goes out raw."
   },
@@ -340,7 +340,7 @@
     "memo": [
       "Commander. The Pilbara's ore stays home now. Next is lithium. The richest hard-rock seam on Earth lies under the jarrah forest at Greenbushes.",
       "The Deep Seam got there first. They're logging the forest for pit props and shipping the rock out raw, with leased dogs on guard. Good Boys, they call them. Very loyal, right up until the subscription lapses.",
-      "Set up camp and refine the spodumene. Then build an R&D Lab and a Battery Fab, and we'll have the first battery made in this country since the ships stopped. After that, burn their wharf."
+      "Set up camp and refine the spodumene. Then build an R&D Lab and a Battery Fab, and we'll have the first battery this country has ever made for itself. After that, burn their wharf."
     ]
   },
   "cutscenes": {
@@ -351,7 +351,7 @@
           "still": "fab",
           "dur": 6.5,
           "speaker": "",
-          "line": "The first battery made in Australia in nine years rolls off the line.",
+          "line": "The first battery ever made in Australia rolls off the line. Dug here, refined here, made here.",
           "prompt": "Inside a hand-built battery factory in a jarrah-forest clearing: a conveyor of glowing cyan battery cells under a cathedral roof of salvaged sheet iron, a Collective crew {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) cheering as the first cell rolls off the line, sparks, steam, fairy lights. No signs, no text.",
           "from": [
             0.45,
