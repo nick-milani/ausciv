@@ -777,6 +777,7 @@ body.in-battle .battle-hud { left: calc((100% - 264px) / 2); }
 .battle-result dt { color: var(--ink-dim); }
 .battle-result dd { margin: 0; font: 600 14px var(--sans); color: #ffc24a; text-align: right; }
 .br-buttons { display: flex; gap: 10px; justify-content: center; }
+body.battle-cinematic .hud-slot { visibility: hidden; } /* a mission's dive: its numbers appear on landing */
 body.battle-no-build .hud-slot:is([data-hud="credits"], [data-hud="power"], [data-hud="compute"]) { display: none; }
 /* No base to run (the prologue): only the radar, the Vibe meter and the reinforcements clock. */
 .battle-sidebar.no-build :is(.sb-tabs, .sb-grid, .sb-info, .sb-power, .sb-credits, .sb-compute, .sb-repair) { display: none; }
@@ -1161,3 +1162,12 @@ body.intro-fake .brand.brand-max .brand-emblem { width: 24px; height: 24px; font
   16% { transform: skewX(-20deg) translateX(5px); } 24% { opacity: .3; } 32% { opacity: 1; transform: skewX(-9deg) translateX(-2px); filter: none; }
   48% { transform: skewX(-12deg) translateX(2px); } 64%, 100% { transform: skewX(-9deg); } }
 @media (prefers-reduced-motion: reduce) { .brand-max .brand-emblem, .brand-reveal .brand-text { animation: none; } }
+
+/* RMX: a rusty stencil stamp beside the logo (a remix of usaciv). Hidden in the cold open's disguise. */
+.brand-rmx { display: inline-block; margin-left: 6px; padding: 1px 5px 0; transform: rotate(-8deg) translateY(-1px);
+  font: 900 12px/1.3 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; letter-spacing: .18em; color: #ff6a3a;
+  border: 2px solid #c2410c; border-radius: 2px; background: rgba(40,12,4,.55);
+  box-shadow: inset 0 0 0 1px rgba(255,140,60,.25), 0 0 6px rgba(255,90,30,.35);
+  -webkit-mask-image: repeating-linear-gradient(-40deg, #000 0 5px, rgba(0,0,0,.55) 5px 6px);
+  mask-image: repeating-linear-gradient(-40deg, #000 0 5px, rgba(0,0,0,.55) 5px 6px); }
+body.intro-fake .brand-rmx { display: none; }
