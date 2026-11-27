@@ -10,6 +10,7 @@
 //   sim.ore                 {amount: Float32Array, kind: Uint8Array} per cell
 //   sim.fog[owner]          {explored, visible} Uint8Array per cell
 //   scenario.players[k].notYet = {items, why}: items that player can't build yet in this mission (shown locked, with why)
+//   economy.brownout_damage / brownout_floor: short of power, buildings that draw it slowly lose health (never below the floor)
 //   sim.canPlace(owner, item, cx, cy) → {ok, reason}; sim.options(owner) → build menu with each item's status
 //   sim.hash()              a checksum of the state (for replay tests)
 //
@@ -76,7 +77,7 @@ const PROJECTILE_SPEED = { bullet: 40, shell: 14, rocket: 10, missile: 9, flame:
 const DEFAULT_TECH = {
   economy: {
     start_credits: 0, ore_value: 1, tiers: { raw: 1, refined: 3, manufactured: 10 }, truck_capacity: 200,
-    harvest_per_second: 25, unload_per_second: 100, retainer: 0, unit_cap: 0, refine_per_second: 40, build_radius: 4, low_power_floor: 0.25,
+    harvest_per_second: 25, unload_per_second: 100, retainer: 0, unit_cap: 0, brownout_damage: 0, brownout_floor: 0.25, refine_per_second: 40, build_radius: 4, low_power_floor: 0.25,
     sell_refund: 0.5, kickback_refund: 1, free_crawler_after: 0, repair_per_second: 0.05, repair_cost: 0.5, repair_value_default: 2000,
   },
   buildings: {}, units: {}, research: {},
@@ -668,6 +669,23 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       P.power.factor = Math.max(eco.low_power_floor, r);
     }
     for (const e of entities) if (e.kind === "building") e.powered = player(e.owner).power.ratio >= 1;
+    if (tick % TICK_HZ === 0) brownout();
+  }
+  /** A brownout wears a base down: once a second, while a player is short of power, every building that draws power
+   *  loses economy.brownout_damage of its full health times the shortage (1 - ratio), never below brownout_floor of it.
+   *  No attack alarm and no one's kill: just wear. A "brownout" event lets the renderer spark the worst-hit. */
+  function brownout() {
+    const k = eco.brownout_damage || 0;
+    if (!(k > 0)) return;
+    for (const e of entities) {
+      if (e.kind !== "building" || e.hp <= 0) continue;
+      const P = player(e.owner), use = tech.buildings[e.type]?.power || 0;
+      if (use >= 0 || P.power.ratio >= 1) continue;
+      const floor = e.maxHp * (eco.brownout_floor ?? 0.25);
+      if (e.hp <= floor) continue;
+      e.hp = Math.max(floor, e.hp - e.maxHp * k * (1 - P.power.ratio));
+      events.push({ type: "brownout", id: e.id, owner: e.owner, x: e.x, y: e.y });
+    }
   }
 
   const researchMult = (P, key) => P.researched.reduce((m, r) => m * (tech.research[r]?.effect?.[key] || 1), 1);

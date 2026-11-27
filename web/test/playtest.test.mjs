@@ -103,3 +103,23 @@ test("ore running out is never silent: the last of a field says 'depleted', and 
   assert.ok(seen.has("ore-depleted"), "the field said it ran dry");
   assert.ok(seen.has("no-ore"), "the idle harvester said it had nowhere to go");
 });
+
+test("brownout: short of power, buildings that draw it slowly lose health, never below the floor; with power, none", () => {
+  const sim = boot("ds-mission1");
+  const P = sim.players[0], eco = techtree.economy;
+  const users = sim.entities.filter((e) => e.owner === 0 && e.kind === "building" && (sim.tech.buildings[e.type].power || 0) < 0);
+  const makers = sim.entities.filter((e) => e.owner === 0 && e.kind === "building" && (sim.tech.buildings[e.type].power || 0) > 0);
+  assert.ok(users.length && makers.length);
+  for (let t = 0; t < 5 * TICK_HZ; t++) sim.step();
+  assert.ok(users.every((e) => e.hp === e.maxHp), "powered: no wear");
+  // Knock out the plants (but keep the HQ, which makes power too): the base runs short.
+  for (const e of makers) if (sim.tech.buildings[e.type].role === "power") sim.damage(e, e.hp + 1, { owner: 1, kind: "shell", from: 0 });
+  for (let t = 0; t < 2; t++) sim.step();
+  assert.ok(P.power.ratio < 1, `short of power (${P.power.ratio})`);
+  const before = users.map((e) => e.hp);
+  for (let t = 0; t < 20 * TICK_HZ; t++) sim.step();
+  assert.ok(users.some((e, i) => e.hp < before[i]), "they wear down");
+  for (let t = 0; t < 900 * TICK_HZ; t++) sim.step();
+  for (const e of users) if (e.hp > 0) assert.ok(e.hp >= e.maxHp * eco.brownout_floor - 1e-6, `${e.type} kept above the floor`);
+  assert.ok(users.some((e) => e.hp > 0 && Math.abs(e.hp - e.maxHp * eco.brownout_floor) < 1), "and reach it, given time");
+});
