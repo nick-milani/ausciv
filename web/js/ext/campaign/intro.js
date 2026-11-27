@@ -24,6 +24,7 @@ const TIMELINE = [
 const CAPTIONS = [[0.55, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"]]; // during the dive
 
 import { villain } from "../../ui/villain.js";
+import { forTouch } from "../../format.js";
 
 
 export function playIntro(app, { music, startBattle }) {
@@ -169,7 +170,7 @@ export function playIntro(app, { music, startBattle }) {
       el.innerHTML = `<i></i><i></i><b></b><span>Pilbara: incoming</span>`;
       const banner = document.createElement("div");
       banner.className = "intro-cta";
-      banner.innerHTML = `<span class="live">LIVE</span> Something is happening in the Pilbara. <b>Click the red target.</b><button class="cta-x" aria-label="Close the banner" title="Close">×</button>`;
+      banner.innerHTML = `<span class="live">LIVE</span> Something is happening in the Pilbara. <b>${forTouch("Click the red target.")}</b><button class="cta-x" aria-label="Close the banner" title="Close">×</button>`;
       el.classList.add("waiting");
       banner.classList.add("waiting");
       body.append(el, banner);

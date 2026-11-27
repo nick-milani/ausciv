@@ -34,8 +34,9 @@ import { drawBuilding, drawOre, drawGhost } from "./buildings.js";
 import { drawBuildingV } from "./vbuildings.js";
 import { drawUnitV } from "./vunits.js";
 import { factionOf } from "./vector.js";
-import { createSidebar, SIDEBAR_W } from "./sidebar.js";
+import { createSidebar, sideW } from "./sidebar.js";
 import { loadSprites, setQuantizer } from "./sprites.js";
+import { forTouch } from "../../format.js";
 
 const MAX_SCALE = 140; // css px per km at full zoom: the art is vector, so it stays crisp all the way in
 const DEFAULT_SCENARIO = "m4-test";
@@ -481,13 +482,19 @@ export function install(app) {
   const demoEl = document.createElement("div");
   demoEl.className = "battle-demo";
   demoEl.hidden = true;
-  demoEl.innerHTML = `<span class="bd-tag">LIVE</span> Click the war rig to take command`;
+  demoEl.innerHTML = `<span class="bd-tag">LIVE</span> ${forTouch("Click the war rig to take command")}`;
   document.body.append(demoEl);
   let missionSig = "", tipHead = null, lastTip = "";
   const missionBody = document.createElement("div");
   const tipFace = document.createElement("div");
   tipFace.className = "bm-face";
   missionEl.append(missionBody, tipFace);
+  missionEl.addEventListener("click", (e) => {
+    const h = e.target.closest(".bm-head");
+    if (!h) return;
+    missionEl.classList.toggle("open");
+    h.setAttribute("aria-expanded", String(missionEl.classList.contains("open")));
+  });
   function updateMission(now) {
     const M = B.mission;
     if (!M || B.demo || B.rogue || B.cinematic) { missionEl.hidden = true; return; }
@@ -496,8 +503,10 @@ export function install(app) {
     if (sig === missionSig) { talkTip(tip); return; }
     missionSig = sig;
     missionEl.hidden = false;
-    missionBody.innerHTML = villain(`<h3>Objectives</h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
-      ${tip ? `<p class="bm-tip"><b>${B.sim.players[B.me]?.faction === "deepseam" ? "FOREMAN" : "HARROW"}</b> ${tip.text}</p>` : ""}`);
+    const nDone = M.objectives.filter((o) => o.done).length;
+    // The header is a button: on a phone the list folds away to it (style.css), and a tap opens it again.
+    missionBody.innerHTML = villain(`<h3><button class="bm-head" aria-expanded="${missionEl.classList.contains("open")}">Objectives <span class="bm-count">${nDone}/${M.objectives.length}</span></button></h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
+      ${tip ? `<p class="bm-tip"><b>${B.sim.players[B.me]?.faction === "deepseam" ? "FOREMAN" : "HARROW"}</b> ${forTouch(tip.text)}</p>` : ""}`);
     // Doc Harrow on the comms link, talking each time a new tip comes up.
     tipFace.hidden = !tip;
     if (tip && !tipHead && app.campaign?.mountHead) tipHead = app.campaign.mountHead(tipFace, B.sim.players[B.me]?.faction === "deepseam" ? "foreman" : "harrow", { size: 64 });
@@ -593,14 +602,14 @@ export function install(app) {
       B.sim.issue({ type: "cancel", owner: B.me, category, item, all });
       if (B.placing === item) B.placing = null;
     },
-    onPlace: (item) => { if (B) { B.placing = item; app.ui.toast(`Place the ${B.sim.tech.buildings[item].name}: left click · right click cancels`); } },
+    onPlace: (item) => { if (B) { sidebar.close(); B.placing = item; app.ui.toast(`Place the ${B.sim.tech.buildings[item].name}: left click · right click cancels`); } },
     onSurge: () => B && B.sim.issue({ type: "surge", owner: B.me }),
     onRepair: () => B && setRepairMode(!B.repairMode),
     onRadar: (fx, fy) => {
       if (!B) return;
       const [x, y] = sidebar.radarToWorld(B, fx, fy);
       app.cam.stop();
-      app.cam.x = x + SIDEBAR_W / 2 / app.cam.scale;
+      app.cam.x = x + sideW() / 2 / app.cam.scale;
       app.cam.y = y;
       app.cam.clamp();
       app.moved();
@@ -617,6 +626,7 @@ export function install(app) {
 
   // --- input -------------------------------------------------------------------------------------------------------
   const world = (e) => app.cam.toWorld(e.clientX, e.clientY);
+  const TOUCH_HOLD = 320; // ms a finger rests before a drag draws a selection box instead of panning
   function onInput(type, e) {
     if (!B || B.hidden) return false; // the cold open's bait: the map is usaciv's until the battle shows
     if (B.cinematic) return true; // mid-dive: the intro owns the input
@@ -625,7 +635,18 @@ export function install(app) {
     if (type === "pointerdown") {
       try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
       app.cam.stop();
-      B.ptr = { id: e.pointerId, button: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: 0, touch: e.pointerType === "touch", shift: e.shiftKey };
+      B.ptr = { id: e.pointerId, button: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: 0, touch: e.pointerType === "touch", shift: e.shiftKey, t0: performance.now() };
+      // A finger that rests still for TOUCH_HOLD ms starts a selection box (it buzzes, and the box shows at once).
+      if (B.ptr.touch && !B.placing && !B.demo) {
+        const p = B.ptr;
+        p.hold = setTimeout(() => {
+          if (B?.ptr !== p || p.moved > 4) return;
+          p.boxed = true;
+          navigator.vibrate?.(15);
+          B.box = { x0: p.x0, y0: p.y0, x1: p.x, y1: p.y };
+          app.requestDraw();
+        }, TOUCH_HOLD);
+      }
       return true;
     }
     if (type === "pointermove") {
@@ -640,14 +661,15 @@ export function install(app) {
       p.x = e.clientX;
       p.y = e.clientY;
       p.moved += Math.abs(dx) + Math.abs(dy);
-      // Left-drag pans the view (as do right- and middle-drag and touch); Shift + left-drag draws the selection box.
-      const box = p.button === 0 && p.shift && !p.touch && !B.placing && !B.demo;
+      // Left-drag pans the view (as do right- and middle-drag and touch); Shift + left-drag draws the selection box. On a
+      // touch screen, press and hold (TOUCH_HOLD ms, still) and then drag: the selection box.
+      const box = (p.button === 0 && p.shift && !p.touch || p.boxed) && !B.placing && !B.demo;
       const pan = !box && (p.button <= 2 || p.touch);
       if (pan && p.moved > 4) {
         app.cam.panBy(dx, dy);
         app.moved();
         app.requestDraw();
-      } else if (box && p.moved > 5) {
+      } else if (box && (p.moved > 5 || p.boxed)) {
         B.box = { x0: p.x0, y0: p.y0, x1: p.x, y1: p.y };
         app.requestDraw();
       }
@@ -656,6 +678,7 @@ export function install(app) {
     if (type === "pointerup" || type === "pointercancel") {
       const p = B.ptr;
       B.ptr = null;
+      if (p?.hold) clearTimeout(p.hold);
       if (!p || type === "pointercancel") { B.box = null; return true; }
       const [x, y] = world(e);
       if (B.placing) {
@@ -676,13 +699,13 @@ export function install(app) {
           const own = pickUnit(mine().filter((u) => u.kind !== "building"), x, y, 0.6 + 10 / app.cam.scale);
           if (c && Math.hypot(c.x - x, c.y - y) < 0.9 + 14 / app.cam.scale) takeOver(c);
           else if (!c && own) takeOver(own);
-          else app.ui.toast("Click the war rig to take command");
+          else app.ui.toast(forTouch("Click the war rig to take command"));
         }
         B.box = null;
         app.requestDraw();
         return true;
       }
-      if (p.button === 0 && B.box) {
+      if ((p.button === 0 || p.boxed) && B.box) {
         const [ax, ay] = app.cam.toWorld(B.box.x0, B.box.y0);
         // Haul crawlers stay on their rounds: a box that catches any fighters leaves the crawlers out (click one, or a
         // box around crawlers alone, to command them).
@@ -733,14 +756,14 @@ export function install(app) {
   }
 
   // --- keyboard (C&C conventions; WASD and the arrows pan, + and - zoom: main.js) ---------------------------------------
-  function centreOn(x, y, ms = 350) { app.flyTo(x + SIDEBAR_W / 2 / app.cam.scale, y, app.cam.scale, ms); }
+  function centreOn(x, y, ms = 350) { app.flyTo(x + sideW() / 2 / app.cam.scale, y, app.cam.scale, ms); }
   function goHome() {
     const hq = B.sim.entities.find((e) => e.owner === B.me && e.kind === "building" && B.sim.tech.buildings[e.type]?.role === "hq")
       || B.sim.entities.find((e) => e.owner === B.me && e.type === "mobile_camp");
     if (hq) centreOn(hq.x, hq.y);
     else centreOn(B.base[0], B.base[1]);
   }
-  const onScreen = (e) => { const v = app.cam.view(); return e.x >= v.x0 && e.x <= v.x1 - SIDEBAR_W / app.cam.scale && e.y >= v.y0 && e.y <= v.y1; };
+  const onScreen = (e) => { const v = app.cam.view(); return e.x >= v.x0 && e.x <= v.x1 - sideW() / app.cam.scale && e.y >= v.y0 && e.y <= v.y1; };
   /** Every unit of the selected types on screen (Q, or double-click a unit). */
   function selectSameType(types) {
     select(mine().filter((e) => e.kind !== "building" && types.has(e.type) && onScreen(e)).map((e) => e.id));
@@ -1218,18 +1241,18 @@ export function install(app) {
   let removers = [];
   const fitScale = () => {
     const b = B.terrain.bounds;
-    return Math.min((app.cam.w - SIDEBAR_W) / (b.x1 - b.x0), (app.cam.h - 80) / (b.y1 - b.y0));
+    return Math.min((app.cam.w - sideW()) / (b.x1 - b.x0), (app.cam.h - 80) / (b.y1 - b.y0));
   };
   /** The battle's opening view: the scenario's camera cell and zoom, left of the sidebar. */
   function startView() {
     const scale = Math.min(MAX_SCALE, Math.max(fitScale(), B.scenario.camera?.scale || 32));
-    return { x: B.base[0] + SIDEBAR_W / 2 / scale, y: B.base[1], scale };
+    return { x: B.base[0] + sideW() / 2 / scale, y: B.base[1], scale };
   }
   /** Clamp the camera to the battle map and hide the strategic map's chrome. */
   function frameBattle() {
     app.cam.bounds = B.terrain.bounds;
     app.cam.limits = { min: fitScale(), max: MAX_SCALE };
-    app.cam.insets = { right: SIDEBAR_W };
+    app.cam.insets = { right: sideW() };
     app.setMapChrome({ labels: false, banners: false, base: false }); // the battle covers the map: don't paint it underneath
     document.body.classList.add("in-battle");
     app.setPixelRatioCap(+localStorage.getItem(RES_KEY) || Infinity);

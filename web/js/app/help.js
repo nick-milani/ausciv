@@ -50,6 +50,32 @@ const ROWS = [
   ]],
 ];
 
+// On a touch screen (a phone or tablet) the help is about fingers, not keys and mice.
+const TOUCH_ROWS = [
+  ["Touch", [
+    [["Drag"], "Move around the map"],
+    [["Pinch"], "Zoom in and out"],
+    [["Tap"], "Select a unit or a building"],
+    [["Tap the ground"], "Move what you have selected"],
+    [["Tap an enemy"], "Attack it (a lobbyist buys a building instead)"],
+    [["Hold", "Drag"], "Draw a box to select several units"],
+    [["Double-tap"], "Select every unit of that type; deploy the mobile camp"],
+  ]],
+  ["Battle", [
+    [["Build"], "Open the build drawer: tap an icon, then READY, then the spot"],
+    [["Army"], "Select all your fighters"],
+    [["Attack"], "Send them in: they pick their own targets"],
+    [["Defend base"], "Bring them home"],
+    [["Objectives"], "Tap to show or hide the mission's goals"],
+    [["☰"], "The menu: save, load, restart, the campaign map"],
+  ]],
+  ["Map", [
+    [["Tap a city"], "Open the city screen"],
+    [["Tap a marker"], "Open that mission's briefing"],
+  ]],
+];
+const touchScreen = () => { try { return matchMedia("(pointer: coarse)").matches; } catch { return false; } };
+
 export function initHelp() {
   const modal = document.getElementById("help");
   if (!modal) return { open() {}, close() {}, get isOpen() { return false; } };
@@ -58,7 +84,7 @@ export function initHelp() {
   card.innerHTML = `
     <button class="icon-btn help-close" data-close aria-label="Close help">${icon("close", "✕", { size: 13 })}</button>
     <h2 id="help-title">${icon("help", "?", { size: 22 })}<span>Controls</span></h2>
-    <div class="help-cols">${ROWS.map(([title, rows]) => `
+    <div class="help-cols">${(touchScreen() ? TOUCH_ROWS : ROWS).map(([title, rows]) => `
       <section><h3>${title}</h3>${rows.map(([keys, what]) => `
         <div class="help-row"><span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join("")}</span><span>${what}</span></div>`).join("")}
       </section>`).join("")}</div>

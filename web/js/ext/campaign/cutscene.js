@@ -11,7 +11,7 @@
 import { FRAME_W, FRAME_H, vhsFrame, medianCut, paletteLut } from "./vhs.js";
 import { drawStill } from "./stills.js";
 import { drawLoading } from "./heads.js";
-import { esc } from "../../format.js";
+import { esc, forTouch, isTouch } from "../../format.js";
 import { villain } from "../../ui/villain.js";
 
 const SRC_W = 640, SRC_H = 400; // placeholder stills are painted at twice the frame size, for the pans
@@ -44,7 +44,7 @@ export function playCutscene(scene, { onShot } = {}) {
     el.setAttribute("aria-label", scene.title || "Cutscene");
     el.innerHTML = `<div class="cs-screen"><canvas width="${FRAME_W}" height="${FRAME_H}"></canvas><div class="cs-lines"></div></div>
       <p class="cs-sub" aria-live="polite"><b class="cs-who"></b><span class="cs-line"></span></p>
-      <p class="cs-skip">Click: next shot · Hold: skip all</p>
+      <p class="cs-skip">${forTouch("Click: next shot · Hold: skip all")}</p>
       <svg class="cs-hold" viewBox="0 0 48 48" aria-hidden="true"><circle class="bg" cx="24" cy="24" r="20"/>
         <circle class="fg" cx="24" cy="24" r="20" pathLength="100"/><text x="24" y="28">SKIP</text></svg>`;
     document.body.append(el);

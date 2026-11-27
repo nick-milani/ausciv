@@ -39,3 +39,20 @@ function rollover(n, fmt) {
 }
 export const compact = (n) => rollover(n, compactRaw);
 export const popShort = (n) => rollover(n, popShortRaw);
+
+/** A touch screen (a phone or tablet): no mouse to hover or right-click with. */
+export const isTouch = () => { try { return matchMedia("(pointer: coarse)").matches; } catch { return false; } };
+/** Mouse words into touch words on a touch screen: "Right-click the tower" → "Tap the tower", "drag a box" → "hold, then
+ *  drag a box". Text only: no markup is changed (the words sit between tags). */
+export function forTouch(s) {
+  if (!s || !isTouch()) return s;
+  return s
+    .replace(/\b[Ii]n the sidebar, /g, (m) => (m[0] === "I" ? "Open Build and " : "open Build and "))
+    .replace(/\bright-click(ing)?\b/gi, (m) => (m[0] === "R" ? "Tap" : "tap") + (m.endsWith("ing") ? "ping" : ""))
+    .replace(/\bdouble-click\b/gi, (m) => (m[0] === "D" ? "Double-tap" : "double-tap"))
+    .replace(/\bclick(ing|s)?\b/gi, (m) => (m[0] === "C" ? "Tap" : "tap") + (m.endsWith("ing") ? "ping" : m.endsWith("s") ? "s" : ""))
+    .replace(/\b([Dd])rag a box\b/g, (m, d) => `${d === "D" ? "Hold" : "hold"}, then drag a box`)
+    .replace(/\bPress E\b/g, "Tap Army").replace(/\bpress E\b/g, "tap Army")
+    .replace(/\bPress T\b/g, "Tap Attack").replace(/\bpress T\b/g, "tap Attack")
+    .replace(/\bArmy \(E\)/g, "Army").replace(/\bAttack \(T\)/g, "Attack");
+}
