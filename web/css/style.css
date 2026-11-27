@@ -774,6 +774,12 @@ body.in-battle .battle-hud { left: calc((100% - 264px) / 2); }
 .battle-result dt { color: var(--ink-dim); }
 .battle-result dd { margin: 0; font: 600 14px var(--sans); color: #ffc24a; text-align: right; }
 .br-buttons { display: flex; gap: 10px; justify-content: center; }
+body.battle-no-build .hud-slot:is([data-hud="credits"], [data-hud="power"], [data-hud="compute"]) { display: none; }
+/* No base to run (the prologue): only the radar, the Vibe meter and the reinforcements clock. */
+.battle-sidebar.no-build :is(.sb-tabs, .sb-grid, .sb-info, .sb-power, .sb-credits, .sb-compute, .sb-repair) { display: none; }
+.sb-reinf { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 8px; border: 1px solid rgba(54,224,255,.35);
+  border-radius: 3px; background: rgba(54,224,255,.06); font: 600 12px var(--serif); letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); }
+.sb-reinf b { font: 700 18px var(--serif); color: #e8fbff; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 .sb-vibe { display: flex; align-items: center; gap: 8px; font: 11px var(--serif); letter-spacing: .16em; color: #ff6ad0; }
 .sb-vibe .sb-bar i { background: linear-gradient(90deg, #8a1a6a, #ff5cd0); box-shadow: none; }
 .sb-vibe .sb-bar i.full { background: #ff5cd0; box-shadow: 0 0 8px #ff5cd0; }

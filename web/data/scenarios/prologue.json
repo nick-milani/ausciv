@@ -334,7 +334,29 @@
       }
     ],
     "winText": "The Compact's last tower falls. The Pilbara is ours.",
-    "loseText": "The assault failed. The Compact still holds the tower."
+    "loseText": "The assault failed. The Compact still holds the tower.",
+    "reinforcements": {
+      "first": 12,
+      "every": 25,
+      "from": [
+        54,
+        42
+      ],
+      "units": [
+        [
+          "security_crew",
+          4
+        ],
+        [
+          "heavy_infantry",
+          2
+        ],
+        [
+          "war_rig",
+          1
+        ]
+      ]
+    }
   },
   "tutorial": [
     {
@@ -365,16 +387,16 @@
     {
       "text": "Gun towers first, then their HQ. Press Surge when the Vibe meter fills.",
       "done": {
-        "after": 90
+        "after": 60
       }
     },
     {
-      "text": "Losing troops? Train more: open the Crew or Vehicles tab on the right and click a unit. It rolls out of your base, far to the west.",
+      "text": "No base to run here: fresh troops roll in from the west every 25 seconds and charge on their own. Lead them, or let them go.",
       "when": {
-        "lostSince": 3
+        "after": 40
       },
       "done": {
-        "trained": 1
+        "after": 75
       }
     }
   ],
@@ -522,5 +544,6 @@
   "music": {
     "src": "assets/music/vault-chase-violas-take1.mp3",
     "start": 0
-  }
+  },
+  "build": false
 }

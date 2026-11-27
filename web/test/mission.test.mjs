@@ -56,13 +56,18 @@ test("cold open: the autopilot fights the prologue on its own, and stops the mom
   sim.issue({ type: "autopilot", owner: 0, on: false });
   sim.step();
   assert.equal(sim.players[0].autopilot, false);
-  // From here on the AI issues nothing for the player's side (its own orders still play out).
+  // From here on the AI issues nothing for the player's side (its own orders still play out); the only orders for it
+  // are the mission's, sending its fresh reinforcements on assault.
+  const before = new Set(sim.entities.map((e) => e.id));
   const issued = [];
   const issue = sim.issue;
   sim.issue = (cmd) => { issued.push(cmd); return issue(cmd); };
   runUntil(sim, mission, 30);
   const mine = (c) => c.owner === 0 || [c.id, ...(c.ids || [])].some((id) => sim.entities.find((e) => e.id === id)?.owner === 0);
-  assert.equal(issued.filter(mine).length, 0, "no new orders for the player's side");
+  // (and the assault's own replanning for them)
+  const fresh = (c) => c.ids?.length && c.ids.every((id) => !before.has(id));
+  assert.equal(issued.filter((c) => mine(c) && !fresh(c)).length, 0, "no new orders for the player's own units");
+  assert.ok(issued.some((c) => c.type === "assault" && fresh(c)), "reinforcements arrived and went on assault");
   assert.ok(issued.length > 0, "the Compact's AI still plays");
 });
 
@@ -71,6 +76,17 @@ test("cold open as a demo: left alone, the autopilot wins the prologue within fi
   runUntil(sim, mission, 300);
   assert.equal(mission.result?.won, true, "the Compact Tower fell");
   assert.ok(!sim.entities.some((e) => e.type === "compact_hq"));
+});
+
+test("prologue: no base to build, and reinforcements alone win it soon after the player takes command", () => {
+  const { sim, mission, sc } = boot("prologue");
+  assert.equal(sc.build, false);
+  runUntil(sim, mission, 3);
+  sim.issue({ type: "autopilot", owner: 0, on: false });
+  const t0 = sim.tick;
+  runUntil(sim, mission, 300); // the player does nothing at all
+  assert.equal(mission.result?.won, true, "the Compact's HQ fell");
+  assert.ok((sim.tick - t0) / TICK_HZ < 240, `won in ${((sim.tick - t0) / TICK_HZ).toFixed(0)} s`);
 });
 
 /** The scripted commander for Mission 1: the AI builds the base; from 5:30, every 30 s, idle fighters hit the terminal. */

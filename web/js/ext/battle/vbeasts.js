@@ -44,12 +44,10 @@ export function drawBeast(g, px, t, e, x, y, F, A = {}, k = 1) {
   g.fillStyle = "rgba(20,10,4,.3)";
   g.beginPath(); g.ellipse(0.04, 0.01, BEASTS[e.type].L * 0.42, BEASTS[e.type].L * 0.12, 0, 0, TAU); g.fill();
   g.scale(flip, 1);
-  if (hit < 0.1) g.filter = "brightness(3.2) saturate(0)";
   art(g, px / k, t, { moving, shot, F, id: e.id || 0, cargo: e.cargo?.length || 0, wet: !!A.wet, flip });
   // In the water a swimmer sits low: a band of sea over its feet, a lighter line at the surface.
   if (A.wet && !BEASTS[e.type].flies && e.type !== "lease_vessel") {
     const L = BEASTS[e.type].L, d = e.type === "laser_shark" ? 0.22 : 0.09;
-    g.filter = "none";
     g.fillStyle = "rgba(30,130,160,.82)"; g.fillRect(-L * 0.6, -d, L * 1.2, d + 0.04);
     g.fillStyle = "rgba(230,250,255,.7)"; g.fillRect(-L * 0.6, -d - 0.012, L * 1.2, 0.014);
   }

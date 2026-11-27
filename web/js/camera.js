@@ -97,7 +97,9 @@ export class Camera {
   // more time (up to ~2.4 s) so the motion keeps a steady perceived speed.
   // `direct: true` is a dive: no zoom-out first, the scale moves at a steady rate on a log scale (every second
   // zooms by the same factor), the target slides to the centre in step with the zoom, and it takes exactly `ms`.
-  flyTo(x, y, scale = this.scale, ms = 700, { direct = false } = {}) {
+  // `maxStep` (s): the most one frame may advance the flight; a slow frame then slows it instead of jumping it ahead
+  // (a cinematic that must be seen whole).
+  flyTo(x, y, scale = this.scale, ms = 700, { direct = false, maxStep = 1 } = {}) {
     this.zoomTarget = null;
     const s1 = this.clampScale(scale);
     if (direct) {
@@ -107,12 +109,12 @@ export class Camera {
         const k = Math.abs(s1 - s0) < 1e-9 ? u : (1 - s0 / s) / (1 - s0 / s1); // the target keeps its screen pace
         return [x0 + (x - x0) * k, y0 + (y - y0) * k, w / s];
       };
-      this.flight = { path, x1: x, y1: y, s1, t: 0, ms: Math.max(1, ms), ease: (t) => t * t * (3 - 2 * t) };
+      this.flight = { path, x1: x, y1: y, s1, t: 0, ms: Math.max(1, ms), maxStep, direct: true, ease: (t) => t * t * (3 - 2 * t) };
       return;
     }
     const path = zoomPath(this.x, this.y, this.w / this.scale, x, y, this.w / s1);
     const dur = Math.min(Math.max(ms, 2400), Math.max(ms, path.S * 520));
-    this.flight = { path, x1: x, y1: y, s1, t: 0, ms: Math.max(1, dur) };
+    this.flight = { path, x1: x, y1: y, s1, t: 0, ms: Math.max(1, dur), maxStep };
   }
 
   stop() {
@@ -135,7 +137,7 @@ export class Camera {
     }
     if (this.flight) {
       const f = this.flight;
-      f.t = Math.min(1, f.t + (dt * 1000) / f.ms);
+      f.t = Math.min(1, f.t + (Math.min(dt, f.maxStep ?? 1) * 1000) / f.ms);
       if (f.t >= 1) {
         this.x = f.x1;
         this.y = f.y1;

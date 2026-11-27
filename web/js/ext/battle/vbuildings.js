@@ -606,10 +606,17 @@ export function drawBuildingV(g, px, t, type, x, y, w, h, F, A = {}) {
       g.fillRect(x + r * w, bottom - (bottom - top) * ease + rnd(Math.floor(t * 20), k + 11) * 0.2, px * 2, px * 2);
     }
   } else {
-    // A hit flashes it white; no power dims it (the building itself, not a box around it).
-    g.filter = hit < 0.12 ? "brightness(3) saturate(0.2)" : A.powered === false ? "brightness(0.7) saturate(0.6)" : "none";
+    // A hit flashes it white; no power dims it (the building itself, not a box around it). The art drawn again over
+    // itself, additively (a flash) or multiplied (dimmer): canvas filters cost an offscreen layer per draw.
     art(g, px, t, x, y, F, A);
-    g.filter = "none";
+    if (hit < 0.12 || A.powered === false) {
+      g.save();
+      g.globalCompositeOperation = hit < 0.12 ? "lighter" : "multiply";
+      g.globalAlpha = hit < 0.12 ? 0.9 * (1 - hit / 0.12) : 0.6;
+      art(g, px, t, x, y, F, A);
+      if (hit < 0.12) art(g, px, t, x, y, F, A);
+      g.restore();
+    }
   }
   if (A.powered === false) {
     // No power: a flashing bolt over the roof.

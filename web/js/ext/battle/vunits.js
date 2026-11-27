@@ -43,7 +43,6 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
   g.save();
   // Bob on the march (a little hop each stride), a recoil kick back along the facing, a stagger on a hit.
   g.translate(-fx * recoil * 0.03 + stagger * 0.025, moving ? -Math.abs(Math.cos(ph)) * 0.022 : 0);
-  if (hitAge < 0.09) g.filter = "brightness(3.5) saturate(0)";
   g.scale(side, 1);
   g.rotate((recoil * 0.12 + stagger * 0.15) * -1);
   g.lineJoin = "round"; g.lineCap = "round";
@@ -170,7 +169,6 @@ function vehicle(g, px, t, e, x, y, F, A, k) {
   const sh = R(0, 0, spec.L, spec.W);
   fill(g, hull(sh.concat(sh.map((p) => [p[0] + 0.3 * k, p[1] + 0.17 * k]))), "rgba(20,10,4,.33)");
   g.save();
-  if (hit < 0.09) g.filter = "brightness(3.5) saturate(0)";
   g.translate(0, -bounce);
   // Running gear: tracks (links roll) or wheels (spokes spin), far side first.
   const roll = moving ? t * 10 : 0;
@@ -422,7 +420,6 @@ function drone(g, px, t, e, x, y, F, A, k) {
   g.fillStyle = "rgba(20,10,4,.28)"; g.beginPath(); g.ellipse(x + 0.12 * k, y + 0.06 * k, 0.32 * k, 0.16 * k, 0, 0, TAU); g.fill();
   g.save();
   g.translate(x, y - hover);
-  if (hit < 0.09) g.filter = "brightness(3.5) saturate(0)";
   // Lean into the direction of travel.
   if (moving) g.translate(Math.cos(dir) * 0.03 * k, Math.sin(dir) * 0.02 * k);
   const tilt = moving ? 0.25 : 0.05 * Math.sin(t * 3 + e.id);
@@ -472,9 +469,15 @@ const bucket = (v, n) => ((Math.round((v / TAU) * n) % n) + n) % n;
 export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
   const beast = BEASTS[e.type];
   const spec = VEH[e.type] || (beast && !beast.flies ? beast : null), kind = KIND[e.type];
-  // Live only for the brief white hit flash (and drones, which hover): everything else comes from the cache. Muzzle
-  // flashes and tracers are drawn by effects.js on top, so a firing unit loses only its little recoil kick.
-  if ((A.hitAge ?? 9) <= 0.12 || !(kind || spec)) return drawUnitLive(g, px, t, e, x, y, F, A);
+  // Live only for drones (which hover): everything else comes from the cache. Muzzle flashes and tracers are drawn by
+  // effects.js on top, so a firing unit loses only its little recoil kick. A hit flashes the cached copy white: drawn
+  // again additively (canvas filters cost a whole offscreen layer per draw, a big battle's frame rate with them).
+  const flash = (A.hitAge ?? 9) < 0.09 ? 1 - (A.hitAge ?? 9) / 0.09 : 0;
+  if (!(kind || spec)) {
+    drawUnitLive(g, px, t, e, x, y, F, A);
+    if (flash) bloom(g, x, y, Math.max(beast ? beast.L * 0.5 : 0.35, px * 18), flash);
+    return true;
+  }
   // Render at the next quarter-octave of on-screen scale at or above this one, so the copy is never blurry.
   const S = 2 ** (Math.ceil(Math.log2((1 / px) * (globalThis.devicePixelRatio || 1)) * 4) / 4);
   const load = e.job ? Math.round(Math.min(1, (e.job.load || 0) / 200) * 4) : -1;
@@ -504,7 +507,27 @@ export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
     if (spriteCache.size > CACHE_MAX) spriteCache.delete(spriteCache.keys().next().value);
   }
   g.drawImage(hit.c, x - hit.R, y - hit.R, 2 * hit.R, 2 * hit.R);
+  if (flash) {
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = 0.85 * flash;
+    g.drawImage(hit.c, x - hit.R, y - hit.R, 2 * hit.R, 2 * hit.R);
+    g.drawImage(hit.c, x - hit.R, y - hit.R, 2 * hit.R, 2 * hit.R);
+    g.restore();
+  }
   return true;
+}
+
+/** A white impact bloom (additive), for what is drawn live: a hit's flash without a canvas filter. */
+export function bloom(g, x, y, r, a) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, `rgba(255,255,255,${0.8 * a})`);
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.restore();
 }
 
 /** A beast's scale: its nominal size from the unit's footprint, never shorter on screen than its minimum. */
