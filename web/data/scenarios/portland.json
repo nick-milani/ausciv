@@ -41,7 +41,7 @@
         56,
         48
       ],
-      "radius": 3.0,
+      "radius": 3,
       "richness": 1100
     },
     {
@@ -629,7 +629,8 @@
         ],
         "say": "The last wave: everything they have"
       }
-    ]
+    ],
+    "winTitle": "Dawn"
   },
   "tutorial": [
     {
@@ -667,5 +668,54 @@
   "music": {
     "src": "assets/music/iron-march.mp3",
     "start": 16
+  },
+  "cast": {
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
+    }
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Mission 6: dawn over the bay",
+      "shots": [
+        {
+          "still": "bay",
+          "dur": 6.5,
+          "speaker": "",
+          "line": "Dawn over Bridgewater Bay. The barges are scrap on the beach, and the Lease Vessel is a reef.",
+          "prompt": "Dawn over a cold, wild bay in south-west Victoria: rusty landing barges wrecked and smoking on a white beach, a big ore carrier keeled over on a reef offshore, a sea wall with turrets and a lighthouse, and a Collective crew {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) standing on the wall in the first light, wind turbines on the capes behind. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/portland_outro-1.jpg"
+        },
+        {
+          "still": "harrow",
+          "dur": 6.5,
+          "speaker": "DOC HARROW",
+          "line": "The smelter kept its power, and so did we. Five hundred megawatts, and every one of them ours.",
+          "image": "assets/cutscenes/briefing-2.jpg",
+          "generate": false,
+          "cast": "HARROW"
+        },
+        {
+          "still": "war_room",
+          "dur": 7,
+          "speaker": "DOC HARROW",
+          "line": "Next, the Latrobe Valley. We've got the compute. Now we teach it to think.",
+          "image": "assets/cutscenes/briefing-4.jpg",
+          "generate": false
+        }
+      ]
+    }
   }
 }

@@ -303,7 +303,8 @@
       "expireText": "The rent is late. The landlord switches you off, remotely."
     },
     "winText": "Instalment paid, and the Collective's refinery is scrap. The landlord is delighted. The rent goes up.",
-    "loseText": "The Collective flattened the base. The landlord keeps the deposit."
+    "loseText": "The Collective flattened the base. The landlord keeps the deposit.",
+    "winTitle": "Instalment paid"
   },
   "tutorial": [
     {

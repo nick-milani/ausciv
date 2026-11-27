@@ -49,6 +49,16 @@ test("campaigns.json: ten missions a side, numbered in order; every built one ha
   }
 });
 
+test("every campaign mission ends the same way: a briefing memo before, a win title, and an outro cutscene after", () => {
+  const c = load("campaigns.json");
+  for (const side of ["collective", "deepseam"]) for (const m of c[side].missions) {
+    const sc = load(`scenarios/${m.id}.json`);
+    assert.ok(sc.briefing?.memo?.length, `${m.id}: a briefing memo`);
+    assert.ok(sc.mission?.winTitle, `${m.id}: a win title`);
+    assert.ok(sc.cutscenes?.outro?.shots?.length, `${m.id}: an outro`);
+  }
+});
+
 function playSpodumene() {
   const a = boot("c-spodumene");
   a.sim.addController(createAI(a.sim, 0, { buildOrder: ["power", "refinery", "barracks", "power", "lab", "factory", "fab", "power", "defence", "refinery", "power"], waves: [] }).tick);

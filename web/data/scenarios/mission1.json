@@ -268,7 +268,8 @@
       "expireText": "Core Zero's node is awake. Australia answers to it now."
     },
     "winText": "The export terminal is scrap. The ore stays here, and it gets refined here.",
-    "loseText": "The camp is gone. The Deep Seam ships the Pilbara out by the tonne."
+    "loseText": "The camp is gone. The Deep Seam ships the Pilbara out by the tonne.",
+    "winTitle": "Mission accomplished"
   },
   "tutorial": [
     {

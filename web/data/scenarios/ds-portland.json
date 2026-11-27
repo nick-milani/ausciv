@@ -444,7 +444,8 @@
         ],
         "say": "Reinforcements from the ship"
       }
-    ]
+    ],
+    "winTitle": "Lights out"
   },
   "tutorial": [
     {
@@ -482,5 +483,54 @@
   "music": {
     "src": "assets/music/iron-march.mp3",
     "start": 16
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Deep Seam 5: lights out",
+      "shots": [
+        {
+          "still": "ds_portland",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "Portland is dark. The smelter will make a lovely reef.",
+          "prompt": "Night on a cold Victorian bay, the whole town and its aluminium smelter blacked out on the shore behind: the Foreman, the Deep Seam's fictional leader, in his immaculate black double-breasted suit with an ember-red tie and a cockatoo on his shoulder, standing on the ramp of a rusty landing barge with a lantern, Deep Seam crews {deepseam} of visibly different skin tones (pale, olive, medium brown, dark brown) unloading cable drums, an armoured crocodile in the shallows.",
+          "cast": "FOREMAN",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/ds-portland_outro-1.jpg"
+        },
+        {
+          "still": "ds_lease",
+          "dur": 5.5,
+          "speaker": "THE LEASE",
+          "line": "Notice of rent review. Effective immediately. New rent: Tasmania.",
+          "image": "assets/cutscenes/ds_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "foreman",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "Tasmania. Wonderful. Bring the cable cutters, and something warm for the crocodiles.",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "generate": false
+        }
+      ]
+    }
   }
 }

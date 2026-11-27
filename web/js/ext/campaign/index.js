@@ -447,6 +447,7 @@ export function install(app) {
   /** The first open mission not won yet, else the last open one. */
   const currentMission = () => { const open = missionsOf().filter((m) => isOpen(m)); return open.find((m) => !isDone(m)) || open[open.length - 1] || null; };
   const markerAt = (m) => (m.lonlat ? lonLatToWorld(app.w?.raw || app.w, m.lonlat[0], m.lonlat[1]) : null);
+  let fresh = null; // {id, until}: the mission just opened, which the map shows off on the way back from a win
   const markerState = (m) => (isDone(m) ? "done" : !m.id ? "planned" : isOpen(m) ? "open" : "locked");
   const LABEL_FONT = '"Avenir Next Condensed", "DIN Alternate", Bahnschrift, "Arial Narrow", sans-serif';
   const markersOverlay = {
@@ -467,6 +468,9 @@ export function install(app) {
         const p = pts[k]; if (!p) return;
         const st = markerState(m), [x, y] = p;
         const col = { done: "#7dff9a", open: "#36e0ff", locked: "#f2b8e4", planned: "rgba(200,210,230,.55)" }[st];
+        if (fresh && m.id === fresh.id && performance.now() < fresh.until) { // just opened: rings ripple out from it
+          for (let q = 0; q < 3; q++) { const u = ((t * 0.8 + q / 3) % 1); ctx.strokeStyle = `rgba(125,255,154,${0.9 * (1 - u)})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 12 + u * 46, 0, Math.PI * 2); ctx.stroke(); }
+        }
         if (st === "open") { ctx.strokeStyle = `rgba(54,224,255,${0.5 + 0.4 * Math.sin(t * 3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 12 + 3 * Math.sin(t * 3), 0, Math.PI * 2); ctx.stroke(); }
         ctx.fillStyle = "rgba(2,8,18,.85)"; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
@@ -509,6 +513,12 @@ export function install(app) {
       app.setInputHook(campaignInput);
       app.setMapChrome({ labels: true, banners: false }); // city banners crowd the regions
       app.home();
+      // Back from a win: fly to the mission that just opened and say so (start it from its marker or the list).
+      if (fresh && performance.now() < fresh.until) {
+        const m = missionsOf().find((q) => q.id === fresh.id), w = m && markerAt(m);
+        if (w) { const c = app.cam, home = c.scale; setTimeout(() => c.flyTo(w[0], w[1], home * 2.2, 1600), 400); }
+        if (m) setTimeout(() => app.ui.toast(`Mission ${m.n} is open: ${m.title}. Click its marker for the briefing.`), 900);
+      }
       const s = save.get();
       const ds = s.faction === "deepseam";
       campaignPanel = overlay(`camp-panel panel${ds ? " ds" : ""}`, ds ? `<h2>The Deep Seam</h2>
@@ -651,7 +661,8 @@ export function install(app) {
       ${s.earned ? `<dt>${ds ? "Credits shipped" : "Credits earned"}</dt><dd>${Math.floor(s.earned).toLocaleString("en-AU")}</dd>` : ""}</dl>
       <p class="muted">${esc(lead)}</p>
       <div class="br-buttons">${next || ending ? '<button class="btn primary" data-a="next">Continue</button>' : '<button class="btn primary" data-a="map">Campaign map</button>'}</div>`,
-    { next: () => (next ? briefing(next.id) : battle(ending)), map: () => { closeCard(); app.setMode("campaign"); } }, { who, line: r.reason });
+    { next: () => { closeCard(); if (!next) return battle(ending); fresh = { id: next.id, until: performance.now() + 9000 }; app.setMode("campaign"); },
+      map: () => { closeCard(); app.setMode("campaign"); } }, { who, line: r.reason });
   }
   function retryCard(title, reason, id, who = "harrow") {
     showCard("camp-result lost", `<h2>${esc(title)}</h2><p>${esc(reason || "")}</p>
