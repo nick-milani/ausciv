@@ -760,10 +760,13 @@ body.in-battle .battle-hud { left: calc((100% - 264px) / 2); }
 
 /* ========== Battle: callouts, result screen, Vibe (M4) ========== */
 .battle-callout {
-  position: fixed; top: calc(var(--topbar-h) + 16px); left: calc((100% - 264px) / 2); transform: translateX(-50%); z-index: 15;
+  /* A lane between the objectives panel (left, up to 330 px wide) and the sidebar (264 px): a long callout wraps
+     inside it instead of running over either. Narrow windows put it under the panel instead. */
+  position: fixed; top: calc(var(--topbar-h) + 16px); left: 370px; right: 290px; text-align: center; z-index: 15;
   font: 700 19px var(--serif); letter-spacing: .16em; text-transform: uppercase; color: #dcf4fa;
   text-shadow: 0 2px 0 #000, 0 0 12px rgba(54,224,255,.55); pointer-events: none;
 }
+@media (max-width: 1100px) { .battle-callout { left: 12px; right: 276px; top: auto; bottom: 170px; } }
 .battle-callout.warn { color: #ffc24a; text-shadow: 0 2px 0 #000, 0 0 12px rgba(242,192,96,.6); }
 .battle-callout.alarm { color: #ff5a3a; text-shadow: 0 2px 0 #000, 0 0 14px rgba(255,74,58,.8); animation: holo-blink .5s steps(2, end) 4; }
 .battle-result {
@@ -1086,7 +1089,7 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 
 /* Battle: the rally on the radio as a mission starts (speaker tag, subtitle), above the command bar */
 .battle-radio {
-  position: fixed; left: calc((100% - 264px) / 2); bottom: 78px; transform: translateX(-50%); z-index: 15; max-width: min(560px, 70vw);
+  position: fixed; left: calc((100% - 264px) / 2); bottom: 96px; transform: translateX(-50%); z-index: 15; max-width: min(560px, 70vw);
   padding: 9px 16px 10px; background: rgba(6,14,30,.86); border: 1px solid rgba(54,224,255,.55); box-shadow: 0 0 18px rgba(54,224,255,.18);
   pointer-events: none; animation: radio-in .25s ease-out;
 }

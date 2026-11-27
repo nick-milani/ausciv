@@ -1146,7 +1146,7 @@ export function install(app) {
         callouts(B.sim.events, now);
         sounds(B.sim.events);
         for (const ev of B.sim.events) {
-          if (ev.type === "objective") { say(`Objective complete: ${ev.text}`, now, "", 0); app.emit("objective", { scenario: B.scenario.id, text: ev.text }); }
+          if (ev.type === "objective") { say("Objective complete", now, "", 0); /* the panel shows which: a long objective would crowd the screen */ app.emit("objective", { scenario: B.scenario.id, text: ev.text }); }
           else if (ev.type === "core-online") { say("WARNING: the Core is online", now, "alarm", 0); B.rogue = true; }
           else if (ev.type === "static") app.emit("battle-static", { scenario: B.scenario.id });
         }
