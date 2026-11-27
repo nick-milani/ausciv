@@ -35,6 +35,42 @@ function load(who) {
   return sets.get(who);
 }
 
+/** While a portrait loads: a head-and-shoulders silhouette on the comms screen, a scan line sweeping down it and a
+ *  pulsing "connecting" bar, never a stand-in face. */
+export function drawLoading(g, w, h, now, kind = "person") {
+  const t = now / 1000;
+  g.fillStyle = "#06101c"; g.fillRect(0, 0, w, h);
+  const glow = g.createRadialGradient(w / 2, h * 0.45, 2, w / 2, h * 0.45, w * 0.7);
+  glow.addColorStop(0, "rgba(54,224,255,.16)"); glow.addColorStop(1, "rgba(54,224,255,0)");
+  g.fillStyle = glow; g.fillRect(0, 0, w, h);
+  const a = 0.22 + 0.1 * Math.sin(t * 4);
+  g.fillStyle = `rgba(120,200,230,${a.toFixed(3)})`;
+  if (kind === "scene") { // a cutscene still: an outback horizon, mesas and a lone tower, at the frame's own proportions
+    const base = h * 0.7;
+    g.beginPath(); g.moveTo(0, h); g.lineTo(0, base);
+    const pts = [[0.08, 0], [0.14, -0.1], [0.24, -0.1], [0.28, 0], [0.46, -0.02], [0.52, -0.16], [0.64, -0.16], [0.7, 0], [0.86, 0.01], [0.9, -0.06], [0.96, -0.06], [1, 0]];
+    for (const [x, dy] of pts) g.lineTo(w * x, base + dy * h);
+    g.lineTo(w, h); g.closePath(); g.fill();
+    g.fillRect(w * 0.78, base - h * 0.22, w * 0.012, h * 0.22); // the tower
+    g.fillRect(w * 0.765, base - h * 0.22, w * 0.042, h * 0.012);
+  } else { // a portrait: head and shoulders
+    const s = Math.min(w, h);
+    g.beginPath(); g.ellipse(w * 0.5, h * 0.4, s * 0.17, s * 0.2, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(w * 0.5 - s * 0.38, h); g.quadraticCurveTo(w * 0.5 - s * 0.34, h * 0.66, w * 0.5, h * 0.64);
+    g.quadraticCurveTo(w * 0.5 + s * 0.34, h * 0.66, w * 0.5 + s * 0.38, h); g.closePath(); g.fill();
+  }
+  const y = ((t * 0.6) % 1) * h; // the scan line
+  const sl = g.createLinearGradient(0, y - h * 0.12, 0, y);
+  sl.addColorStop(0, "rgba(54,224,255,0)"); sl.addColorStop(1, "rgba(54,224,255,.45)");
+  g.fillStyle = sl; g.fillRect(0, y - h * 0.12, w, h * 0.12);
+  for (let i = 0; i < 3; i++) { // three dots, "connecting…"
+    const on = Math.floor(t * 3) % 3 >= i;
+    g.fillStyle = on ? "rgba(54,224,255,.9)" : "rgba(54,224,255,.25)";
+    const d = Math.max(4, Math.round(Math.min(w, h) / 24));
+    g.fillRect(w * 0.5 - d * 2.5 + i * d * 2, h * 0.88, d, d);
+  }
+}
+
 export function mountHead(el, who, { size = 120 } = {}) {
   const cv = document.createElement("canvas");
   cv.width = RES; cv.height = RES;
@@ -42,7 +78,7 @@ export function mountHead(el, who, { size = 120 } = {}) {
   cv.style.width = cv.style.height = `${size}px`;
   el.append(cv);
   const g = cv.getContext("2d", { willReadFrequently: true });
-  let set = null, talkUntil = 0, frame = "base", nextFlip = 0, raf = 0, alive = true, n = 0;
+  let set, talkUntil = 0, frame = "base", nextFlip = 0, raf = 0, alive = true, n = 0;
   load(who).then((s) => { set = s; });
 
   function pick(now) {
@@ -66,6 +102,7 @@ export function mountHead(el, who, { size = 120 } = {}) {
     if (!alive) return;
     const f = pick(now);
     if (set) g.drawImage(set.img[f], 0, 0, RES, RES);
+    else if (set === undefined) { drawLoading(g, RES, RES, now); raf = requestAnimationFrame(draw); return; }
     else drawPortrait(g, RES, RES, who === "foreman" ? "foreman" : who === "core" ? "core" : "harrow", now / 1000);
     const im = g.getImageData(0, 0, RES, RES);
     const glitch = Math.random() < 0.015 ? 0.5 : 0;

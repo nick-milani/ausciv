@@ -1197,3 +1197,21 @@ body.intro-fake .brand-rmx { display: none; }
    (up to two lines from top + 16px), so the two never cover each other. */
 body.in-battle .toast { top: calc(var(--topbar-h) + 84px); left: calc(50% + 40px); max-width: calc(100vw - 700px); text-align: center; }
 @media (max-width: 1100px) { body.in-battle .toast { top: calc(var(--topbar-h) + 16px); left: calc(50% - 132px); max-width: calc(100vw - 300px); } }
+
+/* The command readout (Credits, Power, Compute, Core) belongs to a mission: off a battle it would only say OFFLINE,
+   so it leaves the top bar until one starts. */
+body:not(.in-battle) #yields { visibility: hidden; }
+
+/* Images never show a stand-in while they load: a dark silhouette with a sweeping cyan scan and a slow pulse, then the
+   picture fades in (the faction emblems; the talking heads and cutscene stills draw the same on their canvases). */
+.cs2-emblem { position: relative; background: radial-gradient(circle at 50% 42%, rgba(120,200,230,.22) 0 22%, transparent 23%),
+  radial-gradient(ellipse 34% 26% at 50% 100%, rgba(120,200,230,.18) 0 98%, transparent 100%), #06101c; }
+.cs2-emblem::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 0 40%, rgba(54,224,255,.35) 50%, transparent 60%) 0 -100% / 100% 300% no-repeat;
+  animation: img-scan 1.4s linear infinite, img-pulse 1.4s ease-in-out infinite; }
+.cs2-emblem img { opacity: 0; transition: opacity .35s; }
+.cs2-emblem.loaded img { opacity: 1; }
+.cs2-emblem.loaded::after { display: none; }
+@keyframes img-scan { to { background-position: 0 200%; } }
+@keyframes img-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .cs2-emblem::after { animation: none; } }
