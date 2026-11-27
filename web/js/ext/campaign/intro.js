@@ -11,7 +11,7 @@
 // A key or click during the dive lands it at once.
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const DIVE_MS = 22000; // the dive: long and slow, and nothing the player does skips or speeds it
+const DIVE_MS = 14000; // the dive: steady, and nothing the player does skips or speeds it
 const STRIKE_ZOOM = 6; // the strike's view: the Pilbara filling the screen, the target in the middle (× the home zoom)
 // How Australia got here: a timeline card the player reads at their own pace, after the strike on Australia, before the dive.
 const TIMELINE = [

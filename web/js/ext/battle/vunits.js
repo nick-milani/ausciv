@@ -141,8 +141,12 @@ const VEH = {
     boxes: (F) => [[0, 0, 1.0, 0.5, 0.07, 0.09, F.dark], [-0.2, 0, 0.52, 0.46, 0.16, 0.08, F.body], [0.28, 0, 0.38, 0.46, 0.16, 0.24, shade(F.body, 0.08)]] },
   haul_crawler: { cab: 2, beacon: true, hazard: true, L: 1.4, W: 0.74, tracks: true,
     boxes: (F) => [[0, 0, 1.3, 0.62, 0.1, 0.12, F.dark], [-0.12, 0, 0.95, 0.66, 0.22, 0.32, F.body], [0.5, 0, 0.3, 0.5, 0.22, 0.3, shade(F.body, 0.1)]], bin: true },
-  mobile_camp: { cab: 2, beacon: true, L: 1.5, W: 0.66, wheels: [[-0.5, 0.35], [-0.15, 0.35], [0.45, 0.35]],
-    boxes: (F) => [[0, 0, 1.5, 0.62, 0.08, 0.1, F.dark], [-0.2, 0, 1.0, 0.6, 0.18, 0.06, [120, 110, 96]], [0.52, 0, 0.36, 0.56, 0.18, 0.3, shade(F.body, 0.06)]], dome: true },
+  // The Collective's base on wheels, Mad Max style: a long low war-wagon with a supercharged muscle-car nose, side pipes,
+  // art-car flames, a bull bar and twin roof guns, the camp's dome folded on the flatbed behind.
+  mobile_camp: { cab: 2, flames: true, bullbar: true, spare: true, blower: 0.62, pipes: true, feral: true, wheelR: 1.45, L: 1.65, W: 0.64,
+    wheels: [[-0.58, 0.34], [-0.22, 0.34], [0.52, 0.34]], gun: { at: 0.16, z: 0.52, len: 0.42 }, dome: -0.4,
+    boxes: (F) => [[0, 0, 1.65, 0.6, 0.08, 0.1, F.dark], [-0.38, 0, 0.86, 0.58, 0.18, 0.07, [120, 110, 96]],
+      [0.16, 0, 0.32, 0.54, 0.18, 0.3, shade(F.body, 0.06)], [0.58, 0, 0.42, 0.5, 0.18, 0.13, F.body]] },
   armoured_truck: { cab: 2, beacon: true, plates: true, bullbar: true, L: 1.4, W: 0.7, wheels: [[-0.45, 0.37], [-0.05, 0.37], [0.45, 0.37]],
     boxes: (F) => [[0, 0, 1.4, 0.66, 0.08, 0.12, F.dark], [-0.15, 0, 0.9, 0.64, 0.2, 0.3, F.body], [0.5, 0, 0.34, 0.6, 0.2, 0.32, shade(F.body, 0.1)]], bin: true },
   drill_tank: { plates: true, hazard: true, L: 1.4, W: 0.72, tracks: true, drill: true,
@@ -172,9 +176,15 @@ function vehicle(g, px, t, e, x, y, F, A, k) {
   g.translate(0, -bounce);
   // Running gear: tracks (links roll) or wheels (spokes spin), far side first.
   const roll = moving ? t * 10 : 0;
+  const WR = spec.wheelR || 1;
   const wheel = (u, v) => {
     const [wx, wy] = at(u, v);
-    g.fillStyle = "#16120e"; g.beginPath(); g.ellipse(wx - SKEW * 0.08 * k, wy - 0.06 * k, 0.11 * k, 0.09 * k, dir, 0, TAU); g.fill();
+    g.fillStyle = "#16120e"; g.beginPath(); g.ellipse(wx - SKEW * 0.08 * k, wy - 0.06 * k, 0.11 * k * WR, 0.09 * k * WR, dir, 0, TAU); g.fill();
+    if (spec.feral) { // chunky tread blocks and a spiked hub
+      g.strokeStyle = "#3a332c"; g.lineWidth = px * 1.6;
+      for (let j = 0; j < 8; j++) { const a = roll * 0.8 + (j * TAU) / 8; g.beginPath(); g.moveTo(wx - SKEW * 0.08 * k + Math.cos(a) * 0.09 * k * WR, wy - 0.06 * k + Math.sin(a) * 0.075 * k * WR); g.lineTo(wx - SKEW * 0.08 * k + Math.cos(a) * 0.11 * k * WR, wy - 0.06 * k + Math.sin(a) * 0.09 * k * WR); g.stroke(); }
+      g.fillStyle = "#b8b2a8"; g.beginPath(); g.moveTo(wx - SKEW * 0.08 * k, wy - 0.06 * k - 0.02 * k); g.lineTo(wx - SKEW * 0.08 * k - 0.07 * k, wy - 0.06 * k); g.lineTo(wx - SKEW * 0.08 * k, wy - 0.06 * k + 0.02 * k); g.fill();
+    }
     g.strokeStyle = "#4a4440"; g.lineWidth = px;
     for (let j = 0; j < 3; j++) { const a = roll + (j * Math.PI) / 3; g.beginPath(); g.moveTo(wx - SKEW * 0.08 * k + Math.cos(a) * 0.05 * k, wy - 0.06 * k + Math.sin(a) * 0.04 * k); g.lineTo(wx - SKEW * 0.08 * k - Math.cos(a) * 0.05 * k, wy - 0.06 * k - Math.sin(a) * 0.04 * k); g.stroke(); }
     g.fillStyle = "#8a8480"; g.beginPath(); g.arc(wx - SKEW * 0.08 * k, wy - 0.06 * k, 0.025 * k, 0, TAU); g.fill();
@@ -216,8 +226,52 @@ function vehicle(g, px, t, e, x, y, F, A, k) {
       g.fillStyle = "#e07040"; g.beginPath(); g.ellipse(cen[0] - 0.05 * k, cen[1] - 0.04 * k, 0.18 * k, 0.08 * k, dir * 0.3, 0, TAU); g.fill();
     }
   }
+  // A supercharger blower through the hood, its belt whirring, and chrome side pipes that spit flame on the move.
+  if (spec.blower != null) {
+    const top = prism(g, px, R(spec.blower, 0, 0.16, 0.18), 0.31 * k, 0.08 * k, [150, 148, 144]);
+    prism(g, px, R(spec.blower + 0.02, 0, 0.1, 0.14), 0.39 * k, 0.05 * k, shade(F.dark, 0.1));
+    g.strokeStyle = "#1a1816"; g.lineWidth = px * 1.4;
+    for (let j = 0; j < 3; j++) { const u = (j / 3 + (moving ? t * 3 : 0)) % 1; const p = [top[0][0] + (top[1][0] - top[0][0]) * u, top[0][1] + (top[1][1] - top[0][1]) * u]; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + 0.03 * k, p[1] + 0.05 * k); g.stroke(); }
+  }
+  if (spec.pipes) for (const v of [-spec.W / 2 - 0.02, spec.W / 2 + 0.02]) {
+    const a = add(at(0.36, v), O(0.16 * k)), b = add(at(-0.62, v), O(0.16 * k));
+    g.strokeStyle = "#2a2826"; g.lineWidth = Math.max(px * 3, 0.05 * k); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    g.strokeStyle = "#d8d4cc"; g.lineWidth = Math.max(px * 1.4, 0.02 * k); g.beginPath(); g.moveTo(a[0], a[1] - px); g.lineTo(b[0], b[1] - px); g.stroke();
+    if (moving && Math.sin(t * 23 + e.id + v * 9) > 0.2) {
+      const f = add(at(-0.7, v), O(0.16 * k));
+      g.fillStyle = "rgba(255,150,40,.85)"; g.beginPath(); g.ellipse(f[0], f[1], 0.07 * k, 0.035 * k, dir, 0, TAU); g.fill();
+      g.fillStyle = "rgba(255,240,180,.9)"; g.beginPath(); g.ellipse(f[0] + 0.01 * k, f[1], 0.035 * k, 0.018 * k, dir, 0, TAU); g.fill();
+    }
+  }
+  // Feral: rust and weld scars over the paint, a spiked ram, cattle horns on the bonnet, a roll cage over the bed.
+  if (spec.feral) {
+    for (let j = 0; j < 9; j++) { // rust blotches along the near flank and the bed
+      const u = -0.75 + rnd(j, 3) * 1.4, z = 0.12 + rnd(j, 4) * 0.2, side = spec.W / 2;
+      const p = add(at(u, side), O(z * k));
+      g.fillStyle = `rgba(${130 + rnd(j, 5) * 40 | 0},${58 + rnd(j, 6) * 20 | 0},24,${0.45 + rnd(j, 7) * 0.3})`;
+      g.beginPath(); g.ellipse(p[0], p[1], (0.04 + rnd(j, 8) * 0.06) * k, (0.02 + rnd(j, 9) * 0.025) * k, dir, 0, TAU); g.fill();
+    }
+    g.strokeStyle = "rgba(255,226,170,.55)"; g.lineWidth = px; // weld seams
+    for (const u of [-0.55, -0.1, 0.38]) { const a = add(at(u, spec.W / 2), O(0.1 * k)), b = add(at(u, spec.W / 2), O(0.3 * k)); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    // The ram: a row of steel spikes jutting forward off the bull bar.
+    g.fillStyle = "#cfcac0"; g.strokeStyle = INK; g.lineWidth = px * 0.8;
+    for (let j = 0; j < 5; j++) {
+      const v = -0.24 + j * 0.12, b0 = add(at(spec.L / 2 + 0.06, v - 0.03), O(0.14 * k)), b1 = add(at(spec.L / 2 + 0.06, v + 0.03), O(0.14 * k)), tp = add(at(spec.L / 2 + 0.24, v), O(0.12 * k));
+      g.beginPath(); g.moveTo(b0[0], b0[1]); g.lineTo(tp[0], tp[1]); g.lineTo(b1[0], b1[1]); g.closePath(); g.fill(); g.stroke();
+    }
+    // Cattle horns on the bonnet.
+    const hb = add(at(spec.L / 2 - 0.04, 0), O(0.33 * k));
+    g.strokeStyle = "#efe6d2"; g.lineWidth = Math.max(px * 2.4, 0.035 * k); g.lineCap = "round";
+    for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(hb[0], hb[1]); g.quadraticCurveTo(hb[0] + sd * 0.2 * k, hb[1] - 0.02 * k, hb[0] + sd * 0.26 * k, hb[1] - 0.16 * k); g.stroke(); }
+    // A welded roll cage over the flatbed: three hoops and a spine.
+    g.strokeStyle = "#2a2622"; g.lineWidth = Math.max(px * 2, 0.03 * k);
+    const hoop = (u) => { const a = add(at(u, -spec.W / 2 + 0.03), O(0.25 * k)), m1 = add(at(u, -spec.W / 2 + 0.06), O(0.62 * k)), m2 = add(at(u, spec.W / 2 - 0.06), O(0.62 * k)), b = add(at(u, spec.W / 2 - 0.03), O(0.25 * k)); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(m1[0], m1[1]); g.lineTo(m2[0], m2[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+    for (const u of [-0.74, -0.42, -0.1]) hoop(u);
+    const sp0 = add(at(-0.74, 0), O(0.62 * k)), sp1 = add(at(-0.1, 0), O(0.62 * k));
+    g.beginPath(); g.moveTo(sp0[0], sp0[1]); g.lineTo(sp1[0], sp1[1]); g.stroke();
+  }
   if (spec.dome) {
-    const d = add(at(-0.2, 0), O(0.24 * k));
+    const d = add(at(typeof spec.dome === "number" ? spec.dome : -0.2, 0), O(0.24 * k));
     const dg = g.createRadialGradient(d[0] - 0.1 * k, d[1] - 0.18 * k, 0, d[0], d[1] - 0.05 * k, 0.4 * k);
     dg.addColorStop(0, "#f4f0e4"); dg.addColorStop(1, "#9a9284");
     g.fillStyle = dg; g.beginPath(); g.ellipse(d[0], d[1], 0.34 * k, 0.3 * k, 0, Math.PI, 0); g.closePath(); g.fill();
