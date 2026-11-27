@@ -234,12 +234,20 @@
       },
       {
         "id": "camp",
-        "text": "The mobile camp is coming up the valley road. Deploy it by the pit",
+        "text": "The mobile camp is coming up the valley road. Deploy it by the old pit (marked on the map)",
         "after": "post",
         "when": {
           "owns": {
             "role": "hq"
           }
+        },
+        "marker": {
+          "cell": [
+            63,
+            40
+          ],
+          "r": 10,
+          "label": "The pit: deploy here"
         }
       },
       {
@@ -424,7 +432,7 @@
       }
     },
     {
-      "text": "The mobile camp arrives in the west. Select it and Deploy by the pit.",
+      "text": "The mobile camp arrives in the west. Select it, drive it to the old pit (the gold ring) and Deploy.",
       "done": {
         "owns": {
           "role": "hq"

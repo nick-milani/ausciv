@@ -444,6 +444,7 @@ export function install(app) {
       else if (ev.type === "landing" && ev.say) { say(ev.say, now, mineEv ? "" : "alarm", 0); if (!mineEv) B.alertAt = [ev.tx, ev.ty]; }
       else if (ev.type === "sold" && mineEv) say(ev.kickback ? "Kickback received" : "Building sold", now, "", 1000);
       else if (ev.type === "surge" && mineEv) say("SURGE! Feel the vibe", now, "", 1000);
+      else if (ev.type === "deploy-failed" && mineEv) say(`Can't deploy here: ${ev.reason.toLowerCase()}. Drive it to open ground`, now, "warn", 1500);
       else if (ev.type === "unit-cap" && mineEv) say(`Unit limit reached (${ev.cap})`, now, "warn", 8000);
       else if (ev.type === "ore-depleted" && mineEv) { say("Ore field depleted: expand to a new field", now, "warn", 0); B.alertAt = [ev.x, ev.y]; }
       else if (ev.type === "no-ore" && mineEv) { say("No ore in reach: harvesters idle", now, "warn", 0); B.alertAt = [ev.x, ev.y]; }
@@ -1195,6 +1196,39 @@ export function install(app) {
       }
     },
   };
+  // Objective markers: where the mission wants you (a pulsing gold ring and its label), above the shroud, so a place
+  // you have not seen yet still shows. mission.markers says where; targets ring the building itself.
+  const markerOverlay = {
+    id: "battle-markers",
+    z: 65,
+    draw(ctx, cam) {
+      if (!B || B.hidden || B.cinematic || B.demo || !B.mission?.markers) return;
+      const px = 1 / cam.scale, now = performance.now(), ph = (now % 1400) / 1400;
+      const seenLabel = new Set();
+      for (const m of B.mission.markers) {
+        const r = Math.max(m.r, px * 14);
+        ctx.save();
+        ctx.lineWidth = px * 2.5;
+        ctx.strokeStyle = "rgba(255,194,74,.95)";
+        ctx.setLineDash([px * 10, px * 6]);
+        ctx.lineDashOffset = -now * px * 0.02;
+        ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = `rgba(255,194,74,${(0.6 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = px * 2;
+        ctx.beginPath(); ctx.arc(m.x, m.y, r * (1 + ph * 0.5), 0, Math.PI * 2); ctx.stroke(); // a ring pulsing out
+        const key = `${m.id}|${m.label}`;
+        if (!m.target || !seenLabel.has(key)) { // one label per objective's targets is enough
+          seenLabel.add(key);
+          ctx.font = `700 ${px * 13}px Oswald, "Arial Narrow", sans-serif`;
+          ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+          const t = m.label.toUpperCase(), y = m.y - r - px * 6;
+          ctx.lineWidth = px * 3; ctx.strokeStyle = "rgba(0,0,0,.85)"; ctx.strokeText(t, m.x, y);
+          ctx.fillStyle = "#ffc24a"; ctx.fillText(t, m.x, y);
+        }
+        ctx.restore();
+      }
+    },
+  };
   const boxOverlay = {
     id: "battle-box",
     z: 120,
@@ -1379,6 +1413,7 @@ export function install(app) {
       app.registerStaticLayer(terrainLayer),
       app.registerOverlay(fogOverlay),
       app.registerOverlay(worldOverlay),
+      app.registerOverlay(markerOverlay),
       app.registerOverlay(boxOverlay),
       app.on("searchpick", searchPick),
     ];

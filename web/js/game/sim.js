@@ -307,7 +307,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   }
 
   /** Can `owner` put building `item` with its top-left cell at (cx, cy)? {ok, reason, cells}. */
-  function canPlace(owner, item, cx, cy, { ignore = 0 } = {}) {
+  function canPlace(owner, item, cx, cy, { ignore = 0, friendly = false } = {}) {
     const b = tech.buildings[item];
     if (!b) return { ok: false, reason: "Unknown building", cells: [] };
     const [w, h] = b.size;
@@ -326,7 +326,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     }
     if (!reason) {
       const x0 = grid.ox + cx, y0 = grid.oy + cy;
-      const blocker = entities.find((e) => e.kind !== "building" && e.id !== ignore
+      const blocker = entities.find((e) => e.kind !== "building" && e.id !== ignore && !(friendly && e.owner === owner)
         && e.x + e.radius > x0 && e.x - e.radius < x0 + w && e.y + e.radius > y0 && e.y - e.radius < y0 + h);
       if (blocker) reason = "Units in the way";
     }
@@ -512,10 +512,30 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     const hq = m && Object.keys(tech.buildings).find((k) => tech.buildings[k].mobile === m.type);
     if (!hq) return;
     const [w, h] = tech.buildings[hq].size;
-    const cx = Math.round(m.x - grid.ox - w / 2), cy = Math.round(m.y - grid.oy - h / 2);
-    if (!canPlace(m.owner, hq, cx, cy, { ignore: m.id }).ok) return;
+    const cx0 = Math.round(m.x - grid.ox - w / 2), cy0 = Math.round(m.y - grid.oy - h / 2);
+    // Where it stands, or the nearest spot within 3 cells that fits; its own escort never blocks it (they step aside).
+    let spot = null, why = "";
+    for (let r = 0; r <= 3 && !spot; r++) {
+      for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const ok = canPlace(m.owner, hq, cx0 + dx, cy0 + dy, { ignore: m.id, friendly: true });
+        if (ok.ok) spot = [cx0 + dx, cy0 + dy];
+        else if (r === 0) why = ok.reason;
+      }
+    }
+    if (!spot) { events.push({ type: "deploy-failed", id: m.id, owner: m.owner, reason: why || "No room here", x: m.x, y: m.y }); return; }
+    const [cx, cy] = spot;
     entities.splice(entities.indexOf(m), 1);
     spawnBuilding({ type: hq, owner: m.owner, cx, cy });
+    // Anyone of ours standing on the new footprint steps just outside it.
+    const x0 = grid.ox + cx, y0 = grid.oy + cy, x1 = x0 + w, y1 = y0 + h;
+    for (const e of entities) {
+      if (e.kind === "building" || e.owner !== m.owner || e.x < x0 - 0.2 || e.x > x1 + 0.2 || e.y < y0 - 0.2 || e.y > y1 + 0.2) continue;
+      const out = [[x0 - 0.5, e.y], [x1 + 0.5, e.y], [e.x, y0 - 0.5], [e.x, y1 + 0.5]]
+        .sort((a, b) => Math.hypot(a[0] - e.x, a[1] - e.y) - Math.hypot(b[0] - e.x, b[1] - e.y))
+        .find(([x, y]) => grid.passable(grid.cellAt(x, y)));
+      if (out) { e.x = out[0]; e.y = out[1]; e.px = e.x; e.py = e.y; e.path = null; e.moving = false; e.guard = [e.x, e.y]; }
+    }
   }
 
   function doBuild(cmd) {

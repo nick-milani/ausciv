@@ -309,6 +309,11 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
       const s = e.kind === "building" ? Math.max(3, e.w * k) : 2.5;
       g.fillRect(ox + (e.x - G.ox) * k - s / 2, oy + (e.y - G.oy) * k - s / 2, s, s);
     }
+    // The mission's markers: blinking gold rings, so the radar shows where to go.
+    if (B.mission?.markers && Math.floor(performance.now() / 450) % 2 === 0) {
+      g.strokeStyle = "#ffc24a"; g.lineWidth = 2;
+      for (const m of B.mission.markers) { g.beginPath(); g.arc(ox + (m.x - G.ox) * k, oy + (m.y - G.oy) * k, Math.max(4, m.r * k), 0, Math.PI * 2); g.stroke(); }
+    }
     const v = app.cam.view();
     g.strokeStyle = "#ffffff";
     g.lineWidth = 1;
