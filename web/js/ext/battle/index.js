@@ -153,6 +153,7 @@ export function install(app) {
     if (!B) return;
     B.repairMode = !!on;
     if (on) B.placing = null;
+    mapCanvas.style.cursor = ""; // the spanner (style.css body.repair-mode #map), at once, before the mouse moves
     document.body.classList.toggle("repair-mode", B.repairMode);
     sidebar.setRepair(B.repairMode);
   }
@@ -682,7 +683,8 @@ export function install(app) {
       B.mouse = world(e);
       const p = B.ptr;
       if (!p || p.id !== e.pointerId) {
-        canvas.style.cursor = B.placing ? "copy" : B.selected.length ? "crosshair" : "default";
+        // In repair mode the stylesheet's spanner cursor shows (an inline cursor here would hide it).
+        canvas.style.cursor = B.repairMode ? "" : B.placing ? "copy" : B.selected.length ? "crosshair" : "default";
         if (B.placing) app.requestDraw();
         return true;
       }
@@ -1054,8 +1056,13 @@ export function install(app) {
 
   /** A repairing building's badge: a wrench on a green disc, blinking like Red Alert's (amber while stalled). */
   function drawWrench(ctx, x, y, px, now, stalled) {
-    if (Math.floor(now / 400) % 2) return;
-    const r = Math.max(px * 11, 0.22);
+    const ph = (now % 700) / 700;
+    if (ph > 0.64) return; // a quick blink, mostly on: it reads as "working"
+    const r = Math.max(px * 14, 0.26);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,255,255,${(0.7 * (1 - ph / 0.64)).toFixed(3)})`; ctx.lineWidth = px * 2;
+    ctx.beginPath(); ctx.arc(x, y, r * (1 + ph * 1.1), 0, Math.PI * 2); ctx.stroke(); // a ring pulsing out
+    ctx.restore();
     ctx.save();
     ctx.translate(x, y);
     ctx.fillStyle = stalled ? "rgba(255,190,60,.95)" : "rgba(40,200,90,.95)";
