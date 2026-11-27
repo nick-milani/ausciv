@@ -2,10 +2,15 @@
 import { drawIcon, hasIcon } from "../icons.js";
 import { icon } from "../ui/icon.js";
 
-// The address printed on shared images. Set it to the published site (e.g. "example.com/us-atlas"); when left
-// empty, the page's own host and path are used, except on a local dev server, where SITE_FALLBACK is printed.
-// TODO(M6): set to the chosen host once AUSCIV is deployed.
-export const SITE_URL = "";
+// Where the game is published: a Claude artifact. SITE_URL is the address printed on shared images; PLAY_URL is the
+// link "Copy link" gives anywhere but a local dev server (there it copies the current view, hash and all). The artifact
+// runs in a sandboxed frame whose own address is not shareable, and only a bare link passes into it, so a shared
+// link is the game's front door. Set SITE_URL to "" to print the page's own host and path instead.
+export const SITE_URL = "claude.ai/artifact/GHUWnKWq8nJSrw9UAvL1hd";
+export const PLAY_URL = SITE_URL ? `https://${SITE_URL}` : "";
+const isLocal = () => { try { const h = location.hostname; return !h || /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(h) || /\.(localhost|test|local)$/.test(h); } catch { return true; } };
+// Inside a frame (the artifact), the sandbox blocks downloads the page starts, so the image button is hidden there.
+const framed = () => { try { return window.top !== window; } catch { return true; } };
 const SITE_FALLBACK = "ausciv";
 
 export function siteLabel() {
@@ -214,9 +219,9 @@ export function initShare(opts) {
   let restore = null;
 
   pop.innerHTML = `
-    <div class="sp-title">Share this view</div>
+    <div class="sp-title">${PLAY_URL && !isLocal() ? "Share AUSCIV RMX" : "Share this view"}</div>
     <button class="sp-item" data-act="copy">${icon("share", "🔗", { size: 16 })}<span>Copy link</span></button>
-    <button class="sp-item" data-act="image">${icon("terrain", "🖼️", { size: 16 })}<span>Download image <span class="muted">1600×900 PNG</span></span></button>
+    <button class="sp-item" data-act="image"${framed() ? " hidden" : ""}>${icon("terrain", "🖼️", { size: 16 })}<span>Download image <span class="muted">1600×900 PNG</span></span></button>
     <div class="sp-status" role="status" aria-live="polite"></div>
     <input class="sp-url" type="text" readonly hidden aria-label="Link to this view">`;
   const status = pop.querySelector(".sp-status");
@@ -254,7 +259,7 @@ export function initShare(opts) {
     if (!b) return;
     if (b.dataset.act === "copy") {
       opts.beforeCopy?.();
-      const link = location.href;
+      const link = PLAY_URL && !isLocal() ? PLAY_URL : location.href;
       if (await copyText(link)) {
         status.textContent = "Link copied to the clipboard";
         opts.onToast?.("Link copied");
