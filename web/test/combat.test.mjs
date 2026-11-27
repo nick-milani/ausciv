@@ -199,3 +199,33 @@ test("big vehicles run over enemy infantry (a crush event and a death marked cru
   assert.ok(pal.hp > 0, "a friendly soldier is never crushed");
   assert.ok(!units.types.ute.crush && units.types.haul_crawler.crush, "only big vehicles crush");
 });
+
+test("beasts: only the Deep Seam breeds them, only at a Gene Vat; bites and the laser do their damage", () => {
+  const sim = createSim({
+    map, unitTypes: units, techtree, seed: 4,
+    scenario: { players: [{ id: 0, faction: "deepseam", credits: 9000 }, { id: 1, faction: "collective", credits: 9000 }], units: [] },
+  });
+  const opt = (owner, item) => sim.options(owner).find((o) => o.item === item);
+  assert.ok(!opt(1, "good_boy") && !opt(1, "gene_vat"), "the Collective has no beasts");
+  assert.equal(opt(0, "croc_dozer")?.status, "locked", "beasts wait for a Gene Vat");
+  sim.spawnBuilding({ type: "compact_hq", owner: 0, cx: 30, cy: 50 });
+  sim.spawnBuilding({ type: "gas_plant", owner: 0, cx: 34, cy: 50 });
+  sim.spawnBuilding({ type: "security_office", owner: 0, cx: 30, cy: 54 });
+  sim.spawnBuilding({ type: "gene_vat", owner: 0, cx: 34, cy: 54 });
+  assert.equal(opt(0, "croc_dozer")?.status, "available");
+  sim.issue({ type: "build", owner: 0, item: "good_boy" });
+  let born = null;
+  for (let t = 0; t < 10 * TICK_HZ && !born; t++) { sim.step(); born = sim.events.find((e) => e.type === "unit" && e.item === "good_boy"); }
+  assert.ok(born, "a Good Boy comes out of the vat");
+  // A croc bites a soldier; a SharkTank lasers a war rig from range.
+  const X = sim.grid.ox + 40.5, Y = sim.grid.oy + 60.5; // open ground, as in the duels
+  const croc = sim.spawn({ type: "croc_dozer", owner: 0, x: X, y: Y }), crew = sim.spawn({ type: "security_crew", owner: 1, x: X + 0.6, y: Y });
+  const shark = sim.spawn({ type: "laser_shark", owner: 0, x: X, y: Y + 6 }), rig = sim.spawn({ type: "war_rig", owner: 1, x: X + 3, y: Y + 6 });
+  const seen = [];
+  for (let t = 0; t < 4 * TICK_HZ; t++) { sim.step(); seen.push(...sim.events); }
+  const bite = seen.find((e) => e.type === "hit" && e.id === crew.id && e.kind === "bite");
+  assert.ok(bite, "the croc bit");
+  assert.equal(bite.amount, units.types.croc_dozer.weapon.damage * units.types.croc_dozer.weapon.vs.light);
+  assert.ok(seen.some((e) => e.type === "shot" && e.id === shark.id && e.kind === "laser"), "the shark fired its laser");
+  assert.ok(rig.hp < units.types.war_rig.hp);
+});

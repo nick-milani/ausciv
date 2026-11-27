@@ -435,6 +435,22 @@ export function createMusic() {
     boom: (t, v) => { sweep(t, 120, 30, 0.6, { type: "sine", gain: 0.7 * v, index: 3 }); hiss(t, { freq: 1200, to: 150, type: "lowpass", dur: 0.7, gain: 0.5 * v, rate: 0.35 }); },
     bigboom: (t, v) => { sweep(t, 90, 22, 1.2, { type: "sine", gain: 0.9 * v, index: 4 }); hiss(t, { freq: 1500, to: 100, type: "lowpass", dur: 1.4, gain: 0.6 * v, rate: 0.3 }); },
     hit: (t, v) => hiss(t, { freq: 3500, dur: 0.03, gain: 0.12 * v, rate: 0.8 }),
+    // A beast's bite: a snap of teeth and a growl.
+    bite: (t, v) => {
+      hiss(t, { freq: 3000, type: "bandpass", dur: 0.035, gain: 0.4 * v, rate: 1.2 }); // the snap
+      sweep(t + 0.01, 220, 90, 0.18, { type: "sawtooth", gain: 0.12 * v, index: 2.5 }); // the growl
+    },
+    // The SharkTank's head laser: a charging whine into a sizzling zap.
+    laser: (t, v) => {
+      sweep(t, 600, 2400, 0.08, { type: "sine", gain: 0.12 * v });
+      sweep(t + 0.08, 1800, 500, 0.25, { type: "square", gain: 0.14 * v, index: 1.5 });
+      hiss(t + 0.08, { freq: 4000, type: "highpass", dur: 0.22, gain: 0.25 * v, rate: 1 });
+    },
+    // A beast going down: a cartoon yelp (a squeak bending down) and a soft flump.
+    critter: (t, v) => {
+      sweep(t, 1400, 520, 0.22, { type: "triangle", gain: 0.16 * v, index: 1.2 });
+      sweep(t + 0.2, 110, 50, 0.2, { type: "sine", gain: 0.4 * v, index: 2 });
+    },
     // Run over by a big vehicle: a crunch, a wet low splat and a squelchy gurgle (cartoon, not gore).
     squish: (t, v) => {
       hiss(t, { freq: 2600, type: "bandpass", dur: 0.05, gain: 0.35 * v, rate: 1.1 }); // the crunch

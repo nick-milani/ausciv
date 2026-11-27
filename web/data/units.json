@@ -211,6 +211,125 @@
         "splash": 0.25
       },
       "note": "An automated mining drill turned siege engine: short range, chews through buildings."
+    },
+    "good_boy": {
+      "name": "Good Boy™",
+      "faction": "deepseam",
+      "kind": "infantry",
+      "speed": 2.0,
+      "sight": 5,
+      "radius": 0.2,
+      "hp": 110,
+      "armour": "light",
+      "weapon": {
+        "damage": 16,
+        "range": 0.55,
+        "rof": 1.5,
+        "projectile": "bite",
+        "vs": {
+          "light": 1.4,
+          "heavy": 0.35,
+          "drone": 0,
+          "structure": 0.25
+        }
+      },
+      "note": "A gene-edited dingo on a monthly plan. Loyalty is a subscription: miss a payment and they're anybody's."
+    },
+    "emu": {
+      "name": "Battle Emu",
+      "faction": "deepseam",
+      "kind": "infantry",
+      "speed": 2.2,
+      "sight": 6,
+      "radius": 0.22,
+      "hp": 140,
+      "armour": "light",
+      "weapon": {
+        "damage": 8,
+        "range": 2.6,
+        "rof": 2.5,
+        "projectile": "bullet",
+        "vs": {
+          "light": 1.0,
+          "heavy": 0.35,
+          "drone": 0.9,
+          "structure": 0.3
+        }
+      },
+      "note": "Undefeated since 1932. Now with a belt-fed machine gun and a helmet it keeps eating."
+    },
+    "drop_bear": {
+      "name": "Drop Bear",
+      "faction": "deepseam",
+      "kind": "drone",
+      "speed": 1.9,
+      "sight": 6,
+      "radius": 0.24,
+      "hp": 120,
+      "armour": "drone",
+      "flies": true,
+      "weapon": {
+        "damage": 28,
+        "range": 0.6,
+        "rof": 1.0,
+        "projectile": "bite",
+        "vs": {
+          "light": 1.6,
+          "heavy": 0.5,
+          "drone": 0.5,
+          "structure": 0.2
+        }
+      },
+      "note": "Real at last. A cyborg koala on a one-way drone lease, released over infantry from forty metres. Sleeps 22 hours a day; the other two are billable."
+    },
+    "croc_dozer": {
+      "name": "Croc-Dozer",
+      "faction": "deepseam",
+      "kind": "vehicle",
+      "speed": 1.0,
+      "sight": 5,
+      "radius": 0.44,
+      "hp": 650,
+      "crush": true,
+      "amphibious": true,
+      "armour": "heavy",
+      "weapon": {
+        "damage": 55,
+        "range": 0.75,
+        "rof": 0.8,
+        "projectile": "bite",
+        "vs": {
+          "light": 1.5,
+          "heavy": 1.0,
+          "drone": 0,
+          "structure": 1.1
+        }
+      },
+      "note": "A two-headed saltwater crocodile in riveted plate with a steel jaw-guard. Ex-lair security, now on performance pay in the field."
+    },
+    "laser_shark": {
+      "name": "SharkTank™",
+      "faction": "deepseam",
+      "kind": "vehicle",
+      "speed": 0.9,
+      "sight": 7,
+      "radius": 0.46,
+      "hp": 520,
+      "amphibious": true,
+      "armour": "heavy",
+      "weapon": {
+        "damage": 46,
+        "range": 3.4,
+        "rof": 0.5,
+        "projectile": "laser",
+        "vs": {
+          "light": 0.7,
+          "heavy": 1.4,
+          "drone": 0.6,
+          "structure": 1.3
+        }
+      },
+      "note": "A great white in a crab-legged aquarium with a mining laser bolted to its head. It did not consent. Per clause 9, it does not need to."
     }
   },
   "armour": {

@@ -406,6 +406,7 @@ export function install(app) {
         const pan = ev.x == null ? 0 : Math.max(-1, Math.min(1, (ev.x - cx) / ((v.x1 - v.x0) / 2))) * 0.7;
         const kind = ev.kind === "building" ? "building" : ev.kind === "infantry" ? "infantry" : ev.item === "branded_drone" ? "drone" : "vehicle";
         if (ev.crushed) { audio.sfx("squish", Math.max(0.3, k)); continue; } // run over: a wet crunch, no death cry
+        if (B.sim.tech.units[ev.item]?.category === "beasts") { audio.sfx("critter", Math.max(0.3, k)); continue; } // a yelp and a flump
         if (audio.destroy) audio.destroy(kind, { v: k, pan });
         else audio.sfx(ev.kind === "building" ? "bigboom" : "boom", k);
         if (ev.kind === "infantry" && k > 0.35) yelp(ev.item); // the comic death cry, if one is near enough

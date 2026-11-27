@@ -3,6 +3,7 @@
 // Everything here is render-only: it reads sim.events each tick and sim.projectiles each frame, never the other way.
 
 import { drawDeathV } from "./vunits.js";
+import { BEASTS } from "./vbeasts.js";
 import { factionOf } from "./vector.js";
 
 const WRECK_S = 25, RUBBLE_S = 45;
@@ -30,7 +31,11 @@ export function createEffects() {
         const a = A(ev.id);
         a.shot = now;
         a.aim = Math.atan2(ev.ty - ev.y, ev.tx - ev.x);
-        fx.push({ kind: ev.kind === "bullet" ? "tracer" : "flash", x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, t0: now, ttl: ev.kind === "bullet" ? 110 : 120 });
+        if (ev.kind === "bite") fx.push({ kind: "chomp", x: ev.tx, y: ev.ty - 0.12, t0: now, ttl: 280 }); // jaws, at the victim
+        else if (ev.kind === "laser") { // the SharkTank's head laser: red, from the lens (up and ahead of the tank) to the target
+          const side = Math.cos(a.aim) < -0.05 ? -1 : 1;
+          fx.push({ kind: "beam", red: true, x: ev.x + side * 0.3, y: ev.y - 0.62, tx: ev.tx, ty: ev.ty - 0.1, t0: now, ttl: 320 });
+        } else fx.push({ kind: ev.kind === "bullet" ? "tracer" : "flash", x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, t0: now, ttl: ev.kind === "bullet" ? 110 : 120 });
         if (ev.kind === "bullet") { // brass casings spinning out sideways
           const side = a.aim + Math.PI / 2;
           fx.push({ kind: "casing", x: ev.x, y: ev.y - 0.25, vx: Math.cos(side) * 0.5, vy: Math.sin(side) * 0.3, t0: now, ttl: 520, spin: ev.id });
@@ -42,6 +47,7 @@ export function createEffects() {
       } else if (ev.type === "built") {
         if (sim.tick > 2) A(ev.id).built = now;
       } else if (ev.type === "impact") {
+        if (ev.kind === "bite") continue; // the chomp is the impact
         fx.push({ kind: ev.kind === "flame" ? "burn" : ev.kind === "bullet" ? "spark" : "blast", x: ev.x, y: ev.y, t0: now, ttl: ev.kind === "bullet" ? 160 : 420, r: ev.kind === "shell" ? 0.35 : 0.25 });
         if (ev.kind === "shell" || ev.kind === "rocket" || ev.kind === "missile") {
           nearShake(ev, camView, 2);
@@ -63,6 +69,11 @@ export function createEffects() {
           fx.push({ kind: "ring", x: ev.x, y: ev.y, t0: now, ttl: 700, r: Math.max(ev.w, ev.h) * 1.4 });
           decals.push({ kind: "rubble", x: ev.x, y: ev.y, w: ev.w, h: ev.h, t0: now, ttl: RUBBLE_S * 1000 });
           nearShake(ev, camView, 9);
+        } else if (BEASTS[ev.item]) { // a beast flops over in a puff of dust and fur: no blast, no wreck
+          fx.push({ kind: "puff", x: ev.x, y: ev.y - 0.1, t0: now, ttl: 700, r: 0.22 });
+          const a = anim.get(ev.id) || {};
+          deaths.push({ d: { type: ev.item, x: ev.x, y: ev.y, dir: a.dir ?? 0, radius: a.radius, id: ev.id, F: factionOf(factions[ev.owner]) }, t0: now });
+          anim.delete(ev.id);
         } else {
           fx.push({ kind: "blast", x: ev.x, y: ev.y, t0: now, ttl: ev.kind === "infantry" ? 350 : 700, r: ev.kind === "infantry" ? 0.25 : 0.6 });
           const a = anim.get(ev.id) || {};
@@ -125,7 +136,7 @@ export function createEffects() {
   function drawOver(ctx, sim, now, px, visible, explored = visible) {
     for (const p of sim.projectiles) {
       if (!visible(p.x, p.y)) continue;
-      if (p.kind === "bullet") continue; // tracers show bullets
+      if (p.kind === "bullet" || p.kind === "bite" || p.kind === "laser") continue; // tracers, jaws and beams show these
       const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
       if (p.kind === "flame") {
         ctx.fillStyle = "rgba(255,150,40,.85)";
@@ -178,7 +189,9 @@ export function createEffects() {
       if (f.kind === "beam") {
         const a = 1 - age;
         ctx.lineCap = "round";
-        for (const [wd, col] of [[0.3, `rgba(255,40,200,${0.35 * a})`], [0.12, `rgba(255,120,230,${0.9 * a})`], [0.04, `rgba(255,255,255,${a})`]]) {
+        const C = f.red ? [[0.18, `rgba(255,40,20,${0.4 * a})`], [0.07, `rgba(255,110,60,${0.9 * a})`], [0.025, `rgba(255,255,220,${a})`]]
+          : [[0.3, `rgba(255,40,200,${0.35 * a})`], [0.12, `rgba(255,120,230,${0.9 * a})`], [0.04, `rgba(255,255,255,${a})`]];
+        for (const [wd, col] of C) {
           ctx.strokeStyle = col;
           ctx.lineWidth = Math.max(px * 2, wd);
           ctx.beginPath();
@@ -187,6 +200,20 @@ export function createEffects() {
           ctx.stroke();
         }
         ctx.lineCap = "butt";
+        continue;
+      }
+      if (f.kind === "chomp") {
+        // Two rows of teeth snapping shut, then a little "chomp" star.
+        if (!visible(f.x, f.y)) continue;
+        const r = Math.max(px * 9, 0.13), gap = r * 0.55 * Math.max(0, 1 - age * 2.2), al = 1 - age;
+        ctx.fillStyle = `rgba(255,255,255,${al})`; ctx.strokeStyle = `rgba(20,10,6,${al})`; ctx.lineWidth = px;
+        for (const s of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(f.x - r, f.y + s * gap);
+          for (let i = 0; i <= 5; i++) ctx.lineTo(f.x - r + (i * 2 * r) / 5 + r / 5, f.y + s * gap - s * (i % 2 ? 0 : r * 0.35));
+          ctx.lineTo(f.x + r, f.y + s * (gap + r * 0.25)); ctx.lineTo(f.x - r, f.y + s * (gap + r * 0.25)); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+        if (age > 0.45) { ctx.fillStyle = `rgba(255,210,90,${al})`; ctx.beginPath(); ctx.arc(f.x, f.y, r * 0.3 * (1 + age), 0, Math.PI * 2); ctx.fill(); }
         continue;
       }
       if (f.kind === "ring") {

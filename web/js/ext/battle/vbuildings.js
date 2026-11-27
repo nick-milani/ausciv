@@ -431,6 +431,59 @@ export function muzzle(g, px, x, y, a, age, size = 0.15) {
   g.restore();
 }
 
+/** The Deep Seam's Gene Vat: a bunker base, a tall glass vat of green fluid with something big and toothy turning in it,
+ *  feed pipes, a smaller tank of spares, the lease's barcode on the wall. Bubbles rise; the thing in the vat twitches. */
+function geneVat(g, px, t, x, y, F) {
+  const P = painter(g, px, t);
+  P.pad(x, y, 2, 2, 41);
+  P.shadow(x + 0.2, y + 0.8, 1.6, 0.9, 0.5);
+  P.box(x + 0.2, y + 0.9, 1.6, 0.85, 0.35, F.body);
+  P.hazard(x + 0.2, y + 0.9, 1.6, 0.85, 0.05);
+  // The big vat: a glass cylinder on the bunker, fluid inside.
+  const cx = x + 0.75, cy = y + 1.25, r = 0.42, z0 = 0.35, h = 1.25;
+  const [bx, by] = add([cx, cy], O(z0)), [tx, ty] = add([cx, cy], O(z0 + h));
+  g.save();
+  g.beginPath(); g.ellipse(bx, by, r, r * 0.45, 0, 0, Math.PI); g.lineTo(tx - r, ty); g.ellipse(tx, ty, r, r * 0.45, 0, Math.PI, 0, true); g.closePath();
+  const gr = g.createLinearGradient(bx - r, 0, bx + r, 0);
+  gr.addColorStop(0, "rgba(90,255,120,.55)"); gr.addColorStop(0.4, "rgba(140,255,150,.7)"); gr.addColorStop(1, "rgba(20,110,50,.75)");
+  g.fillStyle = gr; g.fill();
+  g.clip();
+  // The specimen: a croc-shaped silhouette, slowly turning, a red eye that blinks.
+  const bob = Math.sin(t * 1.3) * 0.06, sx = (bx + tx) / 2, sy = (by + ty) / 2 + bob;
+  g.save(); g.translate(sx, sy); g.rotate(-1.2 + Math.sin(t * 0.7) * 0.15);
+  g.fillStyle = "rgba(10,40,20,.75)";
+  g.beginPath(); g.ellipse(0, 0, 0.42, 0.11, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(0.3, -0.05); g.lineTo(0.62, -0.02); g.lineTo(0.62, 0.03); g.lineTo(0.3, 0.07); g.fill();
+  g.beginPath(); g.moveTo(-0.38, 0); g.lineTo(-0.7, Math.sin(t * 2) * 0.05); g.lineTo(-0.38, 0.06); g.fill();
+  for (const lx of [-0.18, 0.12]) { g.fillRect(lx, 0.06, 0.04, 0.12); g.fillRect(lx, -0.18, 0.04, 0.12); }
+  if (Math.floor(t * 0.8) % 4) { g.fillStyle = "#ff3a2a"; g.beginPath(); g.arc(0.4, -0.04, 0.025, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+  // Bubbles.
+  g.fillStyle = "rgba(230,255,230,.8)";
+  for (let k = 0; k < 9; k++) {
+    const u = (t * 0.45 + k / 9) % 1, bxx = bx - r * 0.7 + ((k * 0.37) % 1) * r * 1.4;
+    g.beginPath(); g.arc(bxx + Math.sin(u * 9 + k) * 0.02, by - u * (by - ty), 0.015 + (k % 3) * 0.008, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+  // Glass rim, steel bands, a highlight.
+  g.strokeStyle = "rgba(220,255,230,.8)"; g.lineWidth = px * 1.5;
+  g.beginPath(); g.ellipse(tx, ty, r, r * 0.45, 0, 0, Math.PI * 2); g.stroke();
+  for (const u of [0.05, 0.5, 0.95]) { const yy = by + (ty - by) * u, xx = bx + (tx - bx) * u; g.strokeStyle = css(F.metal); g.lineWidth = px * 3; g.beginPath(); g.ellipse(xx, yy, r, r * 0.45, 0, 0, Math.PI); g.stroke(); }
+  g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 0.03; g.beginPath(); g.moveTo(bx - r * 0.6, by - 0.1); g.lineTo(tx - r * 0.6, ty + 0.15); g.stroke();
+  // The cap and its feed pipes down to the spares tank.
+  P.cylinder(cx, cy, r * 1.05, 0.12, F.dark, { z0: z0 + h });
+  g.strokeStyle = css(F.trim); g.lineWidth = px * 3;
+  const p0 = add([cx + 0.3, cy], O(z0 + h + 0.08)), p1 = add([x + 1.5, y + 1.1], O(0.9));
+  g.beginPath(); g.moveTo(p0[0], p0[1]); g.quadraticCurveTo(p0[0] + 0.4, p0[1] - 0.2, p1[0], p1[1]); g.stroke();
+  const [sx2, sy2] = P.cylinder(x + 1.5, y + 1.15, 0.18, 0.55, [60, 140, 80], { z0: 0.35 });
+  g.fillStyle = "rgba(120,255,140,.5)"; g.beginPath(); g.ellipse(sx2, sy2, 0.16, 0.07, 0, 0, Math.PI * 2); g.fill();
+  // The lease's barcode on the bunker front, and a warning light.
+  const bc = add([x + 1.3, y + 1.75], O(0.27));
+  g.fillStyle = "#f0ece4"; g.fillRect(bc[0], bc[1], 0.36, 0.14);
+  g.fillStyle = "#120c0a"; for (let k = 0; k < 12; k++) if ((k * 7) % 3) g.fillRect(bc[0] + 0.02 + k * 0.027, bc[1] + 0.02, 0.012 + (k % 2) * 0.008, 0.1);
+  if (Math.floor(t * 2) % 2) { const wl = add([x + 0.35, y + 1.7], O(0.42)); g.fillStyle = css(F.trim); g.beginPath(); g.arc(wl[0], wl[1], 0.05, 0, Math.PI * 2); g.fill(); }
+}
+
 const ART = {
   site_office: (g, px, t, x, y, F) => siteOffice(g, px, t, x, y, F),
   solar_farm: (g, px, t, x, y) => solarFarm(g, px, t, x, y),
@@ -447,6 +500,7 @@ const ART = {
   security_office: securityOffice,
   motor_pool: motorPool,
   billboard,
+  gene_vat: geneVat,
   gun_tower: (g, px, t, x, y, F, A) => gunTower(g, px, t, x, y, A.aim ?? 2.4, F, A.shotAge),
   mythic_core: mythicCore,
 };

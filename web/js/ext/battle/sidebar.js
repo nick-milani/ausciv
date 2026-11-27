@@ -1,17 +1,18 @@
 // The battle sidebar (spec "Period look" / M3): bevelled metal on the right; the radar minimap on top, a credits
 // counter, the power panel (made vs needed, and a loud warning when short) and Compute, then tabs (Buildings, Defences, Infantry, Vehicles,
-// Research) over a grid of build icons: a rendered picture, the name and the price; a clock-wipe shows progress and a
+// Beasts (the Deep Seam's only), Research) over a grid of build icons: a rendered picture, the name and the price; a clock-wipe shows progress and a
 // finished building flashes READY until it is placed. Left click = build / place; right click = cancel and refund.
 import { buildingIcon } from "./buildings.js";
 import { drawUnit } from "./units.js";
 import { unitSprite } from "./sprites.js";
+import { BEASTS } from "./vbeasts.js";
 
 export const SIDEBAR_W = 264;
-const TABS = [["buildings", "Build"], ["defences", "Defend"], ["infantry", "Crew"], ["vehicles", "Vehicles"], ["research", "Research"]];
+const TABS = [["buildings", "Build"], ["defences", "Defend"], ["infantry", "Crew"], ["vehicles", "Vehicles"], ["beasts", "Beasts"], ["research", "Research"]];
 
 const ground = { 0: [22, 70, 110], 1: [50, 170, 180], 2: [240, 232, 210], 3: [200, 182, 150], 4: [176, 92, 46], 5: [146, 118, 62], 6: [216, 182, 130], 7: [130, 72, 40], 8: [70, 40, 26] };
 
-function unitIcon(type, faction, px = 64, quantize = null) {
+function unitIcon(type, faction, px = 64, quantize = null, def = null) {
   const cv = document.createElement("canvas");
   cv.width = px;
   cv.height = Math.round(px * 0.75);
@@ -31,10 +32,13 @@ function unitIcon(type, faction, px = 64, quantize = null) {
     if (quantize) quantize(cv);
     return cv;
   }
-  g.translate(cv.width / 2, cv.height * 0.62);
-  const k = px / 1.4;
+  // Beasts come in all shapes (a long croc, a tall emu, a koala under a drone): fit each one's own box.
+  const bs = BEASTS[type];
+  g.translate(cv.width / 2, cv.height * (bs ? 0.9 : 0.62));
+  const k = bs ? Math.min((px * 0.82) / bs.L, (cv.height * 0.8) / bs.H) / ((def?.radius || 0.3) * 2.6 / bs.L > 1 ? (def.radius * 2.6) / bs.L : 1) : px / 1.4;
   g.scale(k, k);
-  drawUnit(g, { id: type.length * 7, type, kind: /crew|infantry|security/.test(type) ? "infantry" : "vehicle", radius: /crew|infantry|security/.test(type) ? 0.3 : 0.42, dir: -0.4, moving: false }, 0, 0, faction, 1 / k, 0);
+  const kind = def?.kind || (/crew|infantry|security/.test(type) ? "infantry" : "vehicle");
+  drawUnit(g, { id: type.length * 7, type, kind, radius: def?.radius || (kind === "infantry" ? 0.3 : 0.42), dir: -0.4, moving: false }, 0, 0, faction, 1 / k, 0);
   if (quantize) quantize(cv);
   return cv;
 }
@@ -110,7 +114,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
       const q = app.retro?.quantizeCanvas;
       const b = B.sim.tech.buildings[o.item];
       const cv = b ? buildingIcon(o.item, b.size, B.factionOf[B.me], 72, q)
-        : o.category === "research" ? researchIcon(o.item) : unitIcon(o.item, B.factionOf[B.me], 72, q);
+        : o.category === "research" ? researchIcon(o.item) : unitIcon(o.item, B.factionOf[B.me], 72, q, B.sim.types[o.item]);
       icons.set(key, cv.toDataURL());
     }
     return icons.get(key);
@@ -168,7 +172,9 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     const all = B.sim.options(B.me);
     // A tab with something built and waiting to be placed flashes (the selected one too), so it is never forgotten.
     const waiting = new Set(all.filter((o) => o.status === "ready").map((o) => o.category));
+    const has = new Set(all.map((o) => o.category));
     for (const b of el.querySelectorAll("[data-tab]")) {
+      b.hidden = b.dataset.tab === "beasts" && !has.has("beasts"); // only a side that breeds them sees the tab
       b.setAttribute("aria-selected", String(b.dataset.tab === tab));
       b.classList.toggle("has-ready", waiting.has(b.dataset.tab));
     }
@@ -240,7 +246,11 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     hide() { el.hidden = true; },
     update, info, drawRadar,
     /** Tab / Shift+Tab: the next or previous build tab. */
-    cycleTab(d = 1) { const k = TABS.findIndex(([id]) => id === tab); tab = TABS[(k + d + TABS.length) % TABS.length][0]; sig = ""; },
+    cycleTab(d = 1) {
+      const shown = TABS.filter(([id]) => !el.querySelector(`[data-tab="${id}"]`)?.hidden);
+      const k = shown.findIndex(([id]) => id === tab);
+      tab = shown[(k + d + shown.length) % shown.length][0]; sig = "";
+    },
     radarToWorld(B, fx, fy) {
       const G = B.sim.grid, W = radar.width, H = radar.height;
       const k = Math.min(W / G.W, H / G.H);

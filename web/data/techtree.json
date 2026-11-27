@@ -381,6 +381,25 @@
       "prereq": [],
       "buildable": false,
       "note": "The superweapon nobody controls. When its countdown ends, the game ends for everyone."
+    },
+    "gene_vat": {
+      "name": "Gene Vat",
+      "role": "kennel",
+      "category": "buildings",
+      "cost": 900,
+      "time": 14,
+      "power": -40,
+      "size": [
+        2,
+        2
+      ],
+      "hp": 600,
+      "prereq": [
+        "security_office"
+      ],
+      "produces": "beasts",
+      "faction": "deepseam",
+      "note": "Leased livestock, grown to order. Every animal ships with a 400-page EULA and a repossession clause."
     }
   },
   "units": {
@@ -495,6 +514,51 @@
       "time": 12,
       "prereq": [
         "motor_pool"
+      ],
+      "faction": "deepseam"
+    },
+    "good_boy": {
+      "category": "beasts",
+      "cost": 120,
+      "time": 4,
+      "prereq": [
+        "gene_vat"
+      ],
+      "faction": "deepseam"
+    },
+    "emu": {
+      "category": "beasts",
+      "cost": 150,
+      "time": 5,
+      "prereq": [
+        "gene_vat"
+      ],
+      "faction": "deepseam"
+    },
+    "drop_bear": {
+      "category": "beasts",
+      "cost": 300,
+      "time": 7,
+      "prereq": [
+        "gene_vat"
+      ],
+      "faction": "deepseam"
+    },
+    "croc_dozer": {
+      "category": "beasts",
+      "cost": 750,
+      "time": 11,
+      "prereq": [
+        "gene_vat"
+      ],
+      "faction": "deepseam"
+    },
+    "laser_shark": {
+      "category": "beasts",
+      "cost": 1000,
+      "time": 14,
+      "prereq": [
+        "gene_vat"
       ],
       "faction": "deepseam"
     }

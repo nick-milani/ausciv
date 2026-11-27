@@ -62,12 +62,12 @@ export const DT = 1 / TICK_HZ;
 const FOG_EVERY = 4; // ticks between visibility updates (5 a second)
 const ARRIVE = 0.05; // km: close enough to a waypoint
 export const ORE_KINDS = ["none", "iron", "lithium", "copper", "rare_earth"];
-const CATEGORIES = ["buildings", "defences", "infantry", "vehicles", "research"];
+const CATEGORIES = ["buildings", "defences", "infantry", "vehicles", "beasts", "research"];
 const SCAN_EVERY = 4; // ticks between target scans
 const LEASH = 7; // km an idle unit chases from its post before going back
 const VIBE_PER_DAMAGE = 1 / 20; // Collective Vibe per point of damage dealt
 const SURGE_TICKS = 15 * 20, SURGE_BOOST = 1.4;
-const PROJECTILE_SPEED = { bullet: 40, shell: 14, rocket: 10, missile: 9, flame: 8 }; // km per second
+const PROJECTILE_SPEED = { bullet: 40, shell: 14, rocket: 10, missile: 9, flame: 8, bite: 200, laser: 120 }; // km per second
 
 const DEFAULT_TECH = {
   economy: {
@@ -624,7 +624,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       if (category === "research") {
         P.researched.push(q.item);
         P.queues.research = null;
-      } else if (category === "infantry" || category === "vehicles") {
+      } else if (category === "infantry" || category === "vehicles" || category === "beasts") {
         const prod = producerOf(P.id, category);
         const [x, y] = exitPoint(prod);
         const u = spawnUnit({ type: q.item, owner: P.id, x, y, dir: Math.PI / 2 });

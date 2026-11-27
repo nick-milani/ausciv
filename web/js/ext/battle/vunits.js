@@ -16,6 +16,7 @@
 import { css, shade } from "../../color.js";
 import { FACTION, SKIN, painter, prism, rect, add, O, SKEW, fill, hull, rnd } from "./vector.js";
 import { muzzle } from "./vbuildings.js";
+import { BEASTS, drawBeast, drawBeastDeath } from "./vbeasts.js";
 
 const TAU = Math.PI * 2;
 const INK = "rgba(16,10,6,.9)";
@@ -469,7 +470,8 @@ const fid = (F) => { let n = factionIds.get(F); if (n == null) factionIds.set(F,
 const bucket = (v, n) => ((Math.round((v / TAU) * n) % n) + n) % n;
 
 export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
-  const spec = VEH[e.type], kind = KIND[e.type];
+  const beast = BEASTS[e.type];
+  const spec = VEH[e.type] || (beast && !beast.flies ? beast : null), kind = KIND[e.type];
   // Live only for the brief white hit flash (and drones, which hover): everything else comes from the cache. Muzzle
   // flashes and tracers are drawn by effects.js on top, so a firing unit loses only its little recoil kick.
   if ((A.hitAge ?? 9) <= 0.12 || !(kind || spec)) return drawUnitLive(g, px, t, e, x, y, F, A);
@@ -482,17 +484,21 @@ export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
     if (kind) { frame = Math.floor((((t * 9 + (e.id % 97) * 0.37 * 3) / TAU) * 8) % 8 + 8) % 8; tr = ((frame + 0.5) / 8) * (TAU / 9); }
     else { frame = Math.floor(t * 12 + (e.id % 97) * 0.37) % 12; tr = frame / 12; }
   }
-  const key = `${e.type}|${fid(F)}|${kind ? A.skin ?? 3 : 0}|${bucket(e.dir || 0, 32)}|${spec?.gun ? bucket(A.aim ?? e.dir ?? 0, 32) : 0}|${load}|${frame}|${S}`;
+  // A beast's bite or laser shows in its own pose (a jaw snap, a lunge): a few attack frames go in the cache too.
+  const atk = beast && (A.shotAge ?? 9) < 0.5 ? Math.floor((A.shotAge ?? 9) / 0.1) : -1;
+  const key = `${e.type}|${fid(F)}|${kind ? A.skin ?? 3 : 0}|${bucket(e.dir || 0, 32)}|${spec?.gun ? bucket(A.aim ?? e.dir ?? 0, 32) : 0}|${load}|${frame}|${atk}|${S}`;
   let hit = spriteCache.get(key);
   if (hit) { spriteCache.delete(key); spriteCache.set(key, hit); } // most recently used goes last
   else {
     const pxS = 1 / S, mf = minFrac(px);
-    const R = kind ? 0.6 * Math.max(1, (pxS * 16 * mf) / 0.44) : spec.L * 1.25 * Math.max(((e.radius || 0.42) * 2.3) / spec.L, (pxS * 26 * mf) / spec.L) + 0.15;
+    const R = kind ? 0.6 * Math.max(1, (pxS * 16 * mf) / 0.44)
+      : beast ? Math.max(beast.L * 0.62, beast.H + 0.08) * beastScale(pxS, e, beast, mf) + 0.1
+      : spec.L * 1.25 * Math.max(((e.radius || 0.42) * 2.3) / spec.L, (pxS * 26 * mf) / spec.L) + 0.15;
     const c = document.createElement("canvas");
     c.width = c.height = Math.max(4, Math.ceil(2 * R * S));
     const cg = c.getContext("2d");
     cg.setTransform(S, 0, 0, S, R * S, R * S);
-    drawUnitLive(cg, pxS, tr, { ...e, id: 0 }, 0, 0, F, { ...A, shotAge: 9, hitAge: 9 });
+    drawUnitLive(cg, pxS, tr, { ...e, id: 0 }, 0, 0, F, { ...A, shotAge: atk >= 0 ? atk * 0.1 + 0.05 : 9, hitAge: 9 });
     hit = { c, R };
     spriteCache.set(key, hit);
     if (spriteCache.size > CACHE_MAX) spriteCache.delete(spriteCache.keys().next().value);
@@ -501,8 +507,17 @@ export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
   return true;
 }
 
+/** A beast's scale: its nominal size from the unit's footprint, never shorter on screen than its minimum. */
+const beastScale = (px, e, b, mf) => Math.max(((e.radius || 0.3) * 2.6) / b.L, (px * b.minPx * mf) / b.L);
+
 function drawUnitLive(g, px, t, e, x, y, F, A = {}) {
   const kind = KIND[e.type], mf = minFrac(px);
+  const beast = BEASTS[e.type];
+  if (beast) {
+    const k = beastScale(px, e, beast, mf);
+    teamRing(g, px, x, y + 0.02 * k, beast.L * 0.5 * k, F);
+    return drawBeast(g, px, t, e, x, y, F, A, k);
+  }
   if (kind) {
     // Never smaller than ~16 px tall on screen (less at the widest zoom), so a squad still reads zoomed out.
     const k = Math.max(1, (px * 16 * mf) / 0.44);
@@ -528,6 +543,7 @@ function drawUnitLive(g, px, t, e, x, y, F, A = {}) {
 /** A death in progress, `age` seconds in: soldiers fall (helmet flying), vehicles burst into tumbling chunks. */
 export function drawDeathV(g, px, t, d, age) {
   const F = d.F || FACTION.collective;
+  if (BEASTS[d.type]) return drawBeastDeath(g, px, t, d, age, F, beastScale(px, d, BEASTS[d.type], minFrac(px)));
   if (KIND[d.type]) {
     const k = Math.max(1, (px * 16 * minFrac(px)) / 0.44);
     const fall = Math.min(1, age / 0.35), fade = age > 1.2 ? Math.max(0, 1 - (age - 1.2) / 0.8) : 1;

@@ -24,8 +24,11 @@ const DEFAULT_WAVES = [{ at: 150, size: 4 }, { at: 300, size: 7 }, { at: 450, si
 const ARMY = {
   collective: { infantry: ["security_crew", "security_crew", "heavy_infantry"], vehicles: ["war_rig", "ute"] },
   compact: { infantry: ["private_security", "private_security", "lobbyist"], vehicles: ["branded_drone"] },
-  deepseam: { infantry: ["private_security"], vehicles: ["drill_tank", "branded_drone", "drill_tank"] },
+  deepseam: { infantry: ["private_security"], vehicles: ["drill_tank", "branded_drone", "drill_tank"],
+    beasts: ["good_boy", "emu", "croc_dozer", "good_boy", "drop_bear", "laser_shark"] },
 };
+// Beasts (the Deep Seam's leased mutant animals) are a garnish, not the army: at most this share of its fighters.
+const BEAST_SHARE = 0.25;
 const HARVESTER = { collective: "haul_crawler", compact: "armoured_truck", deepseam: "armoured_truck" };
 
 export function createAI(sim, owner, opts = {}) {
@@ -34,7 +37,7 @@ export function createAI(sim, owner, opts = {}) {
   const waves = (opts.waves || DEFAULT_WAVES).map((w) => ({ ...w }));
   const wavesSent = [];
   let nextWave = 0;
-  let step = 0, pick = 0, defendAt = -999;
+  let step = 0, pick = 0, beastPick = 0, beastWait = 0, defendAt = -999;
   const typeOf = (role) => Object.keys(sim.tech.buildings).find((k) => {
     const b = sim.tech.buildings[k];
     return b.role === role && (!b.faction || [].concat(b.faction).includes(P.faction)) && b.buildable !== false;
@@ -119,10 +122,23 @@ export function createAI(sim, owner, opts = {}) {
     const w = waves[nextWave];
     const waveDue = w && secs() > w.at - 60 && combat().filter((e) => !e.wave).length < w.size;
     const reserve = waveDue ? 0 : 300 + (next && sim.prereqsMet(owner, next) ? sim.tech.buildings[next].cost : 0);
-    for (const cat of ["infantry", "vehicles"]) {
+    const fighters = combat(), beasts = fighters.filter((e) => sim.tech.units[e.type]?.category === "beasts").length;
+    // A beast due (under its share, a Gene Vat standing, none in the vat): the infantry waits while the money is saved.
+    const beastList = (ARMY[P.faction]?.beasts || []).filter((t) => sim.tech.units[t] && sim.prereqsMet(owner, t));
+    const beastDue = beastList.length && !P.queues.beasts && beasts + 1 <= BEAST_SHARE * (fighters.length + 1);
+    if (!beastDue) beastWait = secs();
+    else if (secs() - beastWait > 120) { beastPick++; beastWait = secs(); } // too dear for now: the next one in line
+    for (const cat of ["beasts", "infantry", "vehicles"]) {
       if (P.queues[cat]) continue;
+      if (cat === "beasts" && !beastDue) continue;
+      if (cat === "infantry" && beastDue && !waveDue && secs() - beastWait < 120) continue; // saves for up to two minutes
       const list = (ARMY[P.faction]?.[cat] || []).filter((t) => sim.tech.units[t] && sim.prereqsMet(owner, t));
       if (!list.length) continue;
+      if (cat === "beasts") { // beasts wait for the one in line, so the big ones get bought too, not just dingoes
+        const item = list[beastPick % list.length];
+        if (P.credits - sim.tech.units[item].cost >= reserve) { sim.issue({ type: "build", owner, item }); beastPick++; beastWait = secs(); }
+        continue;
+      }
       const item = list[pick++ % list.length];
       if (P.credits - sim.tech.units[item].cost >= reserve) sim.issue({ type: "build", owner, item });
     }

@@ -25,7 +25,8 @@
           "factory",
           "defence",
           "power",
-          "defence"
+          "defence",
+          "kennel"
         ],
         "waves": [
           {
