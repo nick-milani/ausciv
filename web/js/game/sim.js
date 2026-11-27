@@ -200,7 +200,9 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         if (free < 0) continue;
         [x, y] = grid.center(free);
       }
-      spawnUnit({ type: u.type, owner: u.owner, x, y, dir: u.dir || 0, tag: k === 0 ? u.tag || null : null });
+      const e = spawnUnit({ type: u.type, owner: u.owner, x, y, dir: u.dir || 0, tag: k === 0 ? u.tag || null : null });
+      if (u.group) e.group = u.group; // every unit of the entry (an escort's convoy, a squad to rescue)
+      if (u.joins != null) e.joins = u.joins; // stranded: joins that player when one of its units comes within JOIN_KM
     }
   }
   // Barges that start loaded (a landing from the sea): {cell, owner, cargo: [unit types]}.
@@ -1171,6 +1173,21 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
 
   // --- tick ----------------------------------------------------------------------------------------------------------
 
+  // Stranded units (scenario unit "joins": player id): when one of that player's units comes within JOIN_KM, they join.
+  const JOIN_KM = 3.5;
+  function joinUp() {
+    for (const e of entities) {
+      if (e.joins == null || e.hp <= 0) continue;
+      const who = e.joins;
+      if (!entities.some((f) => f.owner === who && f.joins == null && f.hp > 0 && f.kind !== "building" && Math.hypot(f.x - e.x, f.y - e.y) < JOIN_KM)) continue;
+      const g = e.group;
+      for (const m of entities) if (m.joins === who && m.hp > 0 && (m === e || (g && m.group === g) || Math.hypot(m.x - e.x, m.y - e.y) < JOIN_KM)) {
+        m.owner = who; delete m.joins; m.guard = [m.x, m.y]; m.order = null; m.target = 0;
+      }
+      events.push({ type: "joined", owner: who, id: e.id, x: e.x, y: e.y, group: g || null });
+    }
+  }
+
   function step() {
     tick++;
     events = [];
@@ -1201,6 +1218,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     for (const e of entities) {
       if (!e.moving && (e.order?.type === "move" || e.order?.type === "attackmove") && !e.target) { e.guard = [e.x, e.y]; e.order = null; }
     }
+    if (tick % 10 === 0) joinUp();
     for (const e of entities) move(e);
     crush();
     separate();

@@ -30,6 +30,18 @@ BATTLE_MAPS = {
     # The Deep Seam's Mission 3, Wet Season: Darwin harbour, the mangrove arms of the estuary and the tropical
     # woodland around it.
     "darwin": ("Top End: Darwin harbour", "tropics", (130.9, -12.5), (128, 96)),
+    # The rest of the two campaigns (docs/STORY.md "Two campaigns, ten missions each").
+    "spencer_gulf": ("SA: Spencer Gulf, Whyalla to Port Augusta", "desert", (137.68, -32.78), (128, 96)),
+    "nullarbor": ("The Nullarbor and the Bight", "nullarbor", (129.9, -31.45), (128, 96)),
+    "latrobe": ("Victoria: the Latrobe Valley", "coast", (146.45, -38.2), (128, 96)),
+    "snowy": ("NSW: the Snowy Mountains", "alpine", (148.42, -35.98), (128, 96)),
+    "hunter": ("NSW: Newcastle and the Hunter", "coast", (151.6, -32.85), (128, 96)),
+    "coober_pedy": ("SA: Coober Pedy", "desert", (134.75, -29.0), (128, 96)),
+    "mount_isa": ("Queensland: Mount Isa", "desert", (139.49, -20.73), (128, 96)),
+    "tasmania_nw": ("Tasmania: the north-west coast", "forest", (145.45, -40.95), (128, 96)),
+    "riverland": ("SA: the Riverland", "coast", (140.6, -34.2), (128, 96)),
+    "gold_coast": ("Queensland: the Gold Coast", "coast", (153.38, -28.0), (128, 96)),
+    "snowy_south": ("NSW: the Snowy, Jindabyne and the Thredbo valley", "alpine", (148.5, -36.4), (128, 96)),
 }
 
 MARGIN_DEG = 0.35  # extra ETOPO1 around each window, so interpolation never runs off the samples

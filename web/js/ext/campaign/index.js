@@ -568,18 +568,19 @@ export function install(app) {
   }
 
   // --- the end card ----------------------------------------------------------------------------------------------------
-  function endCard() {
+  function endCard(side = "collective") {
     const st = save.get().stats || {};
-    const m1 = st.mission1;
-    showCard("camp-end", `<h2>Game over. For everyone.</h2>
-      <p class="ce-thesis">The question was never who builds the mind. It's whether Australia owns it, this time.</p>
+    const ds = side === "deepseam";
+    const m1 = ds ? null : st.mission1;
+    showCard("camp-end", `<h2>${ds ? "Vacant possession." : "Game over. For everyone."}</h2>
+      <p class="ce-thesis">${ds ? "The Deep Seam rented out a continent and found it was the collateral. Nobody owned anything, so nobody could stop it." : "The question was never who builds the mind. It's whether Australia owns it, this time."}</p>
       ${m1 ? `<dl><dt>Mission 1 time</dt><dd>${fmtTime(m1.secs)}</dd><dt>Enemies destroyed</dt><dd>${m1.kills}</dd>
         <dt>Losses</dt><dd>${m1.losses}</dd><dt>Credits earned (refined, not shipped)</dt><dd>${m1.earned.toLocaleString("en-AU")}</dd></dl>` : ""}
       <p><a class="btn primary ce-essay" href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
-      <p class="ce-tease"><b>The other side:</b> start a New game and choose the Deep Seam.</p>
+      <p class="ce-tease"><b>The other side:</b> start a New game and choose ${ds ? "the Collective" : "the Deep Seam"}.</p>
       <div class="br-buttons"><button class="btn" data-a="again">Watch the ending again</button><button class="btn" data-a="start">Play from the start</button><button class="btn" data-a="map">Explore the map</button></div>`,
     {
-      again: async () => { closeCard(); await cutscene("ending"); endCard(); },
+      again: async () => { closeCard(); if (!ds) await cutscene("ending"); endCard(side); },
       start: () => battle("prologue"),
       map: () => { closeCard(); app.setMode(null); },
     }, { who: "core", line: "Game over. For everyone.", size: 120 });
@@ -638,8 +639,10 @@ export function install(app) {
     await new Promise((res) => setTimeout(res, 1500));
     if (sc?.cutscenes?.outro) await cutscene([id, "outro"]);
     saves.auto({ ...entryNow("Mission won"), battle: null }); // a campaign-map save: the next mission is open
+    if (M.finale) { save.set({ endingSeen: true }); return endCard(side); } // a side's last mission is its ending
     const s = ev.stats || {}, next = nextAfter(id), ending = campaigns?.[side]?.ending;
-    const lead = next ? `Next: ${next.n}. ${next.title}.` : ending ? "The rest of the road is still being built. Skip ahead to the ending?" : "The rest of the campaign is still being built.";
+    const last = missionsOf(side).every((q) => q.n <= m.n || !q.id) && m.n === 10;
+    const lead = next ? `Next: ${next.n}. ${next.title}.` : ending && last ? "The Thylacine is ready to wake." : ending ? "The rest of the road is still being built. Skip ahead to the ending?" : "The rest of the campaign is still being built.";
     showCard("camp-result", `<h2>${esc(M.winTitle || (ds ? "Instalment paid" : "Mission accomplished"))}</h2><p>${esc(r.reason || "")}</p>
       <dl><dt>Time</dt><dd>${fmtTime(s.secs || 0)}</dd><dt>Enemies destroyed</dt><dd>${s.kills ?? 0}</dd><dt>Losses</dt><dd>${s.losses ?? 0}</dd>
       ${s.earned ? `<dt>${ds ? "Credits shipped" : "Credits earned"}</dt><dd>${Math.floor(s.earned).toLocaleString("en-AU")}</dd>` : ""}</dl>

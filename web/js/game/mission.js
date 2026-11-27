@@ -25,6 +25,11 @@
 //   {army: {owner?, below: n}}                        fewer than n units left (passengers in transports count)
 //   {earned: credits} · {after: seconds} · {all: [...]} · {any: [...]}
 //   {hold: {when: condition, seconds}}                `when` true without a break for that long (a break resets it)
+//   {group: {name, count?, at?: [cx, cy], r?, owner?}}  at least `count` (1) living units of a scenario unit group
+//                                                     (unit "group"), all of them inside the circle when `at` is set
+//   {not: condition}
+// reinforcements: [{at (s) | after: objective id, owner, cell: [cx, cy], units: [[type, n], ...], group?, say?}]
+//               spawn at a map edge or a road end; event {type: "reinforcements", owner, x, y, say}.
 //
 // The ending ("rogue"): the Core comes online, every build queue stops taking orders, and it turns on everyone: the
 // rival factions first, then your base, nearest first, then itself; then the map goes to static.
@@ -56,6 +61,13 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
     if (c.all) return c.all.every(check);
     if (c.any) return c.any.some(check);
     if (c.after != null) return sim.tick / 20 >= c.after;
+    if (c.not) return !check(c.not);
+    if (c.group) {
+      const g = c.group, owner = g.owner ?? me;
+      const n = sim.entities.filter((e) => e.group === g.name && e.hp > 0 && e.owner === owner
+        && (!g.at || Math.hypot(e.x - (sim.grid.ox + g.at[0]), e.y - (sim.grid.oy + g.at[1])) <= (g.r ?? 4))).length;
+      return n >= (g.count ?? 1);
+    }
     if (c.hold) {
       if (!check(c.hold.when)) { holds.delete(c); return false; }
       if (!holds.has(c)) holds.set(c, sim.tick);
@@ -185,9 +197,26 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
     rogue.next = sim.tick + Math.max(1, 8 - Math.floor(rogue.k / 6)); // it speeds up
   }
 
+  const reinf = (def.reinforcements || []).map((r) => ({ ...r, sent: false }));
+  function stepReinforcements() {
+    for (const r of reinf) {
+      if (r.sent) continue;
+      const due = r.after ? objectives.find((o) => o.id === r.after)?.done : sim.tick >= (r.at || 0) * 20;
+      if (!due) continue;
+      r.sent = true;
+      const [x, y] = [sim.grid.ox + r.cell[0] + 0.5, sim.grid.oy + r.cell[1] + 0.5];
+      let k = 0;
+      for (const [type, n = 1] of r.units) for (let j = 0; j < n; j++, k++) {
+        const e = sim.spawn({ type, owner: r.owner ?? me, x: x + (k % 4) * 0.7, y: y + Math.floor(k / 4) * 0.7 });
+        if (r.group) e.group = r.group;
+      }
+      sim.event({ type: "reinforcements", owner: r.owner ?? me, x, y, say: r.say || null });
+    }
+  }
   function tick() {
     if (result) return;
     if (phase === "rogue") return stepRogue();
+    if (reinf.length && sim.tick % 10 === 0) stepReinforcements();
     if (landings.length) stepLandings();
     if (sim.tick % CHECK_EVERY === 0) {
       note();

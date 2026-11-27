@@ -44,6 +44,24 @@ const TROPICS = {
   stone: "#5a2e1c", stoneShine: "rgba(255,206,164,.4)", tuft: ["rgba(30,70,30,.85)", "#2e6a2a", "#8ccc5a"], trees: "green",
 };
 
+// Alpine theatre (the Snowy): snow grass and snow gums, granite, snow on the high ground (above snowLine metres),
+// glacier-blue dams.
+const ALPINE = {
+  plain: [112, 132, 82], plain2: [138, 150, 96], scrub: [66, 96, 60], creek: [120, 150, 160], flat: [150, 160, 120],
+  shore: [226, 228, 220], rough: [130, 132, 118], rock: [132, 134, 136], rockLit: [236, 238, 240], rockDark: [60, 64, 70],
+  deep: [24, 70, 110], shallow: [70, 150, 180], lagoon: [130, 200, 220], foam: [248, 255, 252], sand: [220, 224, 216],
+  stone: "#6a6c70", stoneShine: "rgba(240,244,250,.6)", tuft: ["rgba(70,90,60,.85)", "#5e7a4a", "#c8d8a0"], trees: "green",
+  snow: [246, 250, 255], snowLine: 1500,
+};
+// Nullarbor theatre: a treeless limestone plain, pale and endless, saltbush and bluebush in grey-green tufts, the
+// Bight's cliffs dropping into the Southern Ocean.
+const NULLARBOR = {
+  plain: [204, 176, 128], plain2: [218, 192, 142], scrub: [150, 150, 112], creek: [190, 168, 128], flat: [226, 214, 182],
+  shore: [246, 240, 224], rough: [184, 160, 120], rock: [210, 200, 178], rockLit: [246, 240, 226], rockDark: [120, 106, 86],
+  deep: [12, 58, 112], shallow: [40, 150, 170], lagoon: [96, 206, 210], foam: [248, 255, 252], sand: [248, 242, 226],
+  stone: "#9a8a70", stoneShine: "rgba(255,250,236,.5)", tuft: ["rgba(110,118,90,.85)", "#8a9474", "#cfd6b4"], trees: "none",
+};
+
 // Forest theatre (the south-west's jarrah country): dark green forest floor, granite tors, golden paddocks on the
 // cleared flats, tea-coloured creeks; the vector pass draws tree crowns and granite boulders instead of spinifex and
 // gibbers.
@@ -116,7 +134,7 @@ function fields(grid) {
 export function createTerrain(grid) {
   const F = fields(grid);
   const { W, H, ox, oy, ground } = grid;
-  const P = { coast: COAST, forest: FOREST, tropics: TROPICS }[grid.theatre] || DESERT;
+  const P = { coast: COAST, forest: FOREST, tropics: TROPICS, alpine: ALPINE, nullarbor: NULLARBOR }[grid.theatre] || DESERT;
   const forest = grid.theatre === "forest";
   const tiles = new Map(); // `${lod}:${tx}:${ty}` → canvas
   const TXY = TILES.map((t) => [Math.ceil(W / t), Math.ceil(H / t)]);
@@ -181,6 +199,7 @@ export function createTerrain(grid) {
           const crack = vnoise(wx * 2.4, wy * 2.4, 17);
           c = mixc(P.rock, P.rockLit, Math.min(1, 0.12 + Math.max(0, shade) * 1.4 + crack * 0.18 + Math.min(0.35, (rock - 0.5) * 0.4)));
           c = mixc(c, P.rockDark, Math.min(1, Math.max(0, -shade) * 1.2));
+          if (P.snowLine && sample(F.elev, u, v) > P.snowLine) c = mixc(c, P.snow, 0.7);
         } else {
           c = mixc(P.plain, P.plain2, blot);
           // Spinifex country and broken ground: soft ragged patches, not the cell blocks.
@@ -192,6 +211,7 @@ export function createTerrain(grid) {
           c = mixc(c, mixc(P.flat, [236, 226, 204], vnoise(wx * 4, wy * 4, 25) * 0.6), flat * 0.85);
           c = mixc(c, P.creek, Math.max(0, sample(F.creek, u, v) + edge * 0.8 - 0.25) * 1.1);
           c = mixc(c, P.shore, Math.max(0, Math.min(1, (sample(F.shore, u, v) + edge * 1.4 - 0.3) * 2.6)));
+          if (P.snowLine) { const e = sample(F.elev, u, v); if (e > P.snowLine - 150) c = mixc(c, P.snow, Math.min(1, (e - P.snowLine + 150) / 300 + (blot - 0.5) * 0.3)); }
           c = shade >= 0 ? mixc(c, [255, 236, 200], shade * 0.5) : mixc(c, [30, 14, 8], -shade * 0.7);
           // A continuous white beach along every shoreline (about 300 m wide, ragged inland), unshaded.
           const beach = 0.75 - (sample(F.coast, u, v) + (0.5 - Math.min(0.5, wet))) - edge * 0.6;
@@ -392,6 +412,7 @@ export function createTerrain(grid) {
     g.strokeStyle = P.tuft[2];
     g.stroke(bladeLit);
     if (P.trees === "green") { greenTrees(g, px, ua, va, ub, vb); return; }
+    if (P.trees === "none") return; // the Nullarbor: not a tree for a thousand kilometres
 
     // Dead trees: bleached snags along the creeks, a rare one on the plain. A branch shadow falls to the lower right.
     const trunk = new Path2D(), tshadow = new Path2D();

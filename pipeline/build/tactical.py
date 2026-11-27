@@ -39,6 +39,9 @@ THEATRE_NAMES = {
     "tropics": {3: "Mangrove flat", 4: "Laterite plain", 5: "Tropical woodland", 6: "Creek", 7: "Rocky rise", 8: "Sandstone"},
 }
 ROUGH_SLOPE, ROCK_SLOPE = 25.0, 70.0
+# Steep country would be mostly impassable rock at these thresholds; these maps read slopes gentler (by this factor)
+# so the ranges stay crossable through their valleys and saddles. Maps already in missions are left alone.
+SLOPE_SOFTEN = {"snowy": 3.0, "snowy_south": 3.0, "gold_coast": 1.7, "latrobe": 1.6, "tasmania_nw": 1.6}
 CREEK_AREA = 30  # cells (km²) draining through a cell
 FLAT_DIST_KM, FLAT_ELEV = 8, 5
 
@@ -176,7 +179,7 @@ def build_map(map_id: str, proj: MapProjection, land_idx: ShapeIndex, etopo: dic
             if not water[k]:
                 ex = (elev[j * W + min(W - 1, i + 1)] - elev[j * W + max(0, i - 1)]) / (min(W - 1, i + 1) - max(0, i - 1))
                 ey = (elev[min(H - 1, j + 1) * W + i] - elev[max(0, j - 1) * W + i]) / (min(H - 1, j + 1) - max(0, j - 1))
-                slope = math.hypot(ex, ey) / CELL_KM
+                slope = math.hypot(ex, ey) / CELL_KM / SLOPE_SOFTEN.get(map_id, 1.0)
             else:
                 slope = 0.0
             ground[k] = classify_ground(
