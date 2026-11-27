@@ -1125,3 +1125,11 @@ body.battle-storm.in-battle::after { content: ""; position: fixed; inset: 0; poi
   background-size: 60px 180px, auto; animation: battle-rain .3s linear infinite; }
 @keyframes battle-rain { from { background-position: 0 0, 0 0; } to { background-position: -40px 180px, 0 0; } }
 @media (prefers-reduced-motion: reduce) { body.battle-storm.in-battle::after { animation: none; } }
+/* The build tooltip beside the sidebar (sidebar.js): name and cost, then what it needs or what a click does. */
+.sb-tip { position: fixed; z-index: 40; max-width: 260px; padding: 8px 11px; pointer-events: none; background: rgba(6,14,30,.96);
+  border: 1px solid rgba(54,224,255,.6); border-radius: 3px; box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 12px rgba(54,224,255,.15);
+  font: 13px/1.4 var(--sans); color: var(--ink); }
+.sb-tip b { font: 700 14px var(--serif); letter-spacing: .06em; text-transform: uppercase; color: #e8fbff; }
+.sb-tip .sb-tip-cost { float: right; margin-left: 10px; font: 700 13px var(--sans); color: #ffc24a; }
+.sb-tip p { margin: 4px 0 0; color: var(--ink-dim); }
+.sb-tip p.sb-tip-lock { color: #ffb07a; }

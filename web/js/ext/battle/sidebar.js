@@ -197,7 +197,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
         const title = o.status === "locked" ? o.reason : o.status === "ready" ? "Ready: click to place, right-click to cancel"
           : o.queued ? `${o.queued} ordered: click for one more (Shift: 5), right-click for one fewer (Shift: none)`
             : poor ? "Not enough credits yet: click to queue it anyway" : poorC ? "Not enough Compute yet" : `Build ${o.name} (Shift: 5)`;
-        return `<button class="sb-cameo ${o.status}${poor || poorC ? " poor" : ""}" data-item="${o.item}" data-category="${o.category}" data-status="${o.status}" data-queued="${o.queued}" title="${title}">
+        return `<button class="sb-cameo ${o.status}${poor || poorC ? " poor" : ""}" data-item="${o.item}" data-category="${o.category}" data-status="${o.status}" data-queued="${o.queued}" data-tip="${title}" data-name="${o.name}" data-cost="${o.currency === "compute" ? `▣ ${o.cost}` : `$${o.cost}`}" aria-label="${o.name}: ${title}">
           ${o.queued > 1 || (o.queued && o.status !== "building") ? `<span class="sb-count" title="${o.queued} ordered">${o.queued}</span>` : ""}
           <img src="${icon(B, o)}" alt="">
           ${o.status === "building" ? `<span class="sb-clock" style="--p:${pct}%"></span><span class="sb-pct">${pct}%</span>` : ""}
@@ -205,8 +205,30 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
           <span class="sb-name">${o.name}</span><span class="sb-cost">${o.currency === "compute" ? `▣ ${o.cost}` : `$${o.cost}`}</span>
         </button>`;
       }).join("") || '<p class="sb-empty">Nothing here yet.</p>';
+      if (hovered) showTip();
     }
   }
+
+  // The build tooltip: shows at once on hover (the browser's own title tooltip is slow and easy to miss), to the left of
+  // the sidebar beside the icon: name and cost, then what it needs (locked) or what a click does. It follows the icon
+  // through the grid's redraws (progress ticks), since it reads the hovered item afresh each update.
+  const tip = document.createElement("div");
+  tip.className = "sb-tip";
+  tip.hidden = true;
+  document.body.append(tip);
+  let hovered = null;
+  const showTip = () => {
+    const c = hovered && grid.querySelector(`[data-item="${hovered}"]`);
+    if (!c || el.hidden) { tip.hidden = true; return; }
+    const locked = c.dataset.status === "locked";
+    tip.innerHTML = `<b>${c.dataset.name}</b> <span class="sb-tip-cost">${c.dataset.cost}</span><p class="${locked ? "sb-tip-lock" : ""}">${locked ? "🔒 " : ""}${c.dataset.tip}</p>`;
+    tip.hidden = false;
+    const r = c.getBoundingClientRect(), h = tip.offsetHeight;
+    tip.style.left = `${Math.max(8, r.left - tip.offsetWidth - 10)}px`;
+    tip.style.top = `${Math.min(window.innerHeight - h - 8, Math.max(8, r.top + r.height / 2 - h / 2))}px`;
+  };
+  grid.addEventListener("pointerover", (e) => { const c = e.target.closest("[data-item]"); if (c) { hovered = c.dataset.item; showTip(); } });
+  grid.addEventListener("pointerleave", () => { hovered = null; tip.hidden = true; });
 
   function info(text) { el.querySelector(".sb-info").innerHTML = text; }
 
