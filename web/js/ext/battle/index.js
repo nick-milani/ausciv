@@ -1178,9 +1178,8 @@ export function install(app) {
       setHud("power", `${P.power.supply}/${P.power.demand} MW`);
       setHud("compute", `${Math.floor(P.compute)} PF`);
       const cd = B.mission?.countdown;
-      // A clock that is just a time (Portland's dawn) shows its own label; an enemy Core's countdown is marked DS.
-      const plain = cd?.label === "Dawn";
-      setHud("core", cd ? `${cd.owner === B.me || plain ? "" : "DS "}${Math.floor(cd.left / 60)}:${String(Math.floor(cd.left % 60)).padStart(2, "0")}` : B.rogue ? "ONLINE" : null, cd?.label && (cd.owner === B.me || plain) ? cd.label : null);
+      // The clock says what it counts down to, in the mission's own words ("Core Zero node", "Lease due", "Dawn").
+      setHud("core", cd ? `${Math.floor(cd.left / 60)}:${String(Math.floor(cd.left % 60)).padStart(2, "0")}` : B.rogue ? "ONLINE" : null, cd?.label || null);
       updateMission(now);
       checkRally(now);
       if (P.power.ratio < 1 && !B.lowPower && !B.demo && !B.rogue) say("Insufficient power", now, "warn");
