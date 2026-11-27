@@ -116,7 +116,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
   ctx.fillStyle = "#a8f4ff";
   ctx.font = `bold 36px ${SERIF}`;
   spaced(ctx, 5);
-  ctx.fillText("AUSCIV", 112, cy + 2);
+  ctx.fillText("AUSCIV RMX", 112, cy + 2);
   spaced(ctx, 0);
   ctx.fillStyle = "#ff6fd2";
   ctx.font = `600 17px ${SERIF}`;
