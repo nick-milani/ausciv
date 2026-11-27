@@ -1118,3 +1118,12 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 /* The two sides, in their emblems' colours: the Deep Seam's magenta eye, the Collective's turquoise ring. */
 .f-deepseam { color: #e05cff !important; font-weight: 800; text-shadow: 0 0 8px rgba(224,92,255,.6); white-space: nowrap; }
 .f-collective { color: #3fe6dc !important; font-weight: 800; text-shadow: 0 0 8px rgba(63,230,220,.5); white-space: nowrap; }
+
+/* The build tooltip beside the sidebar (sidebar.js): name and cost, then what it needs or what a click does. */
+.sb-tip { position: fixed; z-index: 40; max-width: 260px; padding: 8px 11px; pointer-events: none; background: rgba(6,14,30,.96);
+  border: 1px solid rgba(54,224,255,.6); border-radius: 3px; box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 12px rgba(54,224,255,.15);
+  font: 13px/1.4 var(--sans); color: var(--ink); }
+.sb-tip b { font: 700 14px var(--serif); letter-spacing: .06em; text-transform: uppercase; color: #e8fbff; }
+.sb-tip .sb-tip-cost { float: right; margin-left: 10px; font: 700 13px var(--sans); color: #ffc24a; }
+.sb-tip p { margin: 4px 0 0; color: var(--ink-dim); }
+.sb-tip p.sb-tip-lock { color: #ffb07a; }
