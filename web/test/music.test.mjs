@@ -1,5 +1,6 @@
 // No two levels played back to back share a song (Nick: "no 2 back to back levels have the same song"). Takes and
 // versions of one piece count as the same song: iron-march and iron-march-2, vault-chase-take1 and -violas-take2.
+// Spare for the next level: neon-foundry-2 (made with tools/music.mjs, Lyria; loop points by tools/loops.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
