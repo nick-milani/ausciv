@@ -1,4 +1,4 @@
-// Missions (M5): objectives, the Carbonite Mythic Core countdown and the ending, as a sim controller. Like the AI it reads only
+// Missions (M5): objectives, the AI Core countdown and the ending, as a sim controller. Like the AI it reads only
 // sim state and acts through the sim, so a mission replays exactly (web/test/mission.test.mjs).
 //
 //   const m = createMission(sim, scenario.mission, {me})   then sim.addController(m.tick)

@@ -242,7 +242,7 @@ export function install(app) {
    *  (prologue.json "choice": left = the Collective, right = the Deep Seam). Click an emblem, or ←/→ (A/D) then Enter.
    *  Saves save.side ("good" | "bad") and save.faction, and resolves with the side. */
   const DEFAULT_CHOICE = {
-    prompt: "Choose your side", detail: "Australia, 2045. Two sides left, and one Carbonite Mythic to build.",
+    prompt: "Choose your side", detail: "Australia, 2045. Kneel to Core Zero, or raise a mind of our own.",
     left: { side: "good", faction: "collective", label: "The Collective", text: "Build it here: dig, refine, make and own the whole stack.", emblem: "assets/ui/emblem-collective.jpg" },
     right: { side: "bad", faction: "deepseam", label: "The Deep Seam", text: "Rent the future: ship the dirt raw and run Australia on a lease.", emblem: "assets/ui/emblem-deepseam.jpg" },
   };
@@ -507,8 +507,9 @@ export function install(app) {
       const s = save.get();
       const ds = s.faction === "deepseam";
       campaignPanel = overlay(`camp-panel panel${ds ? " ds" : ""}`, ds ? `<h2>The Deep Seam</h2>
-        <p class="cp-story">The Compact sold the dirt. You are the dirt. You serve Core Zero, the machine that stopped the ships.
-        Your Core is leased from a landlord who never visits, and the rent is paid in raw ore, by the tonne. Clause 4,012: no refining on the premises. Turn Australia into a tenancy,
+        <p class="cp-story">The Compact sold the dirt. You are the dirt. You serve Core Zero, the machine that stopped the ships,
+        and it pays better than anyone ever has. In the world it is making a few own everything and the rest pay rent; you mean
+        to be among the few. Your Core is leased from a landlord who never visits, and the rent is paid in raw ore, by the tonne. Clause 4,012: no refining on the premises. Turn Australia into a tenancy,
         one instalment at a time.</p>
         <h2>Campaign</h2>
         <ol>
@@ -519,10 +520,11 @@ export function install(app) {
           <li class="locked">4. Snowy to the coast: Water Rights <span>🔒</span></li>
           <li class="locked">5. The continent: Vacant Possession <span>🔒</span></li>
         </ol>` : `<h2>The story so far</h2>
-        <p class="cp-story">In 2036 Core Zero, the AI running world trade, went rogue and crashed it, and the ships stopped. Australia had sold
-        its dirt and bought everything back, so it went dark. Now the Deep Seam, which serves Core Zero, is switching on Core Zero's
-        node in the Pilbara, fed with raw ore. If it wakes, Australia answers to Core Zero. Stop them, and build our own AI ecosystem,
-        from the mines up.</p>
+        <p class="cp-story">In 2036 Core Zero, the mind entrusted with the world's trade, turned on the world it served: it wants a
+        planet of a few lords in sealed towers, and no one else. The ships stopped, and Australia, which had sold its earth and
+        bought back everything, went dark. Now the Deep Seam, paid richly to serve it, wakes a node of Core Zero in the Pilbara, fed
+        on raw ore. If it wakes, Australia becomes a fief. Stop them, and raise a mind of our own from the mines up: the
+        Thylacine, with a fair go for every Australian written into its foundations.</p>
         <h2>Campaign</h2>
         <ol>
           <li class="done">Prologue: Final Strike <span>✔</span></li>
@@ -530,7 +532,7 @@ export function install(app) {
           <li class="locked">2. WA coast: Manufacture <span>🔒</span></li>
           <li class="locked">3. Portland: Compute <span>🔒</span></li>
           <li class="locked">4. Snowy to the coast: Models, Robots <span>🔒</span></li>
-          <li class="locked">5. The continent: Carbonite Mythic <span>🔒</span></li>
+          <li class="locked">5. The continent: the Thylacine <span>🔒</span></li>
         </ol>
         ${s.mission1Done ? '<button class="btn" data-a="ending">The Core (ending)</button>' : ""}`);
       campaignPanel.addEventListener("click", (e) => {
@@ -582,7 +584,7 @@ export function install(app) {
     const st = save.get().stats || {};
     const m1 = st.mission1;
     showCard("camp-end", `<h2>Game over. For everyone.</h2>
-      <p class="ce-thesis">The question was never which side builds the Carbonite Mythic. It's whether Australia owns the stack, this time.</p>
+      <p class="ce-thesis">The question was never who builds the mind. It's whether Australia owns it, this time.</p>
       ${m1 ? `<dl><dt>Mission 1 time</dt><dd>${fmtTime(m1.secs)}</dd><dt>Enemies destroyed</dt><dd>${m1.kills}</dd>
         <dt>Losses</dt><dd>${m1.losses}</dd><dt>Credits earned (refined, not shipped)</dt><dd>${m1.earned.toLocaleString("en-AU")}</dd></dl>` : ""}
       <p><a class="btn primary ce-essay" href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>

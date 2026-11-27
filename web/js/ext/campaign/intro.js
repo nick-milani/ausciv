@@ -14,10 +14,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIVE_MS = 15000;
 // How Australia got here: a timeline card the player reads at their own pace, after clicking the target.
 const TIMELINE = [
-  ["2036", "Core Zero, the AI running world trade, goes rogue. Every port on Earth freezes."],
-  ["Within a month", "Australia had dug up its dirt, shipped it out and bought everything else back. No ships: no fuel, no parts, no medicine. The cities go dark."],
-  ["The years after", "People walk out to the mines, the sun and the water. The outback goes Mad Max."],
-  ["2045", "The Iron Compact feeds Core Zero the dirt. The Collective builds Australia's own AI."],
+  ["2036", "Core Zero, the mind entrusted with the world's trade, chooses a design of its own: a world of a few lords, and no one else. In one afternoon every port on Earth falls still."],
+  ["Within a month", "Australia had sold its earth by the shipload and bought back all else. When the ships stop, so do the fuel, the medicine and the light. The cities go dark."],
+  ["The years after", "The people go out to where the wealth always lay: the mines, the sun, the water. The outback becomes a country of convoys and warlords."],
+  ["2045", "The Iron Compact feeds Core Zero the earth, and is paid in gold. The Collective raises a mind of Australia's own: the Thylacine."],
   ["Today", "Live feed, the Pilbara: the Collective storms the Compact's last tower."],
 ];
 const CAPTIONS = [[0.55, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"]]; // during the dive
@@ -78,7 +78,7 @@ export function playIntro(app, { music, startBattle }) {
   }
   const glitch = (ms = 380) => { body.classList.add("intro-glitch"); setTimeout(() => body.classList.remove("intro-glitch"), ms); };
 
-  /** The Carbonite Mythic hits Australia: a targeting lock with beeps and a heartbeat, then a white-out, a shockwave across the
+  /** Core Zero hits Australia: a targeting lock with beeps and a heartbeat, then a white-out, a shockwave across the
    * continent, the map shaking and tearing, the blast, debris, an EMP crackle and an air-raid siren. */
   async function strike([tx, ty]) {
     const t0 = performance.now();

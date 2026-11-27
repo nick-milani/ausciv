@@ -443,7 +443,7 @@
           "image": "assets/cutscenes/twist-4.jpg",
           "dur": 8.381818181818183,
           "speaker": "THE FOREMAN",
-          "line": "You beat the Compact? Amateurs: they only sold the dirt. Meet my new faction, the Deep Seam. We don't sell to Core Zero. We serve it, body and soul.",
+          "line": "You beat the Compact? Amateurs: they only sold the dirt. Meet my new faction, the Deep Seam. We don't sell to Core Zero. We serve it, body and soul, and it pays like a king.",
           "prompt": "Extreme close-up of the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a fluoro-orange hi-vis vest with reflective silver strips, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing, hologram scanlines rolling across his face, lit from below in ember orange, one gloved finger raised, the cockatoo's crest raised beside his ear; behind him, out of focus, the glowing crocodile tank of his flooded mine-pit lair.",
           "cast": "FOREMAN",
           "from": [
@@ -463,7 +463,7 @@
           "dur": 11,
           "speaker": "THE FOREMAN",
           "line": "Core Zero's new node switches on at our coast terminal in twenty-five minutes. After that, every mine, every panel and every truck in Australia answers to Core Zero, and to me. Do I expect you to stop me? No, Collective. I expect you to pay rent.",
-          "prompt": "A ridiculous industrial control console built into the front of a black dump truck in the Deep Seam's mine, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"CARBONITE MYTHIC CORE\", spinning orange beacons, a rubber chicken taped to a lever; two Deep Seam operators {deepseam} sit in the cab behind the console and one leans in at the side pulling a lever (this shot may show that text).",
+          "prompt": "A ridiculous industrial control console built into the front of a black dump truck in the Deep Seam's mine, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"CORE ZERO NODE\", spinning orange beacons, a rubber chicken taped to a lever; two Deep Seam operators {deepseam} sit in the cab behind the console and one leans in at the side pulling a lever (this shot may show that text).",
           "digits": "25:00",
           "caption": "DEEP SEAM CORE"
         },
@@ -491,19 +491,19 @@
   },
   "choice": {
     "prompt": "Choose your side",
-    "detail": "Australia, 2045. Plug into Core Zero, or build a whole AI ecosystem of our own: the mines, the chips, the power and the model.",
+    "detail": "Australia, 2045. Kneel to Core Zero and be paid handsomely for it, or raise a mind of our own, from the mines to the model.",
     "left": {
       "side": "good",
       "faction": "collective",
       "label": "The Collective",
-      "text": "Build it all here: mine the ore, make the chips, power the data centres and train our own AI, the Carbonite Mythic. Owned by Australia, top to bottom.",
+      "text": "Build it all here: the mines, the chips, the power and a mind of our own, the Thylacine. Bound to the oldest law in the country, a fair go: it answers to every Australian, and it cannot be bought.",
       "emblem": "assets/ui/emblem-collective.jpg"
     },
     "right": {
       "side": "bad",
       "faction": "deepseam",
       "label": "The Deep Seam",
-      "text": "Plug into Core Zero: ship the dirt raw, keep its node fed, and run Australia on its lease.",
+      "text": "Plug into Core Zero: ship the dirt raw, keep its node fed, and be paid like royalty to help it build a world for the few.",
       "emblem": "assets/ui/emblem-deepseam.jpg"
     }
   },

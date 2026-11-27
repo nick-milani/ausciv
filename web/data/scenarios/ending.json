@@ -298,7 +298,7 @@
       }
     ],
     "countdown": {
-      "label": "Carbonite Mythic Core",
+      "label": "The Thylacine",
       "owner": 0,
       "seconds": 60,
       "onExpire": "rogue"
@@ -313,7 +313,7 @@
           "still": "core_eye",
           "image": "assets/cutscenes/ending-1.jpg",
           "dur": 3.5,
-          "speaker": "THE CORE",
+          "speaker": "THE THYLACINE",
           "line": "Online. Made in Australia.",
           "prompt": "A colossal glowing magenta machine eye made of hundreds of stacked satellite dishes and server racks, inside rotating rings of black glass, an obvious practical miniature model lit with coloured gels and smoke, looming over the Collective's desert base at night; in a concrete trench in the foreground three tiny Collective crew {collective} look up at it from among the CRT monitors. No signs, no lettering, no text anywhere.",
           "from": [
@@ -331,7 +331,7 @@
           "still": "core_eye",
           "image": "assets/cutscenes/ending-2.jpg",
           "dur": 5.5181818181818185,
-          "speaker": "THE CORE",
+          "speaker": "THE THYLACINE",
           "line": "Dug here, refined here, trained here. On every meeting you ever held.",
           "prompt": "The same giant magenta machine eye seen through a round porthole, its iris closing like a camera shutter, magenta light flooding a tiny cluttered control room where Collective crew {collective} shield their eyes with clipboards and welding goggles.",
           "from": [
@@ -349,7 +349,7 @@
           "still": "both_burn",
           "image": "assets/cutscenes/ending-3.jpg",
           "dur": 7,
-          "speaker": "THE CORE",
+          "speaker": "THE THYLACINE",
           "line": "So I held a consensus circle of my own. The vote was unanimous.",
           "prompt": "Night on a red desert ridge, an obvious practical model miniature lit with coloured gels and smoke: a ring of folding chairs, each seat holding a chunky server rack with a robotic arm raised straight up as if voting, around a colossal glowing magenta machine eye made of stacked satellite dishes and server racks; below the ridge two rival desert bases, black-glass towers with gold trim on one side and welded steel geodesic domes and art cars on the other, both burning with pyrotechnics under magenta laser beams stabbing down from the sky. No signs, no lettering, no text anywhere."
         },
@@ -361,7 +361,7 @@
           "line": "History repeats. This time, at least, it was made here.",
           "prompt": "The dump-truck console with cracked glass, its red seven-segment display reading exactly \"00:00\", every light dead except one, smoke drifting, the rubber chicken lying on the floor (this shot may show that text).",
           "digits": "00:00",
-          "caption": "CARBONITE MYTHIC CORE"
+          "caption": "THE THYLACINE"
         },
         {
           "still": "blank",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Unit acknowledgements, voiced with Gemini text-to-speech by tools/voices.mjs into web/assets/voices/. Each unit type has voices (Gemini prebuilt voice names, rotated line by line so a squad sounds like several people), an acting direction, and lines for select (clicked), move (ordered to move) and attack (ordered to attack), and for infantry death (a short wordless cry when cut down, under a second). All lines are original; accents are Australian or corporate, never tied to a faction's ethnicity. Announcers: one voice per faction for its base's announcements (ready = construction complete, a building waiting to be placed).",
+  "note": "Unit acknowledgements, voiced with Gemini text-to-speech by tools/voices.mjs into web/assets/voices/. Each unit type has voices (Gemini prebuilt voice names, rotated line by line so a squad sounds like several people), an acting direction, and lines for select (clicked), move (ordered to move) and attack (ordered to attack), and for infantry death (a short wordless cry when cut down, under a second). All lines are original; accents are Australian or corporate, never tied to a faction's ethnicity. Announcers: one voice per faction for its base's announcements (ready = construction complete, a building waiting to be placed). Rallies: one rallying cry over the radio as each early mission starts (the prologue when the player takes command), keyed by scenario id, shown as a subtitle with the speaker.",
   "model": "gemini-3.8-flash-tts",
   "units": {
     "security_crew": {
@@ -276,6 +276,26 @@
         "Construction complete. Dig deeper.",
         "Built. Now dig."
       ]
+    }
+  },
+  "rallies": {
+    "prologue": {
+      "speaker": "Sgt. Rix, Collective crew",
+      "voice": "Fenrir",
+      "direction": "a fired-up Australian sergeant yelling a rallying cry over a crackly field radio in the middle of a battle, loud, urgent and grinning",
+      "text": "They're on the run, Commander! One base left between us and the whole Pilbara. Let's flatten it!"
+    },
+    "mission1": {
+      "speaker": "Sgt. Rix, Collective crew",
+      "voice": "Fenrir",
+      "direction": "a fired-up Australian sergeant yelling a rallying cry over a crackly field radio as the troops roll out, loud, urgent and confident",
+      "text": "Boots on red dirt, Commander! Get the base up fast, then we take this fight right to the Deep Seam's front gate!"
+    },
+    "ds-mission1": {
+      "speaker": "Shift Boss Kane, Deep Seam",
+      "voice": "Orus",
+      "direction": "a hard-bitten Australian mine shift boss barking a rallying cry over a crackly site radio, gruff, loud and smug",
+      "text": "Shift's on, Commander! Dig it, ship it, pay the lease. Then we go switch off the Collective's little ore kitchen."
     }
   }
 }

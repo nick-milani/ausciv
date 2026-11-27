@@ -419,7 +419,7 @@
           "dur": 6.5,
           "speaker": "THE FOREMAN",
           "line": "First instalment's due in twenty-five minutes. Ship the dirt, Commander. Dirt is freedom.",
-          "prompt": "A ridiculous industrial control console built into the front of a black dump truck in the Deep Seam's mine, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"CARBONITE MYTHIC CORE\", spinning orange beacons, a rubber chicken taped to a lever; two Deep Seam operators {deepseam} sit in the cab behind the console and one leans in at the side pulling a lever (this shot may show that text).",
+          "prompt": "A ridiculous industrial control console built into the front of a black dump truck in the Deep Seam's mine, big chunky levers and a huge red seven-segment display reading exactly \"25:00\" under a stencilled label \"CORE ZERO NODE\", spinning orange beacons, a rubber chicken taped to a lever; two Deep Seam operators {deepseam} sit in the cab behind the console and one leans in at the side pulling a lever (this shot may show that text).",
           "generate": false,
           "digits": "25:00",
           "caption": "LEASE DUE"
@@ -517,7 +517,7 @@
     "portrait": "foreman",
     "subject": "OPERATION FIRST INSTALMENT: the Pilbara",
     "memo": [
-      "Commander. The Compact is dead; how sad. I am what was underneath it. We serve Core Zero, the machine that stopped the ships, and we keep it fed. I don't own the node that will run Australia: owning is for peasants. Core Zero lets me run it, and the rent is paid in raw ore.",
+      "Commander. The Compact is dead; how sad. I am what was underneath it. We serve Core Zero, the machine that stopped the ships, and we keep it fed; it pays beyond counting, and in the world it is building there will be very few of us left to share the take. I don't own the node that will run Australia: owning is for peasants. Core Zero lets me run it, and the rent is paid in raw ore.",
       "The first instalment is due in 25 minutes. Your trucks dig, the terminal ships, the landlord is paid. Refine nothing: that breaches clause 4,012, and I do hate a breach.",
       "The Collective, out west, cooks its ore into batteries and then holds a meeting about its feelings. Every tonne they refine is a tonne I can't ship. Flatten their Ore Processor. Gently, if you like. I won't be watching for gentleness."
     ]

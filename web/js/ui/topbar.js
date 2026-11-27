@@ -6,7 +6,7 @@ const SLOTS = [
   { key: "credits", label: "Credits", glyph: "◆", color: "#ffc24a", title: "Credits from ore: haul, refine, manufacture." },
   { key: "power", label: "Power", glyph: "ϟ", color: "#7dff9a", title: "Power supply versus demand (MW)." },
   { key: "compute", label: "Compute", glyph: "▣", color: "#36e0ff", title: "Compute from data centres (PF)." },
-  { key: "core", label: "Carbonite Mythic Core", glyph: "◉", color: "#ff40c8", title: "The Carbonite Mythic Core countdown. When it reaches zero, the game ends for everyone." },
+  { key: "core", label: "Core", glyph: "◉", color: "#ff40c8", title: "The AI Core countdown. When it reaches zero, the game ends for everyone." },
 ];
 
 export function renderTopbar(nation) {
