@@ -1111,4 +1111,7 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .it-card li > b { font-size: 15px; }
 
 /* The Iron Compact, Core Zero's hired muscle, on the cold open's card: gold, like their trim. */
-.henchmen { color: #f0b840; font-weight: 800; text-shadow: 0 0 8px rgba(240,184,64,.55); white-space: nowrap; }
+.henchmen, .f-compact { color: #f0b840 !important; font-weight: 800; text-shadow: 0 0 8px rgba(240,184,64,.55); white-space: nowrap; }
+/* The two sides, in their emblems' colours: the Deep Seam's magenta eye, the Collective's turquoise ring. */
+.f-deepseam { color: #e05cff !important; font-weight: 800; text-shadow: 0 0 8px rgba(224,92,255,.6); white-space: nowrap; }
+.f-collective { color: #3fe6dc !important; font-weight: 800; text-shadow: 0 0 8px rgba(63,230,220,.5); white-space: nowrap; }

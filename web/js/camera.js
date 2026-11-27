@@ -104,12 +104,14 @@ export class Camera {
     const s1 = this.clampScale(scale);
     if (direct) {
       const x0 = this.x, y0 = this.y, s0 = this.scale, w = this.w, L0 = Math.log(s0), L1 = Math.log(s1);
-      const path = (u) => {
+      // The path reads the flight's target live, so a caller may move it mid-flight (the cold open lands on a moving rig).
+      const fl = { x1: x, y1: y, s1, t: 0, ms: Math.max(1, ms), maxStep, direct: true, ease: (t) => t * t * (3 - 2 * t) };
+      fl.path = (u) => {
         const s = Math.exp(L0 + (L1 - L0) * u);
         const k = Math.abs(s1 - s0) < 1e-9 ? u : (1 - s0 / s) / (1 - s0 / s1); // the target keeps its screen pace
-        return [x0 + (x - x0) * k, y0 + (y - y0) * k, w / s];
+        return [x0 + (fl.x1 - x0) * k, y0 + (fl.y1 - y0) * k, w / s];
       };
-      this.flight = { path, x1: x, y1: y, s1, t: 0, ms: Math.max(1, ms), maxStep, direct: true, ease: (t) => t * t * (3 - 2 * t) };
+      this.flight = fl;
       return;
     }
     const path = zoomPath(this.x, this.y, this.w / this.scale, x, y, this.w / s1);
