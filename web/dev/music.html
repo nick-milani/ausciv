@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>AUSCIV · Music</title>
+<title>AUSCIV · Sound test</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --bg: #07101f; --panel: #0c1a30; --line: rgba(54,224,255,.35); --cyan: #36e0ff; --ink: #e2f6ff; --dim: #8fb0c4; --pink: #ff5cd0; }
@@ -20,13 +20,29 @@
   .tag { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 3px; background: var(--pink); color: #1a0414; font: 700 11px/18px system-ui, sans-serif; letter-spacing: .08em; vertical-align: 2px; }
   .what { color: var(--dim); font-size: 14px; }
   audio { width: 100%; height: 34px; margin-top: 4px; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 18px; }
+  .tabs a { padding: 6px 16px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); text-decoration: none; font-weight: 600; letter-spacing: .06em; }
+  .tabs a.on { color: #07101f; background: var(--cyan); border-color: var(--cyan); }
+  .vrow { display: grid; grid-template-columns: 1fr 260px; align-items: center; gap: 12px; padding: 6px 12px; border-bottom: 1px solid rgba(54,224,255,.12); }
+  .vrow .line { font-size: 14px; }
+  .vrow .line small { color: var(--dim); margin-left: 8px; }
+  .vrow audio { height: 30px; margin: 0; }
+  h3 { font-size: 14px; margin: 18px 0 4px; color: var(--ink); }
+  h3 small { color: var(--dim); font-weight: 400; margin-left: 6px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Music</h1>
-  <p class="lede">Every song in the order you meet it: the menus and story first, then the missions (where each is used, read live from the scenario files), then the ending. Unused takes are at the bottom. Play one at a time.</p>
-  <div id="list"></div>
+  <h1>Sound test</h1>
+  <nav class="tabs"><a href="#music" data-tab="music">Music</a><a href="#voices" data-tab="voices">Voices</a></nav>
+  <section id="tab-music">
+    <p class="lede">Every song in the order you meet it: the menus and story first, then the missions (where each is used, read live from the scenario files), then the ending. Unused takes are at the bottom. Play one at a time.</p>
+    <div id="list"></div>
+  </section>
+  <section id="tab-voices" hidden>
+    <p class="lede">Every voice clip in the game, read live from assets/voices/manifest.json with its line from data/voices.json: the mission rallies, the base announcers ("Construction complete"), then each unit's lines when selected, moved, sent to attack and killed.</p>
+    <div id="voices"></div>
+  </section>
 </main>
 <script type="module">
   // Songs and where they play. Mission uses are filled in from web/data/campaigns.json and the scenario files.
@@ -91,6 +107,38 @@
   for (const [f, name, what] of UNUSED) html += card(f, name, what);
   document.getElementById("list").innerHTML = html;
   // One at a time: starting a track pauses the others.
+  // The Voices tab.
+  const [M, V] = await Promise.all([get("../assets/voices/manifest.json"), get("../data/voices.json")]);
+  const vrow = (src, line, note = "") => `<div class="vrow"><div class="line">${esc(line)}${note ? `<small>${esc(note)}</small>` : ""}</div><audio controls preload="none" src="../${src}"></audio></div>`;
+  const nice = (id) => id.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  let vh = "<h2>Mission rallies</h2>";
+  for (const [id, r] of Object.entries(M.rallies || {})) vh += vrow(r.src, r.text, `${r.speaker} · ${id}`);
+  vh += "<h2>Base announcers</h2>";
+  const FAC = { collective: "The Collective", compact: "The Iron Compact", deepseam: "The Deep Seam" };
+  for (const [fac, evs] of Object.entries(M.announcers || {})) {
+    const a = V.announcers?.[fac];
+    vh += `<h3>${esc(FAC[fac] || fac)}<small>${esc(a?.voices?.join(", ") || "")}</small></h3>`;
+    for (const [k, src] of (evs.ready || []).entries()) vh += vrow(src, a?.ready?.[k] || src, "construction complete");
+  }
+  vh += "<h2>Units</h2>";
+  const EV = { select: "selected", move: "move", attack: "attack", death: "death cry" };
+  for (const [unit, evs] of Object.entries(M.units || {})) {
+    const u = V.units?.[unit];
+    if (!Object.keys(evs).length) continue;
+    vh += `<h3>${esc(nice(unit))}<small>${esc(u?.voices?.join(", ") || "")}</small></h3>`;
+    for (const [ev, list] of Object.entries(evs)) for (const [k, src] of list.entries()) vh += vrow(src, u?.[ev]?.[k] || src, EV[ev] || ev);
+  }
+  document.getElementById("voices").innerHTML = vh;
+  // Tabs: #music or #voices.
+  const show = () => {
+    const t = location.hash === "#voices" ? "voices" : "music";
+    for (const a of document.querySelectorAll(".tabs a")) a.classList.toggle("on", a.dataset.tab === t);
+    document.getElementById("tab-music").hidden = t !== "music";
+    document.getElementById("tab-voices").hidden = t !== "voices";
+    for (const a of document.querySelectorAll("audio")) a.pause();
+  };
+  addEventListener("hashchange", show);
+  show();
   document.addEventListener("play", (e) => { for (const a of document.querySelectorAll("audio")) if (a !== e.target) a.pause(); }, true);
 </script>
 </body>
