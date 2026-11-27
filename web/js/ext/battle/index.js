@@ -73,6 +73,12 @@ export function install(app) {
     <button class="btn battle-speed" data-act="speed" title="Game speed: 1x, 2x, 4x (F)"><span class="bs-icon">▶</span> <b>1×</b> <kbd>(F)</kbd></button>
     <button class="btn battle-exit" data-act="exit" title="The main menu (Esc)">Menu <kbd>(Esc)</kbd></button>`;
   document.body.append(hud);
+  // On a phone the selection's name (or the tapped enemy's, with its health) shows in a chip above the command bar.
+  const selChip = document.createElement("div");
+  selChip.className = "battle-selchip";
+  selChip.setAttribute("aria-live", "polite");
+  document.body.append(selChip);
+  const setSel = (text) => { hud.querySelector(".battle-sel").textContent = text; selChip.textContent = text; document.body.classList.toggle("has-sel", !!text); };
   // The camera keys, bottom left, for as long as the battle runs (hidden with the HUD in a cinematic).
   const camHint = document.createElement("div");
   camHint.className = "battle-camkeys panel";
@@ -165,15 +171,15 @@ export function install(app) {
       const def = B.sim.types[ins.type] || B.sim.tech.buildings[ins.type] || {};
       const who = B.sim.players[ins.owner]?.faction || "enemy";
       const w = ins.weapon;
-      hud.querySelector(".battle-sel").textContent = `Enemy: ${def.name || ins.type}`;
+      setSel(`Enemy: ${def.name || ins.type} · ${Math.ceil(ins.hp)}/${ins.maxHp}`);
       sidebar.info(`<b class="enemy">${def.name || ins.type}</b> <span class="muted">· ${who === "deepseam" ? "the Deep Seam" : who === "compact" ? "the Iron Compact" : who}</span><br>
         Health <b>${Math.ceil(ins.hp)} / ${ins.maxHp}</b> · armour ${ins.armour}${w ? `<br>Weapon: ${w.projectile}, ${w.damage} dmg, range ${w.range} km` : ""}`);
       return;
     }
     const sel = selEntities();
     const n = sel.length;
-    hud.querySelector(".battle-sel").textContent = n === 1 ? (B.sim.types[sel[0].type]?.name || B.sim.tech.buildings[sel[0].type]?.name || sel[0].type)
-      : n ? `${n} selected` : "";
+    setSel(n === 1 ? (B.sim.types[sel[0].type]?.name || B.sim.tech.buildings[sel[0].type]?.name || sel[0].type)
+      : n ? `${n} selected` : "");
     hud.querySelector('[data-act="deploy"]').hidden = !sel.some((e) => e.type === "mobile_camp");
     const ub = hud.querySelector('[data-act="unload"]'), loaded = sel.filter((e) => e.cargo?.length);
     ub.hidden = !loaded.length;
@@ -1368,7 +1374,7 @@ export function install(app) {
     app.setMapChrome({ labels: true, banners: true });
     app.setPixelRatioCap(Infinity);
     document.body.classList.remove("in-battle", "repair-mode");
-    hud.hidden = true; camHint.hidden = true;
+    hud.hidden = true; camHint.hidden = true; selChip.textContent = "";
     sidebar.hide();
     callout.hidden = true;
     radioEl.hidden = true;
