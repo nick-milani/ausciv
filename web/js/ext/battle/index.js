@@ -59,19 +59,26 @@ export function install(app) {
   hud.className = "panel battle-hud";
   hud.hidden = true;
   hud.innerHTML = `
-    <button class="btn" data-act="army" title="Select every combat unit (E)">Army</button>
-    <button class="btn" data-act="attack" title="Send the selection, or the whole army, to attack: it picks its own targets, deadliest first (T)">Attack</button>
-    <button class="btn" data-act="home" title="Send the selection, or the army, back to the base (R)">Defend base</button>
-    <button class="btn" data-act="stop" title="Stop the selection (G)">Stop</button>
-    <button class="btn" data-act="deploy" title="Unpack the mobile camp into a Site Office here" hidden>Deploy</button>
-    <button class="btn" data-act="unload" title="Drop the ramp: everyone aboard steps off onto the nearest dry land (U)" hidden>Unload</button>
-    <button class="btn" data-act="harvest" title="Send the selected haul crawlers back to harvesting" hidden>Harvest</button>
-    <button class="btn" data-act="repair" title="Repair the selected buildings (or stop repairing them)" hidden>Repair</button>
-    <button class="btn" data-act="sell" title="Sell this building (50% back)" hidden>Sell</button>
+    <button class="btn" data-act="army" title="Select every combat unit (E)">Army <kbd>(E)</kbd></button>
+    <button class="btn" data-act="attack" title="Send the selection, or the whole army, to attack: it picks its own targets, deadliest first (T)">Attack <kbd>(T)</kbd></button>
+    <button class="btn" data-act="home" title="Send the selection, or the army, back to the base (R)">Defend base <kbd>(R)</kbd></button>
+    <button class="btn" data-act="stop" title="Stop the selection (G)">Stop <kbd>(G)</kbd></button>
+    <button class="btn" data-act="deploy" title="Unpack the mobile camp into a Site Office here (B)" hidden>Deploy <kbd>(B)</kbd></button>
+    <button class="btn" data-act="unload" title="Drop the ramp: everyone aboard steps off onto the nearest dry land (U)" hidden>Unload <kbd>(U)</kbd></button>
+    <button class="btn" data-act="harvest" title="Send the selected haul crawlers back to harvesting (C)" hidden>Harvest <kbd>(C)</kbd></button>
+    <button class="btn" data-act="repair" title="Repair the selected buildings, or stop repairing them (V)" hidden>Repair <kbd>(V)</kbd></button>
+    <button class="btn" data-act="sell" title="Sell this building, 50% back (Delete twice)" hidden>Sell <kbd>(Del)</kbd></button>
     <span class="battle-sel" aria-live="polite"></span>
-    <button class="btn battle-speed" data-act="speed" title="Game speed: 1x, 2x, 4x (F)"><span class="bs-icon">▶</span> <b>1×</b> <kbd>F</kbd></button>
-    <button class="btn battle-exit" data-act="exit" title="The main menu (Esc)">Menu</button>`;
+    <button class="btn battle-speed" data-act="speed" title="Game speed: 1x, 2x, 4x (F)"><span class="bs-icon">▶</span> <b>1×</b> <kbd>(F)</kbd></button>
+    <button class="btn battle-exit" data-act="exit" title="The main menu (Esc)">Menu <kbd>(Esc)</kbd></button>`;
   document.body.append(hud);
+  // The camera keys, bottom left, for as long as the battle runs (hidden with the HUD in a cinematic).
+  const camHint = document.createElement("div");
+  camHint.className = "battle-camkeys panel";
+  camHint.hidden = true;
+  camHint.innerHTML = `<div class="ck-keys"><kbd class="ck-w">W</kbd><kbd class="ck-a">A</kbd><kbd class="ck-s">S</kbd><kbd class="ck-d">D</kbd></div>
+    <p><b>Move camera</b><br>Scroll zoom · <kbd>H</kbd> home<br><kbd>?</kbd> all keys</p>`;
+  document.body.append(camHint);
   hud.addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "army") army();
@@ -169,7 +176,7 @@ export function install(app) {
     hud.querySelector('[data-act="deploy"]').hidden = !sel.some((e) => e.type === "mobile_camp");
     const ub = hud.querySelector('[data-act="unload"]'), loaded = sel.filter((e) => e.cargo?.length);
     ub.hidden = !loaded.length;
-    if (loaded.length) ub.textContent = `Unload (${loaded.reduce((a, e) => a + e.cargo.length, 0)})`;
+    if (loaded.length) ub.innerHTML = `Unload ${loaded.reduce((a, e) => a + e.cargo.length, 0)} <kbd>(U)</kbd>`;
     hud.querySelector('[data-act="harvest"]').hidden = !sel.some((e) => e.job);
     hud.querySelector('[data-act="sell"]').hidden = !(sel.length === 1 && sel[0].kind === "building");
     const fixable = sel.filter((e) => e.kind === "building" && e.owner === B.me && (e.hp < e.maxHp || e.repairing));
@@ -543,7 +550,7 @@ export function install(app) {
     B.tipsFrom = performance.now();
     B.lossesFrom = B.sim.players[B.me].losses;
     demoEl.hidden = true;
-    hud.hidden = false;
+    hud.hidden = false; camHint.hidden = false;
     sidebar.show(B);
     // The rally is the takeover's announcement, half a second in: in place of the rig's bark and the callout.
     const rallyHere = rallies ? !!rallies[B.scenario.id] : true; // still loading: assume one
@@ -795,6 +802,9 @@ export function install(app) {
     else if (k === "q") selectSameType(new Set(selEntities().filter((u) => u.kind !== "building").map((u) => u.type)));
     else if (k === "x") scatter();
     else if (k === "u") unload();
+    else if (k === "b") deploy();
+    else if (k === "c") harvestSelected();
+    else if (k === "v") { const ids = selEntities().filter((u) => u.kind === "building" && u.owner === B.me).map((u) => u.id); if (ids.length) B.sim.issue({ type: "repair", owner: B.me, ids }); }
     else if (k === "Tab") { e.preventDefault(); sidebar.cycleTab(e.shiftKey ? -1 : 1); }
     else if (k === "Delete" || k === "Backspace") {
       const b = selEntities().find((u) => u.kind === "building");
@@ -1304,7 +1314,7 @@ export function install(app) {
       app.on("searchpick", searchPick),
     ];
     app.setInputHook(onInput);
-    hud.hidden = B.demo || B.cinematic;
+    hud.hidden = B.demo || B.cinematic; camHint.hidden = hud.hidden;
     if (!B.demo && !B.cinematic) sidebar.show(B);
     demoEl.hidden = !B.demo || B.cinematic;
     missionSig = "";
@@ -1339,7 +1349,7 @@ export function install(app) {
     app.setMapChrome({ labels: true, banners: true });
     app.setPixelRatioCap(Infinity);
     document.body.classList.remove("in-battle", "repair-mode", "battle-storm");
-    hud.hidden = true;
+    hud.hidden = true; camHint.hidden = true;
     sidebar.hide();
     callout.hidden = true;
     radioEl.hidden = true;
@@ -1408,7 +1418,7 @@ export function install(app) {
       frameBattle();
       app.cam.clamp();
       demoEl.hidden = !B.demo;
-      hud.hidden = B.demo;
+      hud.hidden = B.demo; camHint.hidden = hud.hidden;
       if (!B.demo) sidebar.show(B);
       app.lockCamera?.(false); // landed: look around freely, then click the war rig to take command
       app.invalidate();
