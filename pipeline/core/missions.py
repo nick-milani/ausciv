@@ -16,6 +16,9 @@ BATTLE_MAPS = {
     # Mission 1 (both sides): Port Hedland, the iron-ore port, ~200 km east of the prologue's Karratha battlefield:
     # the harbour and its spit, the salt flats and the Turner and Yule river plains running inland.
     "port_hedland": ("Pilbara: Port Hedland", "desert", (118.62, -20.42), (128, 96)),
+    # Mission 3 (Portland, a water invasion): Portland and the smelter on Point Danger, the capes (Nelson and
+    # Bridgewater) and Discovery Bay to the west, Bass Strait to the south, the grazing land and plantations inland.
+    "portland": ("Victoria: Portland and Bridgewater Bay", "coast", (141.48, -38.16), (128, 96)),
 }
 
 MARGIN_DEG = 0.35  # extra ETOPO1 around each window, so interpolation never runs off the samples

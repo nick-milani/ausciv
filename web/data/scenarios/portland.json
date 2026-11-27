@@ -1,0 +1,671 @@
+{
+  "version": 1,
+  "id": "portland",
+  "name": "Mission 3: Hold the Bay",
+  "map": "portland",
+  "seed": 303,
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "credits": 4000
+    },
+    {
+      "id": 1,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": false,
+      "credits": 0
+    }
+  ],
+  "camera": {
+    "cell": [
+      72,
+      62
+    ],
+    "scale": 30
+  },
+  "reveal": [
+    [
+      76,
+      64,
+      14
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        56,
+        48
+      ],
+      "radius": 3.0,
+      "richness": 1100
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        74,
+        47
+      ],
+      "radius": 2.4,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "site_office",
+      "owner": 0,
+      "cell": [
+        68,
+        60
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        62,
+        57
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        62,
+        60
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        62,
+        54
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        65,
+        60
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        59,
+        57
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        62,
+        63
+      ]
+    },
+    {
+      "type": "ore_processor",
+      "owner": 0,
+      "cell": [
+        66,
+        56
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 0,
+      "cell": [
+        66,
+        53
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 0,
+      "cell": [
+        70,
+        56
+      ]
+    },
+    {
+      "type": "rd_lab",
+      "owner": 0,
+      "cell": [
+        69,
+        53
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 0,
+      "cell": [
+        72,
+        59
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 0,
+      "cell": [
+        74,
+        56
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 0,
+      "cell": [
+        75,
+        59
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        80,
+        63
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        79,
+        67
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        77,
+        69
+      ]
+    },
+    {
+      "type": "shark_net",
+      "owner": 0,
+      "cell": [
+        81,
+        65
+      ]
+    },
+    {
+      "type": "shark_net",
+      "owner": 0,
+      "cell": [
+        75,
+        71
+      ]
+    },
+    {
+      "type": "lighthouse",
+      "owner": 0,
+      "cell": [
+        81,
+        62
+      ]
+    },
+    {
+      "type": "buoy_mine",
+      "owner": 0,
+      "cell": [
+        84,
+        65
+      ]
+    },
+    {
+      "type": "buoy_mine",
+      "owner": 0,
+      "cell": [
+        83,
+        68
+      ]
+    },
+    {
+      "type": "buoy_mine",
+      "owner": 0,
+      "cell": [
+        80,
+        72
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        70.5,
+        64.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 0,
+      "cell": [
+        76.5,
+        63.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "security_crew",
+      "owner": 0,
+      "cell": [
+        66.5,
+        64.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "ute",
+      "owner": 0,
+      "cell": [
+        73.5,
+        66.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "haul_crawler",
+      "owner": 0,
+      "cell": [
+        60.5,
+        52.5
+      ]
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "vessel",
+        "text": "Sink the Lease Vessel shelling the bay (rocket crews on the beach, turrets by the water)",
+        "when": {
+          "destroyed": {
+            "type": "lease_vessel",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "dawn",
+        "text": "Hold Portland until dawn: keep at least one data centre standing",
+        "when": {
+          "after": 900
+        }
+      }
+    ],
+    "countdown": {
+      "label": "Dawn",
+      "owner": 0,
+      "seconds": 900,
+      "onExpire": "none"
+    },
+    "loseWhen": {
+      "destroyed": {
+        "type": "data_centre",
+        "owner": 0
+      }
+    },
+    "loseWhenText": "The data centres are dark. Portland's power is the Deep Seam's now, at a very reasonable rent.",
+    "winText": "Dawn over Bridgewater Bay. The barges are scrap on the beach and the Lease Vessel is a reef. Portland keeps its power.",
+    "loseText": "The base is gone. The Deep Seam has Portland's 500 MW, and the smelter for scrap.",
+    "landings": [
+      {
+        "at": 25,
+        "owner": 1,
+        "from": [
+          106,
+          92
+        ],
+        "to": [
+          80,
+          71
+        ],
+        "ships": [
+          [
+            "lease_vessel",
+            1
+          ]
+        ],
+        "say": "Lease Vessel in the bay"
+      },
+      {
+        "at": 60,
+        "owner": 1,
+        "from": [
+          100,
+          86
+        ],
+        "to": [
+          79,
+          64
+        ],
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security"
+          ],
+          [
+            "good_boy",
+            "good_boy",
+            "good_boy"
+          ]
+        ],
+        "say": "Landing craft inbound: east beach"
+      },
+      {
+        "at": 180,
+        "owner": 1,
+        "from": [
+          62,
+          90
+        ],
+        "to": [
+          60,
+          70
+        ],
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "emu",
+            "emu"
+          ]
+        ],
+        "swimmers": [
+          [
+            "croc_dozer",
+            2
+          ]
+        ],
+        "say": "Landing craft inbound: south of the capes"
+      },
+      {
+        "at": 300,
+        "owner": 1,
+        "from": [
+          100,
+          86
+        ],
+        "to": [
+          79,
+          64
+        ],
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "good_boy",
+            "good_boy",
+            "emu"
+          ],
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "lobbyist"
+          ]
+        ],
+        "swimmers": [
+          [
+            "laser_shark",
+            1
+          ],
+          [
+            "croc_dozer",
+            1
+          ]
+        ],
+        "flyers": [
+          [
+            "drop_bear",
+            2
+          ]
+        ],
+        "say": "Second landing: east beach"
+      },
+      {
+        "at": 420,
+        "owner": 1,
+        "from": [
+          44,
+          80
+        ],
+        "to": [
+          47,
+          54
+        ],
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "emu",
+            "emu"
+          ],
+          [
+            "good_boy",
+            "good_boy",
+            "good_boy",
+            "good_boy"
+          ]
+        ],
+        "swimmers": [
+          [
+            "croc_dozer",
+            2
+          ]
+        ],
+        "say": "Landing craft inbound: Discovery Bay"
+      },
+      {
+        "at": 540,
+        "owner": 1,
+        "from": [
+          100,
+          86
+        ],
+        "to": [
+          79,
+          64
+        ],
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "emu",
+            "emu"
+          ],
+          [
+            "private_security",
+            "private_security",
+            "good_boy",
+            "good_boy",
+            "good_boy",
+            "lobbyist"
+          ],
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "emu",
+            "emu",
+            "emu"
+          ]
+        ],
+        "swimmers": [
+          [
+            "laser_shark",
+            2
+          ],
+          [
+            "croc_dozer",
+            2
+          ]
+        ],
+        "flyers": [
+          [
+            "drop_bear",
+            3
+          ]
+        ],
+        "say": "Big landing: east beach"
+      },
+      {
+        "at": 660,
+        "owner": 1,
+        "from": [
+          62,
+          90
+        ],
+        "to": [
+          60,
+          70
+        ],
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "good_boy",
+            "good_boy"
+          ],
+          [
+            "private_security",
+            "private_security",
+            "emu",
+            "emu",
+            "emu",
+            "lobbyist"
+          ]
+        ],
+        "swimmers": [
+          [
+            "croc_dozer",
+            3
+          ]
+        ],
+        "say": "Landing craft inbound: south of the capes"
+      },
+      {
+        "at": 780,
+        "owner": 1,
+        "from": [
+          100,
+          86
+        ],
+        "to": [
+          79,
+          64
+        ],
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security"
+          ],
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "good_boy",
+            "good_boy",
+            "good_boy"
+          ],
+          [
+            "emu",
+            "emu",
+            "emu",
+            "emu",
+            "lobbyist",
+            "lobbyist"
+          ],
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security"
+          ]
+        ],
+        "swimmers": [
+          [
+            "laser_shark",
+            2
+          ],
+          [
+            "croc_dozer",
+            3
+          ]
+        ],
+        "flyers": [
+          [
+            "drop_bear",
+            4
+          ]
+        ],
+        "say": "The last wave: everything they have"
+      }
+    ]
+  },
+  "tutorial": [
+    {
+      "text": "They're coming from the sea, at night. Landing craft beach and drop troops; crocs and SharkTanks swim in.",
+      "done": {
+        "after": 14
+      }
+    },
+    {
+      "text": "The Lease Vessel will park off the east beach and shell you. Rocket crews (Leather heavy infantry) on the sand can reach it.",
+      "done": {
+        "destroyed": {
+          "type": "lease_vessel",
+          "owner": 1
+        }
+      }
+    },
+    {
+      "text": "Shark Nets slow swimmers, Buoy Mines go in the water, the Lighthouse sees them coming. All in the Defend tab.",
+      "done": {
+        "after": 60
+      }
+    }
+  ],
+  "briefing": {
+    "from": "Doc Harrow, Chief Engineer, the Collective",
+    "portrait": "harrow",
+    "subject": "OPERATION LONG NIGHT: Portland",
+    "memo": [
+      "Commander. Portland makes aluminium, and the smelter and our new data centres share the same 500 megawatts. Whoever holds the switchyard decides who gets the lights.",
+      "The Deep Seam can't take it overland, so it's coming by sea tonight: landing barges, a leased ore carrier with a deck gun, and the animals. Yes, the animals. The sharks are in aquariums. Don't ask who signed that off.",
+      "Hold the bay until dawn and keep the data centres running. Sink their Lease Vessel, or it will shell us flat by morning. We have nets, mines and a lighthouse. Use them."
+    ]
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

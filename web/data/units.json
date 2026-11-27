@@ -368,7 +368,7 @@
       "speed": 0.7,
       "sight": 8,
       "radius": 0.9,
-      "hp": 2400,
+      "hp": 4000,
       "naval": true,
       "armour": "heavy",
       "weapon": {

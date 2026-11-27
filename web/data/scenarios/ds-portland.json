@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "id": "ds-portland",
+  "name": "Mission 3: Brownout",
+  "map": "portland",
+  "seed": 313,
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 0
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 2500,
+      "ai": {
+        "buildOrder": [
+          "defence",
+          "defence"
+        ],
+        "waves": []
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      92,
+      80
+    ],
+    "scale": 26
+  },
+  "reveal": [
+    [
+      92,
+      82,
+      10
+    ]
+  ],
+  "deposits": [],
+  "buildings": [
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        68,
+        60
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        62,
+        57
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        62,
+        60
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        62,
+        54
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        65,
+        60
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        59,
+        57
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        62,
+        63
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        66,
+        53
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 1,
+      "cell": [
+        70,
+        56
+      ]
+    },
+    {
+      "type": "rd_lab",
+      "owner": 1,
+      "cell": [
+        69,
+        53
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 1,
+      "cell": [
+        72,
+        59
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 1,
+      "cell": [
+        74,
+        56
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 1,
+      "cell": [
+        75,
+        59
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        80,
+        63
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        79,
+        67
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        77,
+        69
+      ]
+    },
+    {
+      "type": "shark_net",
+      "owner": 1,
+      "cell": [
+        81,
+        65
+      ]
+    },
+    {
+      "type": "shark_net",
+      "owner": 1,
+      "cell": [
+        75,
+        71
+      ]
+    },
+    {
+      "type": "lighthouse",
+      "owner": 1,
+      "cell": [
+        81,
+        62
+      ]
+    },
+    {
+      "type": "buoy_mine",
+      "owner": 1,
+      "cell": [
+        84,
+        65
+      ]
+    },
+    {
+      "type": "buoy_mine",
+      "owner": 1,
+      "cell": [
+        83,
+        68
+      ]
+    },
+    {
+      "type": "buoy_mine",
+      "owner": 1,
+      "cell": [
+        80,
+        72
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "lease_vessel",
+      "owner": 0,
+      "cell": [
+        95.5,
+        84.5
+      ]
+    },
+    {
+      "type": "croc_dozer",
+      "owner": 0,
+      "cell": [
+        88.5,
+        82.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "laser_shark",
+      "owner": 0,
+      "cell": [
+        91.5,
+        85.5
+      ]
+    },
+    {
+      "type": "drop_bear",
+      "owner": 0,
+      "cell": [
+        86.5,
+        86.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "war_rig",
+      "owner": 1,
+      "cell": [
+        70.5,
+        64.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        76.5,
+        63.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        66.5,
+        64.5
+      ],
+      "count": 4
+    }
+  ],
+  "loadBarges": [
+    {
+      "cell": [
+        92.5,
+        80.5
+      ],
+      "owner": 0,
+      "cargo": [
+        "private_security",
+        "private_security",
+        "private_security",
+        "lobbyist",
+        "emu",
+        "emu"
+      ]
+    },
+    {
+      "cell": [
+        95.5,
+        80.5
+      ],
+      "owner": 0,
+      "cargo": [
+        "private_security",
+        "private_security",
+        "good_boy",
+        "good_boy",
+        "good_boy",
+        "emu"
+      ]
+    },
+    {
+      "cell": [
+        98.5,
+        81.5
+      ],
+      "owner": 0,
+      "cargo": [
+        "private_security",
+        "private_security",
+        "private_security",
+        "private_security",
+        "lobbyist",
+        "lobbyist"
+      ]
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "blackout",
+        "text": "Black out Portland: destroy the Collective's three data centres",
+        "when": {
+          "destroyed": {
+            "type": "data_centre",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "countdown": {
+      "label": "Dawn",
+      "owner": 1,
+      "seconds": 1200,
+      "onExpire": "lose",
+      "expireText": "Dawn. The Collective's reinforcements roll down the highway, and the landing is a beach full of rented scrap."
+    },
+    "loseWhen": {
+      "army": {
+        "below": 1
+      }
+    },
+    "loseWhenText": "Everyone who landed is gone. The landlord will be in touch about the barges.",
+    "winText": "Portland is dark. The smelter goes for scrap, the 500 MW go to the lease, and the Collective's computers go quiet. The landlord sends a fruit basket. It is invoiced.",
+    "landings": [
+      {
+        "at": 300,
+        "owner": 0,
+        "from": [
+          100,
+          86
+        ],
+        "to": [
+          79,
+          64
+        ],
+        "orders": "none",
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "good_boy",
+            "good_boy"
+          ],
+          [
+            "emu",
+            "emu",
+            "emu",
+            "private_security",
+            "private_security",
+            "lobbyist"
+          ]
+        ],
+        "swimmers": [
+          [
+            "croc_dozer",
+            1
+          ]
+        ],
+        "say": "Reinforcements from the ship"
+      },
+      {
+        "at": 660,
+        "owner": 0,
+        "from": [
+          100,
+          86
+        ],
+        "to": [
+          79,
+          64
+        ],
+        "orders": "none",
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security"
+          ],
+          [
+            "good_boy",
+            "good_boy",
+            "good_boy",
+            "good_boy",
+            "emu",
+            "emu"
+          ]
+        ],
+        "swimmers": [
+          [
+            "laser_shark",
+            1
+          ],
+          [
+            "croc_dozer",
+            1
+          ]
+        ],
+        "flyers": [
+          [
+            "drop_bear",
+            2
+          ]
+        ],
+        "say": "Reinforcements from the ship"
+      }
+    ]
+  },
+  "tutorial": [
+    {
+      "text": "No base tonight: you came by sea. Select a barge and send it to a beach; press Unload (U) to land the crews.",
+      "done": {
+        "after": 20
+      }
+    },
+    {
+      "text": "Their Shark Nets slow your swimmers, and there are mines in the shallows. The Lease Vessel's gun outranges their turrets.",
+      "done": {
+        "after": 50
+      }
+    },
+    {
+      "text": "Lobbyists can take over a building. The data centres are inland, behind the turrets. Reinforcements arrive from the ship.",
+      "done": {
+        "destroyed": {
+          "type": "data_centre",
+          "owner": 1
+        }
+      }
+    }
+  ],
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION BROWNOUT: Portland",
+    "memo": [
+      "Commander. The leased node needs power, and Portland has 500 megawatts it insists on sharing between a smelter and the Collective's little thinking machines. Sharing is a breach of lease.",
+      "You go in by sea tonight: three barges, the Lease Vessel for covering fire, and the livestock. The crocodiles swim. The sharks swim, in their tanks. The emus do not swim; they ride, and they complain.",
+      "Find the data centres and switch them off, permanently. Be gone by dawn. If the landing fails, the barges come out of your deposit."
+    ]
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

@@ -32,6 +32,10 @@ GROUND = [
     (7, "rough", "Broken ground", 2.2, "Slope 25–70 m per km: stony rises and range foothills."),
     (8, "rock", "Rock", 0, "Slope ≥ 70 m per km, or a crag where the outcrop noise is high on broken ground: impassable."),
 ]
+# The same rules and ids in a temperate coast theatre (Portland), under local names.
+THEATRE_NAMES = {
+    "coast": {3: "Swamp", 4: "Pasture", 5: "Coastal heath", 6: "Creek", 7: "Rocky rise", 8: "Basalt cliff"},
+}
 ROUGH_SLOPE, ROCK_SLOPE = 25.0, 70.0
 CREEK_AREA = 30  # cells (km²) draining through a cell
 FLAT_DIST_KM, FLAT_ELEV = 8, 5
@@ -189,7 +193,8 @@ def build_map(map_id: str, proj: MapProjection, land_idx: ShapeIndex, etopo: dic
         "height": H,
         "elev": [round(e) for e in elev],
         "ground": ground,
-        "tables": {"ground": [{"id": g, "key": k, "name": n, "cost": c, "rule": r} for g, k, n, c, r in GROUND]},
+        "tables": {"ground": [{"id": g, "key": k, "name": THEATRE_NAMES.get(theatre, {}).get(g, n), "cost": c, "rule": r}
+                              for g, k, n, c, r in GROUND]},
     }
 
 

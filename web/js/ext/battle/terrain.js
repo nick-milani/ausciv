@@ -24,6 +24,15 @@ const DESERT = {
   plain: [178, 88, 44], plain2: [196, 108, 56], scrub: [150, 116, 60], creek: [214, 176, 124], flat: [214, 196, 160],
   shore: [250, 244, 228], rough: [142, 74, 40], rock: [112, 60, 36], rockLit: [212, 142, 92], rockDark: [52, 28, 18],
   deep: [18, 92, 140], shallow: [54, 206, 206], lagoon: [120, 236, 226], foam: [248, 255, 252], sand: [252, 246, 230],
+  stone: "#5a2e1c", stoneShine: "rgba(255,206,164,.4)", tuft: ["rgba(92,84,34,.85)", "#8a7a34", "#d0bc60"], trees: "dead",
+};
+// Temperate coast theatre (Portland): green grazing land, coastal heath, grey basalt, white beaches and turquoise bays
+// inside the capes, deep Southern Ocean blue beyond. Always summer, but a cooler one.
+const COAST = {
+  plain: [92, 142, 58], plain2: [118, 162, 70], scrub: [62, 98, 52], creek: [96, 150, 120], flat: [128, 140, 92],
+  shore: [246, 242, 226], rough: [104, 110, 82], rock: [88, 88, 86], rockLit: [176, 176, 166], rockDark: [36, 38, 40],
+  deep: [12, 58, 112], shallow: [40, 150, 170], lagoon: [96, 206, 210], foam: [248, 255, 252], sand: [250, 246, 234],
+  stone: "#4a4a46", stoneShine: "rgba(230,230,220,.45)", tuft: ["rgba(48,78,36,.85)", "#3e6a30", "#9cc864"], trees: "green",
 };
 
 function hash2(x, y, s) {
@@ -88,7 +97,7 @@ function fields(grid) {
 export function createTerrain(grid) {
   const F = fields(grid);
   const { W, H, ox, oy, ground } = grid;
-  const P = DESERT;
+  const P = grid.theatre === "coast" ? COAST : DESERT;
   const tiles = new Map(); // `${lod}:${tx}:${ty}` → canvas
   const TXY = TILES.map((t) => [Math.ceil(W / t), Math.ceil(H / t)]);
   const timing = { n: LODS.map(() => 0), ms: LODS.map(() => 0), max: LODS.map(() => 0) };
@@ -326,9 +335,9 @@ export function createTerrain(grid) {
       shine.moveTo(u - r * 0.3 + r * 0.4, v - r * 0.3);
       shine.ellipse(u - r * 0.3, v - r * 0.3, r * 0.4, r * 0.25, 0, 0, Math.PI * 2);
     });
-    g.fillStyle = "#5a2e1c";
+    g.fillStyle = P.stone;
     g.fill(stones);
-    g.fillStyle = "rgba(255,206,164,.4)";
+    g.fillStyle = P.stoneShine;
     g.fill(shine);
 
     // Spinifex hummocks: a soft shadow, a dark olive mound, a fan of blades (lit on the upper left, dark on the right).
@@ -353,13 +362,14 @@ export function createTerrain(grid) {
     });
     g.fillStyle = "rgba(30,14,6,.3)";
     g.fill(shadow);
-    g.fillStyle = "rgba(92,84,34,.85)";
+    g.fillStyle = P.tuft[0];
     g.fill(mound);
     g.lineWidth = Math.max(1.1 * px, 0.008);
-    g.strokeStyle = "#8a7a34";
+    g.strokeStyle = P.tuft[1];
     g.stroke(bladeDark);
-    g.strokeStyle = "#d0bc60";
+    g.strokeStyle = P.tuft[2];
     g.stroke(bladeLit);
+    if (P.trees === "green") { greenTrees(g, px, ua, va, ub, vb); return; }
 
     // Dead trees: bleached snags along the creeks, a rare one on the plain. A branch shadow falls to the lower right.
     const trunk = new Path2D(), tshadow = new Path2D();
@@ -392,6 +402,24 @@ export function createTerrain(grid) {
     g.strokeStyle = "#e4dccb";
     g.lineWidth = Math.max(1.2 * px, 0.014);
     g.stroke(trunk);
+  }
+
+  /** The coast's trees: blue gums and windbreak pines in clumps, more along the creeks: a shadow, a trunk, a round crown. */
+  function greenTrees(g, px, ua, va, ub, vb) {
+    const shadow = new Path2D(), crown = new Path2D(), lit = new Path2D(), trunk = new Path2D();
+    lattice(1.3, 71, ua, va, ub, vb, (u, v, sx, sy) => {
+      const p = 0.05 + Math.max(0, sample(F.creek, u, v) - 0.2) * 0.6 + sample(F.scrub, u, v) * 0.12;
+      if (hash2(sx, sy, 73) > p || !open(u, v)) return;
+      const s = 0.12 + hash2(sx, sy, 74) * 0.12, top = v - s * 1.4;
+      shadow.moveTo(u + s * 1.6, v + s * 0.2); shadow.ellipse(u + s * 0.8, v + s * 0.2, s * 0.9, s * 0.4, 0, 0, Math.PI * 2);
+      trunk.moveTo(u, v); trunk.lineTo(u, top + s * 0.3);
+      crown.moveTo(u + s * 0.75, top); crown.ellipse(u, top, s * 0.75, s * 0.6, 0, 0, Math.PI * 2);
+      lit.moveTo(u - s * 0.15 + s * 0.4, top - s * 0.15); lit.ellipse(u - s * 0.15, top - s * 0.15, s * 0.4, s * 0.3, 0, 0, Math.PI * 2);
+    });
+    g.fillStyle = "rgba(10,24,8,.3)"; g.fill(shadow);
+    g.strokeStyle = "#4a3424"; g.lineWidth = Math.max(2 * px, 0.025); g.stroke(trunk);
+    g.fillStyle = "#2e5a2a"; g.fill(crown);
+    g.fillStyle = "rgba(150,200,110,.55)"; g.fill(lit);
   }
 
   let scratch = null; // the raster base before its smooth upscale (close LODs)

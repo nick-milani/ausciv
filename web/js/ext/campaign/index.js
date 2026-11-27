@@ -25,11 +25,11 @@ import { withSide } from "../../game/variants.js";
 
 const SAVE_KEY = "ausciv.save.v1";
 const COLD_KEY = "ausciv.coldopen"; // sessionStorage: this tab is in the cold open (a reload replays it)
-const CAMPAIGN = new Set(["prologue", "mission1", "ending", "ds-mission1"]);
+const CAMPAIGN = new Set(["prologue", "mission1", "ending", "ds-mission1", "portland", "ds-portland"]);
 const CUTSCENES = { twist: "prologue", briefing: "mission1", ending: "ending", ds_briefing: "ds-mission1", // cutscene → scenario file
   m1_outro: ["mission1", "outro"], ds1_outro: ["ds-mission1", "outro"] }; // or [scenario file, its cutscene key] // cutscene → scenario file
 
-/** Saved progress: {prologueDone, mission1Done, endingSeen, stats: {mission1, ending}}. Never throws. */
+/** Saved progress: {prologueDone, mission1Done, portlandDone, dsMission1Done, dsPortlandDone, endingSeen, stats}. Never throws. */
 function createSave() {
   let mem = {};
   try { mem = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") || {}; } catch { mem = {}; }
@@ -519,7 +519,8 @@ export function install(app) {
           <li class="done">Prologue: Final Strike <span>✔</span></li>
           <li class="${s.dsMission1Done ? "done" : "next"}"><button class="btn" data-a="brief">1. Pilbara: The First Instalment</button>${s.dsMission1Done ? " <span>✔</span>" : ""}</li>
           <li class="locked">2. WA coast: Fire Sale <span>🔒</span></li>
-          <li class="locked">3. Portland: Brownout <span>🔒</span></li>
+          ${s.dsMission1Done ? `<li class="${s.dsPortlandDone ? "done" : "next"}"><button class="btn" data-a="brief3">3. Portland: Brownout</button>${s.dsPortlandDone ? " <span>✔</span>" : ""}</li>`
+            : '<li class="locked">3. Portland: Brownout <span>🔒</span></li>'}
           <li class="locked">4. Snowy to the coast: Water Rights <span>🔒</span></li>
           <li class="locked">5. The continent: Vacant Possession <span>🔒</span></li>
         </ol>` : `<h2>The story so far</h2>
@@ -533,7 +534,8 @@ export function install(app) {
           <li class="done">Prologue: Final Strike <span>✔</span></li>
           <li class="${s.mission1Done ? "done" : "next"}"><button class="btn" data-a="brief">1. Pilbara: Extract, Refine</button>${s.mission1Done ? " <span>✔</span>" : ""}</li>
           <li class="locked">2. WA coast: Manufacture <span>🔒</span></li>
-          <li class="locked">3. Portland: Compute <span>🔒</span></li>
+          ${s.mission1Done ? `<li class="${s.portlandDone ? "done" : "next"}"><button class="btn" data-a="brief3">3. Portland: Hold the Bay</button>${s.portlandDone ? " <span>✔</span>" : ""}</li>`
+            : '<li class="locked">3. Portland: Compute <span>🔒</span></li>'}
           <li class="locked">4. Snowy to the coast: Models, Robots <span>🔒</span></li>
           <li class="locked">5. The continent: the Thylacine <span>🔒</span></li>
         </ol>
@@ -541,6 +543,7 @@ export function install(app) {
       campaignPanel.addEventListener("click", (e) => {
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (a === "brief") briefing();
+        else if (a === "brief3") briefing(ds ? "ds-portland" : "portland");
         else if (a === "ending") battle("ending");
       });
       app.requestDraw();
@@ -564,11 +567,11 @@ export function install(app) {
   });
 
   // --- the briefing hologram -------------------------------------------------------------------------------------------
-  async function briefing() {
+  async function briefing(id = null) {
     closeCard();
     const ds = save.get().faction === "deepseam"; // the side you chose plays its own first mission
-    const mid = ds ? "ds-mission1" : "mission1";
-    await cutscene(ds ? "ds_briefing" : "briefing");
+    const mid = id || (ds ? "ds-mission1" : "mission1");
+    if (!id) await cutscene(ds ? "ds_briefing" : "briefing"); // Mission 1 opens with a cutscene; later ones with the memo
     const sc = await scenarioFile(mid);
     const b = sc?.briefing || {};
     const el = showCard("camp-briefing", `<div class="cb-head"><div class="cb-face"></div>
@@ -659,6 +662,18 @@ export function install(app) {
             <div class="br-buttons"><button class="btn primary" data-a="map">Campaign map</button><button class="btn" data-a="again">Play it again</button></div>`,
           { map: () => { closeCard(); app.setMode("campaign"); }, again: () => battle("ds-mission1") }, { who: "foreman", line: r.reason });
         } else retryCard("Lease terminated", r.reason, "ds-mission1", "foreman");
+      } else if (ev.scenario === "portland" || ev.scenario === "ds-portland") {
+        const dsp = ev.scenario === "ds-portland", who = dsp ? "foreman" : "harrow";
+        if (r.won) {
+          save.set(dsp ? { dsPortlandDone: true } : { portlandDone: true });
+          await new Promise((res) => setTimeout(res, 1500));
+          saves.auto({ ...entryNow("Mission won"), battle: null });
+          const s = ev.stats;
+          showCard("camp-result", `<h2>${dsp ? "Lights out" : "Dawn"}</h2><p>${esc(r.reason || "")}</p>
+            <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd></dl>
+            <div class="br-buttons"><button class="btn primary" data-a="map">Campaign map</button><button class="btn" data-a="again">Play it again</button></div>`,
+          { map: () => { closeCard(); app.setMode("campaign"); }, again: () => battle(ev.scenario) }, { who, line: r.reason });
+        } else retryCard(dsp ? "The landing failed" : "Portland went dark", r.reason, ev.scenario, who);
       } else if (ev.scenario === "ending") {
         save.set({ endingSeen: true, stats: { ending: ev.stats } });
         await new Promise((res) => setTimeout(res, 1900)); // the static plays out

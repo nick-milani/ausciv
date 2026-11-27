@@ -8,13 +8,21 @@
 // scenario.mission:
 //   objectives: [{id, text, when, after?, optional?}]  `when` is a condition (below); `after` hides an objective
 //               until another is done. The mission is won when every non-optional objective is done.
-//   countdown:  {label, owner, seconds, onExpire: "lose" | "rogue"}  a Core coming online. "lose": the Deep Seam's
-//               Core is up and the mission is lost. "rogue": the ending, below.
+//   countdown:  {label, owner, seconds, onExpire: "lose" | "rogue" | "win" | "none"}  a Core coming online. "lose": the
+//               Deep Seam's Core is up and the mission is lost. "rogue": the ending, below. "win": you held out (dawn
+//               at Portland). "none": it only shows the time (an objective can test {after}).
 //   noLose:     true = losing your base does not end it (the ending scenario)
+//   loseWhen:   a condition that loses the mission (loseWhenText says why)
+//   landings:   waves from the sea (Portland), each [{at (s), owner, from: [cell], to: [cell], say?, orders?,
+//               barges: [[unit types aboard], ...], swimmers: [[type, n]], flyers: [[type, n]], ships: [[type, n]]}].
+//               Everything appears at `from` (out at sea). Barges sail to `to`, beach and unload; swimmers and flyers
+//               attack-move there; ships sail to the water nearest it and stay. With orders "assault" (the default) all
+//               of it goes on assault once ashore; with "none" it waits for its owner (reinforcements for a player).
 //
 // Conditions (for `me` unless they name an owner):
 //   {owns: {role | type, powered?, count?, owner?}}   standing buildings
-//   {destroyed: {type | role, owner}}                 every such building gone (there was at least one)
+//   {destroyed: {type | role, owner}}                 every such building or unit gone (there was at least one)
+//   {army: {owner?, below: n}}                        fewer than n units left (passengers in transports count)
 //   {earned: credits} · {after: seconds} · {all: [...]} · {any: [...]}
 //
 // The ending ("rogue"): the Core comes online, every build queue stops taking orders, and it turns on everyone: the
@@ -36,9 +44,8 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
   const role = (e) => sim.tech.buildings[e.type]?.role;
   function note() {
     for (const e of sim.entities) {
-      if (e.kind !== "building") continue;
       seen.add(`t:${e.type}|${e.owner}`);
-      seen.add(`r:${role(e)}|${e.owner}`);
+      if (e.kind === "building") seen.add(`r:${role(e)}|${e.owner}`);
     }
   }
 
@@ -58,9 +65,69 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
       const o = c.destroyed;
       const key = o.type ? `t:${o.type}|${o.owner}` : `r:${o.role}|${o.owner}`;
       if (!seen.has(key)) return false;
-      return !sim.entities.some((e) => e.kind === "building" && e.owner === o.owner && (o.type ? e.type === o.type : role(e) === o.role));
+      return !sim.entities.some((e) => e.owner === o.owner && (o.type ? e.type === o.type : e.kind === "building" && role(e) === o.role));
+    }
+    if (c.army) {
+      const owner = c.army.owner ?? me;
+      const n = sim.entities.reduce((a, e) => a + (e.owner === owner && e.kind !== "building" ? 1 + (e.cargo?.length || 0) : 0), 0);
+      return n < c.army.below;
     }
     return false;
+  }
+
+  // --- landings from the sea -------------------------------------------------------------------------------------------
+  const landings = (def.landings || []).map((w) => ({ ...w, launched: false }));
+  const groups = []; // {wave, barges: [id], units: [id], stage: "sail" | "ashore", at}
+  const cellXY = ([cx, cy]) => [sim.grid.ox + cx, sim.grid.oy + cy];
+  function launch(w) {
+    const [fx, fy] = cellXY(w.from), [tx, ty] = cellXY(w.to);
+    const owner = w.owner ?? 1;
+    const spot = (k) => [fx + ((k % 4) - 1.5) * 1.3, fy + Math.floor(k / 4) * 1.3];
+    let k = 0;
+    const g = { wave: w, barges: [], units: [], ships: [], stage: "sail", at: sim.tick };
+    for (const cargo of w.barges || []) {
+      const [x, y] = spot(k++);
+      const b = sim.spawn({ type: "bilge_barge", owner, x, y, dir: Math.atan2(ty - y, tx - x) });
+      for (const t of cargo) sim.stow(b, sim.spawn({ type: t, owner, x, y }));
+      g.barges.push(b.id);
+    }
+    for (const [type, n] of [...(w.swimmers || []), ...(w.flyers || [])]) {
+      for (let j = 0; j < n; j++) { const [x, y] = spot(k++); g.units.push(sim.spawn({ type, owner, x, y, dir: Math.atan2(ty - y, tx - x) }).id); }
+    }
+    for (const [type, n] of w.ships || []) {
+      for (let j = 0; j < n; j++) { const [x, y] = spot(k++); g.ships.push(sim.spawn({ type, owner, x, y }).id); }
+    }
+    if (g.barges.length) sim.issue({ type: "move", ids: g.barges, x: tx, y: ty });
+    if (g.units.length) sim.issue(w.orders === "none" ? { type: "move", ids: g.units, x: tx, y: ty } : { type: "attackmove", ids: g.units, x: tx, y: ty });
+    for (const id of g.ships) sim.issue({ type: "move", ids: [id], x: tx, y: ty });
+    groups.push(g);
+    sim.event({ type: "landing", owner, x: fx, y: fy, tx, ty, say: w.say || null });
+  }
+  function stepLandings() {
+    for (const w of landings) if (!w.launched && sim.tick >= (w.at || 0) * 20) { w.launched = true; launch(w); }
+    for (const g of groups) {
+      if (g.stage !== "sail") continue;
+      const live = sim.entities.filter((e) => g.barges.includes(e.id));
+      const [tx, ty] = cellXY(g.wave.to);
+      // A barge that has stopped (beached, or as close as it gets) drops its ramp.
+      const stopped = live.filter((b) => b.cargo?.length && !b.moving && sim.tick - g.at > 40);
+      const nearLand = (b) => sim.grid.nearestPassable(sim.grid.cellAt(b.x, b.y), 4) >= 0;
+      for (const b of stopped) if (!nearLand(b)) sim.issue({ type: "move", ids: [b.id], x: tx, y: ty }); // stalled out at sea: try again
+      const ready = stopped.filter(nearLand);
+      if (ready.length) {
+        for (const b of ready) g.units.push(...b.cargo.map((u) => u.id));
+        sim.issue({ type: "unload", ids: ready.map((b) => b.id) });
+      }
+      const sailing = live.some((b) => b.cargo?.length);
+      const away = sim.entities.filter((e) => g.units.includes(e.id) && e.moving).length;
+      if (!sailing && (!away || sim.tick - g.at > 20 * 90)) {
+        g.stage = "ashore";
+        if (g.wave.orders !== "none") {
+          const ids = [...g.units, ...g.barges].filter((id) => sim.entities.some((e) => e.id === id));
+          if (ids.length) sim.issue({ type: "assault", ids });
+        }
+      }
+    }
   }
 
   function finish(r) {
@@ -114,8 +181,10 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
   function tick() {
     if (result) return;
     if (phase === "rogue") return stepRogue();
+    if (landings.length) stepLandings();
     if (sim.tick % CHECK_EVERY === 0) {
       note();
+      if (def.loseWhen && check(def.loseWhen)) return finish({ won: false, reason: def.loseWhenText || "The mission failed." });
       for (const o of objectives) {
         if (o.done || (o.after && !objectives.find((p) => p.id === o.after)?.done)) continue;
         if (check(o.when)) {
@@ -133,6 +202,8 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
     }
     if (countdown && sim.tick >= countdown.endsAt) {
       if (countdown.onExpire === "rogue") startRogue();
+      else if (countdown.onExpire === "win") finish({ won: true, reason: countdown.expireText || def.winText || "You held out." });
+      else if (countdown.onExpire === "none") countdown = null;
       else finish({ won: false, reason: countdown.expireText || `${countdown.label} came online.` });
     }
   }

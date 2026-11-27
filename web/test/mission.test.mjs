@@ -23,7 +23,7 @@ function boot(id, patch = (s) => s) {
 const runUntil = (sim, mission, secs) => { for (let t = 0; t < secs * TICK_HZ && !mission.result; t++) sim.step(); };
 
 test("the campaign scenarios load, and every building sits on open, unshared ground", () => {
-  for (const id of ["prologue", "mission1", "ending", "ds-mission1"]) {
+  for (const id of ["prologue", "mission1", "ending", "ds-mission1", "portland", "ds-portland"]) {
     const { sim, sc } = boot(id);
     const blds = sim.entities.filter((e) => e.kind === "building");
     assert.equal(blds.length, sc.buildings.length, `${id}: every building spawned`);
@@ -157,4 +157,47 @@ test("Deep Seam Mission 1: a scripted win (instalment paid, Ore Processor destro
   const b = playDeepSeam1();
   assert.equal(b.sim.tick, a.sim.tick);
   assert.equal(b.sim.hash(), a.sim.hash(), "the replay matches");
+});
+
+// --- Mission 3, Portland: a water invasion ------------------------------------------------------------------------------
+
+test("Portland, Hold the Bay: landings come from the sea and unload; sink the Lease Vessel and hold till dawn to win", () => {
+  const { sim, mission } = boot("portland");
+  sim.addController(createAI(sim, 0, { buildOrder: ["defence", "defence", "seadef"], waves: [] }).tick); // a defender
+  const seen = [];
+  let vessel = null;
+  for (let t = 0; t < 905 * TICK_HZ && !mission.result; t++) {
+    sim.step();
+    for (const e of sim.events) if (["landing", "unload"].includes(e.type)) seen.push(e);
+    vessel ||= sim.entities.find((e) => e.type === "lease_vessel");
+    if (t === 400 * TICK_HZ && vessel?.hp > 0) sim.damage(vessel, vessel.hp + 1, { owner: 0, kind: "rocket", from: 0 }); // rocket crews got it
+  }
+  assert.ok(seen.filter((e) => e.type === "landing").length >= 7, "the waves came");
+  assert.ok(seen.filter((e) => e.type === "unload").length >= 5, "barges beached and unloaded");
+  assert.ok(vessel, "the Lease Vessel sailed in");
+  assert.equal(mission.result?.won, true, mission.result?.reason);
+});
+
+test("Portland, Brownout: the Deep Seam lands from the sea and blacks out the data centres; losing everyone loses", () => {
+  const { sim, mission } = boot("ds-portland");
+  const G = sim.grid, mine = () => sim.entities.filter((e) => e.owner === 0 && e.kind !== "building");
+  const [bx, by] = [G.ox + 79, G.oy + 64];
+  sim.issue({ type: "move", ids: mine().filter((e) => e.type === "bilge_barge").map((e) => e.id), x: bx, y: by });
+  sim.issue({ type: "move", ids: mine().filter((e) => e.type === "lease_vessel").map((e) => e.id), x: G.ox + 80, y: G.oy + 71 });
+  sim.issue({ type: "attackmove", ids: mine().filter((e) => !["bilge_barge", "lease_vessel"].includes(e.type)).map((e) => e.id), x: bx, y: by });
+  for (let t = 0; t < 1200 * TICK_HZ && !mission.result; t++) {
+    sim.step();
+    if (t % 40 === 0) { const ld = mine().filter((e) => e.cargo?.length && !e.moving); if (ld.length) sim.issue({ type: "unload", ids: ld.map((e) => e.id) }); }
+    if (t % 600 === 300) {
+      sim.issue({ type: "assault", ids: mine().filter((e) => e.type !== "lease_vessel").map((e) => e.id) });
+      const idle = mine().filter((e) => e.type === "bilge_barge" && e.cargo?.length && !e.moving);
+      if (idle.length) sim.issue({ type: "move", ids: idle.map((e) => e.id), x: bx, y: by });
+    }
+  }
+  assert.equal(mission.result?.won, true, mission.result?.reason);
+
+  const b = boot("ds-portland");
+  for (const e of [...b.sim.entities]) if (e.owner === 0) b.sim.damage(e, e.hp + 1, { owner: 1, kind: "shell", from: 0 });
+  for (let t = 0; t < 40 && !b.mission.result; t++) b.sim.step();
+  assert.equal(b.mission.result?.won, false, "nobody left ashore or afloat: lost");
 });

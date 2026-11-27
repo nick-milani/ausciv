@@ -194,14 +194,19 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     for (let k = 0; k < n; k++) {
       const col = u.cell[0] + (n > 1 ? (k % 4) * 0.9 - 1.35 : 0), row = u.cell[1] + (n > 1 ? Math.floor(k / 4) * 0.9 : 0);
       let x = grid.ox + col, y = grid.oy + row;
-      const c = grid.cellAt(x, y);
-      if (!grid.passable(c)) {
-        const free = grid.nearestPassable(c);
+      const c = grid.cellAt(x, y), L = layers[modeOf({ type: u.type })];
+      if (!types[u.type]?.flies && !L.passable(c)) {
+        const free = L.nearestPassable(c);
         if (free < 0) continue;
         [x, y] = grid.center(free);
       }
       spawnUnit({ type: u.type, owner: u.owner, x, y, dir: u.dir || 0, tag: k === 0 ? u.tag || null : null });
     }
+  }
+  // Barges that start loaded (a landing from the sea): {cell, owner, cargo: [unit types]}.
+  for (const b of scenario.loadBarges || []) {
+    const barge = spawnUnit({ type: "bilge_barge", owner: b.owner, x: grid.ox + b.cell[0], y: grid.oy + b.cell[1], dir: b.dir || Math.PI });
+    for (const t of b.cargo || []) stow(barge, spawnUnit({ type: t, owner: b.owner, x: barge.x, y: barge.y }));
   }
   // `hp` (0..1) starts a building damaged: below half it smokes, below a quarter it burns.
   for (const b of scenario.buildings || []) {
@@ -1054,7 +1059,14 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       events.push({ type: "board", id: e.id, into: barge.id, owner: e.owner, x: e.x, y: e.y });
     }
   }
-  function doUnload(cmd) {
+  /** Put a unit aboard a transport directly (scenarios and missions load barges this way). */
+  function stow(barge, e) {
+    const k = entities.indexOf(e);
+    if (k >= 0) entities.splice(k, 1);
+    Object.assign(e, { order: null, path: null, moving: false, target: 0 });
+    (barge.cargo ||= []).push(e);
+  }
+    function doUnload(cmd) {
     for (const barge of byId(cmd.ids || [cmd.id])) {
       if (!barge.cargo?.length) continue;
       const shore = grid.nearestPassable(grid.cellAt(barge.x, barge.y), 6);
@@ -1205,7 +1217,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
 
   const api = {
     grid, entities, fog, types, tech, eco, players, ore, projectiles, issue, step, hash, rng, canPlace, options, prereqsMet,
-    water, modeOf,
+    water, modeOf, stow,
     spawn: spawnUnit, spawnBuilding, player, exitPoint, reach, ownsRole, producerOf, ofTeam, nearestOre,
     occupiedAt: (c) => occupied[c],
     /** End the battle now (a mission's win or loss); the first result stands. */

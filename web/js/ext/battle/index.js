@@ -410,6 +410,7 @@ export function install(app) {
       else if (ev.type === "unload" && mineEv) say("Ramp down: troops ashore", now, "", 1500);
       else if (ev.type === "unload-failed" && mineEv) say("Too far out: bring it to the beach to unload", now, "warn", 2500);
       else if (ev.type === "mine" && !mineEv) say("Mine!", now, "alarm", 2500);
+      else if (ev.type === "landing" && ev.say) { say(ev.say, now, mineEv ? "" : "alarm", 0); if (!mineEv) B.alertAt = [ev.tx, ev.ty]; }
       else if (ev.type === "sold" && mineEv) say(ev.kickback ? "Kickback received" : "Building sold", now, "", 1000);
       else if (ev.type === "surge" && mineEv) say("SURGE! Feel the vibe", now, "", 1000);
     }
@@ -1157,7 +1158,9 @@ export function install(app) {
       setHud("power", `${P.power.supply}/${P.power.demand} MW`);
       setHud("compute", `${Math.floor(P.compute)} PF`);
       const cd = B.mission?.countdown;
-      setHud("core", cd ? `${cd.owner === B.me ? "" : "DS "}${Math.floor(cd.left / 60)}:${String(Math.floor(cd.left % 60)).padStart(2, "0")}` : B.rogue ? "ONLINE" : null, cd?.label && cd.owner === B.me ? cd.label : null);
+      // A clock that is just a time (Portland's dawn) shows its own label; an enemy Core's countdown is marked DS.
+      const plain = cd?.label === "Dawn";
+      setHud("core", cd ? `${cd.owner === B.me || plain ? "" : "DS "}${Math.floor(cd.left / 60)}:${String(Math.floor(cd.left % 60)).padStart(2, "0")}` : B.rogue ? "ONLINE" : null, cd?.label && (cd.owner === B.me || plain) ? cd.label : null);
       updateMission(now);
       checkRally(now);
       if (P.power.ratio < 1 && !B.lowPower && !B.demo && !B.rogue) say("Insufficient power", now, "warn");
