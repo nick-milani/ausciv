@@ -4,6 +4,7 @@
 //   node tools/voices.mjs              # whatever is missing
 //   node tools/voices.mjs --force      # redo all (with --only <unit>, just that unit)
 //   node tools/voices.mjs --dry        # list, no calls
+//   node tools/voices.mjs --retime     # make the announcer clips on disk snappy (no calls)
 //
 // The key: GEMINI_API_KEY in the environment or in ausciv/.env (gitignored); never printed.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
@@ -42,6 +43,64 @@ function wav(pcm, rate) {
   return Buffer.concat([h, pcm]);
 }
 
+/** Shorten every pause inside the words (below -40 dBFS for over 90 ms) to 60 ms. */
+function squeeze(x, rate) {
+  const th = 0.01, keep = Math.round(0.06 * rate), long = Math.round(0.09 * rate), out = [];
+  let run = 0;
+  for (let i = 0; i < x.length; i++) {
+    if (Math.abs(x[i]) < th) { run++; if (run > keep && run <= long + keep) { /* within a long pause: hold */ } }
+    else {
+      if (run > long) out.length -= run - keep; // the pause was long: drop all but `keep` of it
+      run = 0;
+    }
+    out.push(x[i]);
+  }
+  return Float32Array.from(out);
+}
+
+/** Speed speech up by `factor` without changing its pitch (WSOLA: overlap-add 40 ms grains, each nudged to line up). */
+function stretch(x, rate, factor) {
+  if (factor <= 1.01) return x;
+  const N = Math.round(0.04 * rate) & ~1, Hs = N / 2, Ha = Hs * factor, tol = Math.round(0.012 * rate);
+  const win = Float32Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
+  const n = Math.floor((x.length - N - tol) / Ha);
+  const y = new Float32Array(n * Hs + N), w = new Float32Array(n * Hs + N);
+  let prev = 0; // where the last grain was taken from
+  for (let k = 0; k < n; k++) {
+    const target = Math.round(k * Ha);
+    let pos = target;
+    if (k > 0) { // the offset that best continues the previous grain's natural next half
+      let best = -Infinity;
+      for (let d = -tol; d <= tol; d++) {
+        const p = target + d;
+        if (p < 0 || p + N > x.length) continue;
+        let c = 0;
+        for (let i = 0; i < Hs; i += 2) c += x[p + i] * x[prev + Hs + i];
+        if (c > best) { best = c; pos = p; }
+      }
+    }
+    for (let i = 0; i < N; i++) { y[k * Hs + i] += x[pos + i] * win[i]; w[k * Hs + i] += win[i]; }
+    prev = pos;
+  }
+  for (let i = 0; i < y.length; i++) if (w[i] > 1e-3) y[i] /= w[i];
+  return y;
+}
+
+/** An announcer line made C&C-snappy: pauses squeezed, then sped up (pitch kept) to about 50 ms a character plus 0.3 s
+ *  ("Construction complete." in 1.4 s), never more than 1.7x. Takes and returns a 16-bit mono WAV. */
+function snappy(wavBuf, line) {
+  const rate = wavBuf.readUInt32LE(24), d = wavBuf.indexOf("data") + 8;
+  const pcm = wavBuf.subarray(d, d + wavBuf.readUInt32LE(d - 4));
+  let x = new Float32Array(pcm.length / 2);
+  for (let i = 0; i < x.length; i++) x[i] = pcm.readInt16LE(i * 2) / 32768;
+  x = squeeze(x, rate);
+  const target = 0.3 + 0.05 * line.length;
+  x = stretch(x, rate, Math.min(1.7, x.length / rate / target));
+  const out = Buffer.alloc(x.length * 2);
+  for (let i = 0; i < x.length; i++) out.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767))), i * 2);
+  return wav(out, rate);
+}
+
 async function speak(key, model, voice, direction, line, maxSecs = 4.5) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const r = await fetch(`${API}/models/${model}:generateContent`, {
@@ -68,8 +127,24 @@ async function speak(key, model, voice, direction, line, maxSecs = 4.5) {
   throw new Error(`no take under ${maxSecs} s after retries`);
 }
 
+/** --retime: make the announcer clips already on disk snappy (no API calls). */
+function retime(V) {
+  for (const [fac, u] of Object.entries(V.announcers || {})) for (const [k, line] of (u.ready || []).entries()) {
+    const path = join(OUT, `announcer-${fac}-ready-${k + 1}.m4a`), tmp = path.replace(/\.m4a$/, ".wav");
+    if (!existsSync(path)) continue;
+    execFileSync("afconvert", ["-f", "WAVE", "-d", "LEI16@24000", "-c", "1", path, tmp]);
+    // afconvert writes extra chunks: rebuild a plain WAV from its data chunk.
+    const b = readFileSync(tmp), d = b.indexOf("data") + 8, plain = wav(b.subarray(d, d + b.readUInt32LE(d - 4)), 24000);
+    writeFileSync(tmp, snappy(plain, line));
+    execFileSync("afconvert", ["-f", "m4af", "-d", "aac", "-b", "64000", tmp, path]);
+    rmSync(tmp);
+    console.log(`retimed ${fac} ${k + 1}: "${line}"`);
+  }
+}
+
 async function main() {
   const V = JSON.parse(readFileSync(join(WEB, "data", "voices.json"), "utf8"));
+  if (flag("--retime")) return retime(V);
   const key = apiKey();
   if (!key && !flag("--dry")) { console.error("No Gemini key: add GEMINI_API_KEY=... to ausciv/.env"); process.exit(2); }
   mkdirSync(OUT, { recursive: true });
@@ -121,8 +196,8 @@ async function main() {
         if (flag("--dry")) continue;
         try {
           const tmp = path.replace(/\.m4a$/, ".wav");
-          // Announcers are snappy, C&C-style (Nick: "way too slow"): 0.8 s plus 60 ms a character ("Construction complete." 2.1 s).
-          writeFileSync(tmp, await speak(key, V.model, voice, u.direction, line, 0.8 + 0.06 * line.length));
+          // Announcers are snappy, C&C-style (Nick: "way too slow"): a take of a sane length, then snappy() tightens it.
+          writeFileSync(tmp, snappy(await speak(key, V.model, voice, u.direction, line, 0.8 + 0.09 * line.length), line));
           execFileSync("afconvert", ["-f", "m4af", "-d", "aac", "-b", "64000", tmp, path]);
           rmSync(tmp);
           manifest.announcers[fac][ev].push(`assets/voices/${name}`);
