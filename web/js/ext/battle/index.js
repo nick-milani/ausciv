@@ -1240,7 +1240,7 @@ export function install(app) {
       setHud("core", cd ? `${Math.floor(cd.left / 60)}:${String(Math.floor(cd.left % 60)).padStart(2, "0")}` : B.rogue ? "ONLINE" : null, cd?.label || null);
       updateMission(now);
       checkRally(now);
-      if (P.power.ratio < 1 && !B.lowPower && !B.demo && !B.rogue) say("Insufficient power", now, "warn");
+      if (P.power.ratio < 1 && !B.lowPower && !B.demo && !B.rogue) { say("Insufficient power", now, "warn"); app.campaign?.music?.sfx?.("powerdown", 0.9); }
       B.lowPower = P.power.ratio < 1;
       // Selected units that died or deployed drop out of the selection.
       const live = alive();

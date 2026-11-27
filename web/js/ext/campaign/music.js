@@ -457,6 +457,17 @@ export function createMusic() {
       hiss(t + 0.03, { freq: 900, to: 250, type: "lowpass", dur: 0.25, gain: 0.4 * v, rate: 0.4 }); // the squelch
       for (let k = 0; k < 3; k++) sweep(t + 0.12 + k * 0.06, 420 - k * 90, 180 - k * 40, 0.06, { type: "triangle", gain: 0.12 * v, index: 1.5 }); // gurgles
     },
+    // The base runs short of power: a relay snaps, the generators' whine winds down to nothing under a dying mains hum,
+    // and a few sparks crackle as the lights go out.
+    powerdown: (t, v) => {
+      hiss(t, { freq: 3200, type: "highpass", dur: 0.05, gain: 0.32 * v, rate: 1 }); // the relay
+      sweep(t, 70, 55, 0.12, { type: "square", gain: 0.22 * v }); // its clunk
+      sweep(t + 0.05, 900, 40, 1.9, { type: "sawtooth", gain: 0.13 * v, index: 0.8 }); // the whine winding down
+      sweep(t + 0.05, 450, 30, 2.0, { type: "square", gain: 0.06 * v });
+      sweep(t + 0.05, 110, 24, 2.2, { type: "sine", gain: 0.38 * v, index: 1.5 }); // the hum dying
+      hiss(t + 0.1, { freq: 1200, to: 120, type: "lowpass", dur: 1.6, gain: 0.18 * v, rate: 0.35 }); // the rush draining away
+      for (let k = 0; k < 6; k++) hiss(t + 0.3 + Math.random() * 1.5, { freq: 3500 + Math.random() * 3000, type: "highpass", dur: 0.015 + Math.random() * 0.03, gain: 0.16 * v, rate: 1 });
+    },
     ready: (t) => [523, 659, 784].forEach((f, k) => sweep(t + k * 0.07, f, f, 0.09, { gain: 0.12, index: 0.5 })),
     unit: (t) => [659, 880].forEach((f, k) => sweep(t + k * 0.08, f, f, 0.08, { gain: 0.11, index: 0.5 })),
     place: (t) => { sweep(t, 220, 110, 0.15, { type: "square", gain: 0.15 }); hiss(t, { freq: 700, dur: 0.1, gain: 0.15, rate: 0.5 }); },
