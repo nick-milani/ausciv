@@ -249,7 +249,7 @@ export function install(app) {
   }
   function titleCard() {
     return new Promise((resolve) => {
-      const el = overlay("title-card", `<div class="tc-inner"><h1>AUSCIV</h1>
+      const el = overlay("title-card", `<div class="tc-inner"><h1 class="tc-max"><span class="tc-word">AUSCIV</span><span class="tc-rmx">RMX</span></h1>
         <p>Australia, 2045. The ships stopped. The lights went out. ${save.get().side === "bad" ? "Now the rent is due." : "Now we build it here."}</p></div>`);
       const done = () => { clearTimeout(timer); window.removeEventListener("keydown", done, true); el.classList.add("out"); setTimeout(() => el.remove(), 400); resolve(); };
       const timer = setTimeout(done, 4200);
