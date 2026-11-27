@@ -551,7 +551,9 @@ export function install(app) {
         the Pilbara, fed on raw ore. If that node wakes, Australia becomes a fief. Stop them, and raise a mind of our own from the
         mines up: the Thylacine, with a fair go for every Australian written into its foundations.</p>
         ${missionList()}
-        ${isDone(missionsOf()[0]) ? '<button class="btn" data-a="ending">The Thylacine (ending)</button>' : ""}`);
+        ${missionsOf().every((m) => !m.id || isDone(m)) // the ending opens once every mission is won, not after the first
+          ? '<button class="btn" data-a="ending">The Thylacine (ending)</button>'
+          : '<p class="cp-ending-locked" title="Win all ten missions to wake the Thylacine">The Thylacine (ending) <span>🔒</span></p>'}`);
       campaignPanel.addEventListener("click", (e) => {
         if (e.target.closest(".cp-story")) e.target.closest(".cp-story").classList.toggle("open"); // folded on a phone
         const b = e.target.closest("[data-a]"), a = b?.dataset.a;

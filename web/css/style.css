@@ -1394,3 +1394,6 @@ body.in-battle .hud-slot.offline { display: none; }
   body.in-battle .hud-value { font-size: 13px; letter-spacing: 0; }
   body.in-battle .brand .brand-emblem { width: 20px; height: 20px; font-size: 12px; }
 }
+
+/* The ending, locked until every mission is won: shown like a locked mission. */
+.camp-panel .cp-ending-locked { display: flex; justify-content: space-between; margin: 8px 0 0; color: var(--ink-dim); opacity: .7; font: 13px var(--serif); letter-spacing: .04em; }
