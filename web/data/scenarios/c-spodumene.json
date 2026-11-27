@@ -10,7 +10,13 @@
       "faction": "collective",
       "name": "The Collective",
       "human": true,
-      "credits": 4000
+      "credits": 4000,
+      "notYet": {
+        "items": [
+          "data_centre"
+        ],
+        "why": "Not yet: compute comes with Portland (Mission 6)."
+      }
     },
     {
       "id": 1,

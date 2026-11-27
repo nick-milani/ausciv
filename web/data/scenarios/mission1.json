@@ -10,7 +10,14 @@
       "faction": "collective",
       "name": "The Collective",
       "human": true,
-      "credits": 3500
+      "credits": 3500,
+      "notYet": {
+        "items": [
+          "battery_fab",
+          "data_centre"
+        ],
+        "why": "Not yet: batteries come with Greenbushes (Mission 2), compute with Portland (Mission 6)."
+      }
     },
     {
       "id": 1,

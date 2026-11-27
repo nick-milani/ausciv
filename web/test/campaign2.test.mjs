@@ -153,3 +153,14 @@ test("storms: sight shrinks while one blows (scenario.weather), with storm event
   assert.deepEqual(seen, [true]);
   assert.ok(sim.storm && during < before * 0.6, `sight cut (${before} → ${during} cells)`);
 });
+
+test("the tech ladder: Mission 1 can't build a Battery Fab or a Data Centre yet (locked, with why), Mission 2 can build the fab", () => {
+  const a = boot("mission1");
+  const fab = a.sim.options(0).find((o) => o.item === "battery_fab");
+  assert.equal(fab.status, "locked");
+  assert.match(fab.reason, /Not yet/);
+  assert.equal(a.sim.prereqsMet(0, "data_centre"), false);
+  const b = boot("c-spodumene");
+  assert.notEqual(b.sim.options(0).find((o) => o.item === "battery_fab").reason.slice(0, 7), "Not yet");
+  assert.match(b.sim.options(0).find((o) => o.item === "data_centre").reason, /Not yet/);
+});
