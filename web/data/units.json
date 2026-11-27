@@ -149,7 +149,20 @@
       "radius": 0.48,
       "hp": 900,
       "crush": true,
-      "armour": "heavy"
+      "armour": "heavy",
+      "weapon": {
+        "damage": 9,
+        "range": 2.6,
+        "rof": 1.6,
+        "projectile": "bullet",
+        "vs": {
+          "light": 1.0,
+          "heavy": 0.35,
+          "drone": 0.8,
+          "structure": 0.3
+        }
+      },
+      "note": "Mad Max on a budget: twin roof guns, a supercharged nose, and a whole camp folded on the back."
     },
     "lobbyist": {
       "name": "Lobbyist",
