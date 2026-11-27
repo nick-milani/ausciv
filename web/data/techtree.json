@@ -400,6 +400,76 @@
       "produces": "beasts",
       "faction": "deepseam",
       "note": "Leased livestock, grown to order. Every animal ships with a 400-page EULA and a repossession clause."
+    },
+    "shark_net": {
+      "name": "Shark Net",
+      "role": "seadef",
+      "category": "defences",
+      "cost": 300,
+      "time": 6,
+      "power": 0,
+      "size": [
+        1,
+        1
+      ],
+      "hp": 350,
+      "prereq": [
+        "site_office"
+      ],
+      "faction": "collective",
+      "net": {
+        "radius": 3.0,
+        "slow": 0.35
+      },
+      "note": "Posts on the beach and a net out into the surf. Enemy swimmers and barges within 3 km crawl at a third of their speed."
+    },
+    "buoy_mine": {
+      "name": "Buoy Mine",
+      "role": "seadef",
+      "category": "defences",
+      "cost": 150,
+      "time": 4,
+      "power": 0,
+      "size": [
+        1,
+        1
+      ],
+      "hp": 80,
+      "water": true,
+      "prereq": [
+        "site_office"
+      ],
+      "faction": "collective",
+      "mine": {
+        "trigger": 0.9,
+        "damage": 260,
+        "splash": 1.3,
+        "vs": {
+          "light": 1.0,
+          "heavy": 1.0,
+          "structure": 0
+        }
+      },
+      "note": "Goes in the water. Anything hostile that floats or swims past sets it off. One use."
+    },
+    "lighthouse": {
+      "name": "Lighthouse",
+      "role": "seadef",
+      "category": "defences",
+      "cost": 400,
+      "time": 8,
+      "power": -5,
+      "size": [
+        1,
+        1
+      ],
+      "hp": 500,
+      "sight": 13,
+      "prereq": [
+        "site_office"
+      ],
+      "faction": "collective",
+      "note": "Sweeps the sea: shows everything within 13 km, so the towers can see the landing craft coming."
     }
   },
   "units": {
@@ -559,6 +629,15 @@
       "time": 14,
       "prereq": [
         "gene_vat"
+      ],
+      "faction": "deepseam"
+    },
+    "bilge_barge": {
+      "category": "vehicles",
+      "cost": 600,
+      "time": 10,
+      "prereq": [
+        "motor_pool"
       ],
       "faction": "deepseam"
     }

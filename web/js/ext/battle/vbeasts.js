@@ -8,6 +8,10 @@
 //   drop_bear    Drop Bear: a cyborg koala in a harness under a little quadrotor, red cyber-eye, steel claws
 //   croc_dozer   Croc-Dozer: a two-headed saltie in riveted plate, a steel jaw-guard on one head
 //   laser_shark  SharkTank™: a great white in an aquarium on six crab legs, a mining laser on its head
+// and the Deep Seam's sea craft (Portland), drawn the same way:
+//   bilge_barge  Bilge Barge: a rusted landing barge on balloon tyres, a ramp, a sign; helmets show when it is loaded
+//   lease_vessel Lease Vessel: an ore carrier with a deck gun and a smoking funnel, LEASED on the hull
+// In the sea (A.wet) a swimmer sits low: the waterline hides its feet.
 //
 //   BEASTS[type] = {L, H, minPx, flies}   art length and height in km at nominal size, minimum on-screen length, hovering
 //   drawBeast(g, px, t, e, x, y, F, A, k)   feet at (x, y); k = scale (1 = nominal); t loops cleanly every second
@@ -23,6 +27,8 @@ export const BEASTS = {
   drop_bear: { L: 0.5, H: 1.0, minPx: 22, flies: true },
   croc_dozer: { L: 1.6, H: 0.5, minPx: 32 },
   laser_shark: { L: 1.2, H: 0.9, minPx: 30 },
+  bilge_barge: { L: 1.3, H: 0.7, minPx: 32 },
+  lease_vessel: { L: 2.6, H: 1.0, minPx: 60 },
 };
 
 /** Draw a beast; returns false for any other type. */
@@ -39,7 +45,14 @@ export function drawBeast(g, px, t, e, x, y, F, A = {}, k = 1) {
   g.beginPath(); g.ellipse(0.04, 0.01, BEASTS[e.type].L * 0.42, BEASTS[e.type].L * 0.12, 0, 0, TAU); g.fill();
   g.scale(flip, 1);
   if (hit < 0.1) g.filter = "brightness(3.2) saturate(0)";
-  art(g, px / k, t, { moving, shot, F, id: e.id || 0 });
+  art(g, px / k, t, { moving, shot, F, id: e.id || 0, cargo: e.cargo?.length || 0, wet: !!A.wet, flip });
+  // In the water a swimmer sits low: a band of sea over its feet, a lighter line at the surface.
+  if (A.wet && !BEASTS[e.type].flies && e.type !== "lease_vessel") {
+    const L = BEASTS[e.type].L, d = e.type === "laser_shark" ? 0.22 : 0.09;
+    g.filter = "none";
+    g.fillStyle = "rgba(30,130,160,.82)"; g.fillRect(-L * 0.6, -d, L * 1.2, d + 0.04);
+    g.fillStyle = "rgba(230,250,255,.7)"; g.fillRect(-L * 0.6, -d - 0.012, L * 1.2, 0.014);
+  }
   g.restore();
   return true;
 }
@@ -61,7 +74,7 @@ export function drawBeastDeath(g, px, t, d, age, F, k = 1) {
   g.scale(1, sy || 0.001);
   g.translate(0, L * 0.18);
   if (BEASTS[d.type].flies) g.translate(0, 0.45); // a drop bear's drone cuts out: it lands first
-  art(g, px / k, age < 0.9 ? age * 3 : 0, { moving: age < 0.9, shot: 9, F, id: d.id || 0, dead: true });
+  art(g, px / k, age < 0.9 ? age * 3 : 0, { moving: age < 0.9, shot: 9, F, id: d.id || 0, dead: true, flip });
   g.restore();
   // Little stars over it, cartoon style.
   if (age < 1.2) {
@@ -95,13 +108,19 @@ function leg(g, x, y, a, c, w, knee = 1) {
 }
 /** The gait phase: two strides a second (whole cycles per second, so a cached animation loops cleanly). */
 const gait = (t, id, n = 2) => (t * n + (id % 7) / 7) * TAU;
+/** Text that reads the right way round even on a mirrored (left-facing) unit. */
+function text(g, str, x, y, size, color, flip = 1, bold = true) {
+  g.save(); g.translate(x, y); g.scale(flip, 1);
+  g.fillStyle = color; g.font = `${bold ? "bold " : ""}${size}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(str, 0, 0); g.restore();
+}
 const rivets = (g, x0, x1, y, n, px) => { g.fillStyle = "#d8cfc4"; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(x0 + ((i + 0.5) / n) * (x1 - x0), y, px * 1.2, 0, TAU); g.fill(); } };
 
-// --- the beasts ---------------------------------------------------------------------------------------------------------
+// --- the beasts (and the sea craft) --------------------------------------------------------------------------------------
 
 const ART = {
   // Good Boy™: ginger dingo, plate vest in the faction's colours, a glowing collar with a dangling $ tag.
-  good_boy(g, px, t, { moving, shot, F, id }) {
+  good_boy(g, px, t, { moving, shot, F, id, flip }) {
     const p = gait(t, id, 3), run = moving ? 1 : 0;
     const bob = run * Math.abs(Math.sin(p)) * 0.02, lunge = shot < 0.25 ? Math.sin((shot / 0.25) * Math.PI) * 0.06 : 0;
     const fur = [196, 122, 58], furD = shade(fur, -0.25);
@@ -132,7 +151,7 @@ const ART = {
     ell(g, 0.15, -0.255, 0.018, 0.05, css(F.trim), -0.3);
     const tag = Math.sin(t * TAU * 2 + id) * 0.02;
     ell(g, 0.15 + tag, -0.2, 0.018, 0.018, "#ffd36a", 0, px);
-    g.fillStyle = "#5a3a00"; g.font = `bold ${0.026}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("$", 0.15 + tag, -0.2);
+    text(g, "$", 0.15 + tag, -0.2, 0.026, "#5a3a00", flip);
   },
 
   // Battle Emu: a shaggy body, a long neck, a tiny helmet, legs like a sprinter's, a machine gun on its back.
@@ -259,7 +278,7 @@ const ART = {
   },
 
   // SharkTank™: an aquarium on six jointed crab legs, a great white inside, a mining laser bolted to its head.
-  laser_shark(g, px, t, { moving, shot, F, id }) {
+  laser_shark(g, px, t, { moving, shot, F, id, flip }) {
     const p = gait(t, id, 2), walk = moving ? 1 : 0;
     const bob = walk * Math.abs(Math.sin(p * 1.5)) * 0.015;
     // Six legs: alternating tripods, knees up like a crab's.
@@ -314,7 +333,66 @@ const ART = {
     line(g, [[x0, yt], [x1, yt]], css(F.metal), 0.02);
     for (const x of [x0, x1]) line(g, [[x, yt], [x, yb]], css(F.metal), 0.022);
     g.fillStyle = css(F.trim); g.fillRect(-0.16, yb + 0.012, 0.32, 0.035);
-    g.fillStyle = "#120c0a"; g.font = `bold ${0.03}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("SHARKTANK™", 0, yb + 0.03);
+    text(g, "SHARKTANK™", 0, yb + 0.03, 0.03, "#120c0a", flip);
+  },
+
+  // The Bilge Barge: a rusted box hull on three balloon tyres, a wheelhouse aft, the bow ramp; crews' helmets when loaded.
+  bilge_barge(g, px, t, { moving, shot, F, id, cargo, wet, flip }) {
+    const roll = Math.sin(t * TAU * (wet ? 1 : 2) + id) * (wet ? 0.025 : moving ? 0.01 : 0);
+    g.rotate(roll);
+    const rust = [122, 72, 42];
+    if (!wet) for (const tx of [-0.42, 0, 0.4]) { // balloon tyres
+      ell(g, tx, -0.13, 0.13, 0.13, "#1a1614", 0, px);
+      ell(g, tx, -0.13, 0.05, 0.05, "#4a4440");
+      const a = moving ? t * TAU * 2 : 0; line(g, [[tx, -0.13], [tx + Math.cos(a) * 0.11, -0.13 + Math.sin(a) * 0.11]], "#3a3430", 0.015);
+    }
+    // Hull, rust streaks, a waterline stripe.
+    shape(g, [[-0.62, -0.2], [0.5, -0.2], [0.62, -0.42], [-0.62, -0.42]], css(rust), px);
+    g.strokeStyle = "rgba(60,30,14,.6)"; g.lineWidth = 0.012;
+    for (let i = 0; i < 7; i++) { const x = -0.55 + i * 0.16; g.beginPath(); g.moveTo(x, -0.41); g.lineTo(x + 0.02, -0.25 - (i % 3) * 0.03); g.stroke(); }
+    line(g, [[-0.62, -0.24], [0.52, -0.24]], css(F.trim), 0.02);
+    // The bow ramp, raised (it drops while unloading would need state; it bobs instead).
+    shape(g, [[0.5, -0.2], [0.62, -0.42], [0.66, -0.56], [0.56, -0.34]], css(shade(rust, -0.15)), px);
+    // The wheelhouse aft, the sign on its side, a beacon.
+    shape(g, [[-0.6, -0.42], [-0.3, -0.42], [-0.3, -0.66], [-0.58, -0.66]], css(F.body), px);
+    g.fillStyle = "rgba(160,220,240,.7)"; g.fillRect(-0.55, -0.63, 0.2, 0.07);
+    g.fillStyle = "#f0e8d0"; g.fillRect(-0.2, -0.41, 0.5, 0.1);
+    text(g, "NOW BOARDING", 0.05, -0.375, 0.042, "#1a1210", flip);
+    text(g, "GROUP EXPENDABLE", 0.05, -0.335, 0.03, "#1a1210", flip, false);
+    if (Math.floor(t * 3) % 2) ell(g, -0.45, -0.7, 0.03, 0.03, css(F.trim));
+    // The pintle gun.
+    line(g, [[0.2, -0.42], [0.2, -0.5], [0.42 + (shot < 0.15 ? -0.02 : 0), -0.5]], "#26222a", 0.02);
+    // Helmets of whoever is aboard.
+    for (let i = 0; i < Math.min(6, cargo); i++) {
+      const hx = -0.2 + (i % 3) * 0.16, hy = -0.46 - Math.floor(i / 3) * 0.03;
+      g.fillStyle = "#3a3634"; g.beginPath(); g.ellipse(hx, hy, 0.05, 0.035, 0, Math.PI, TAU); g.fill();
+    }
+  },
+
+  // The Lease Vessel: a long ore carrier, ore heaped in its holds, bridge and funnel aft, a deck gun forward.
+  lease_vessel(g, px, t, { shot, F, id, flip }) {
+    const pitch = Math.sin(t * TAU * 0.5 + id) * 0.012;
+    g.rotate(pitch);
+    const hull = [44, 40, 44];
+    shape(g, [[-1.3, -0.1], [1.15, -0.1], [1.35, -0.42], [-1.3, -0.42]], css(hull), px); // hull
+    shape(g, [[-1.3, -0.1], [1.15, -0.1], [1.2, -0.18], [-1.3, -0.18]], "#8a2018"); // red below the waterline
+    line(g, [[-1.3, -0.42], [1.35, -0.42]], css(F.trim), 0.02);
+    text(g, "LEASED", -0.1, -0.29, 0.11, "#e8e0d0", flip);
+    // Ore heaped in the holds.
+    for (const hx of [-0.3, 0.15, 0.6]) shape(g, [[hx - 0.2, -0.42], [hx + 0.2, -0.42], [hx + 0.05, -0.56], [hx - 0.08, -0.55]], "#b84a22", px);
+    // Bridge and funnel aft, the funnel's ember band, smoke.
+    shape(g, [[-1.25, -0.42], [-0.75, -0.42], [-0.78, -0.78], [-1.2, -0.78]], "#d8d4cc", px);
+    for (let i = 0; i < 3; i++) { g.fillStyle = "rgba(40,60,80,.85)"; g.fillRect(-1.18 + i * 0.14, -0.72, 0.1, 0.06); }
+    shape(g, [[-1.12, -0.78], [-0.92, -0.78], [-0.95, -1.02], [-1.1, -1.02]], css(F.body), px);
+    line(g, [[-1.11, -0.92], [-0.94, -0.92]], css(F.trim), 0.03);
+    for (let i = 0; i < 4; i++) { const u = (t * 0.5 + i / 4) % 1; ell(g, -1.02 - u * 0.35, -1.06 - u * 0.4, 0.06 + u * 0.12, 0.05 + u * 0.1, `rgba(40,36,36,${(0.55 * (1 - u)).toFixed(2)})`); }
+    // A crane between the holds.
+    line(g, [[0.38, -0.42], [0.38, -0.85], [0.75, -0.6]], "#c8a040", 0.022);
+    // The deck gun forward: a turret, the barrel kicking back when it fires.
+    const kick = shot < 0.25 ? (1 - shot / 0.25) * 0.08 : 0;
+    ell(g, 1.0, -0.47, 0.11, 0.07, css(F.body), 0, px);
+    line(g, [[1.02, -0.5], [1.35 - kick, -0.58]], "#1e1a1e", 0.04);
+    if (shot < 0.12) ell(g, 1.4, -0.59, 0.08, 0.06, "rgba(255,200,90,.9)");
   },
 };
 

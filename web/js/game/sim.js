@@ -27,6 +27,8 @@
 //   {type: "attack", ids, target}    chase and fire at one enemy until it dies
 //   {type: "attackmove", ids, x, y}  move, fighting anything met on the way
 //   {type: "capture", ids, target}   lobbyists walk into an enemy building and take it over
+//   {type: "board", ids, target}     foot units climb into a transport (units.json "transport"); they leave the map
+//   {type: "unload", ids}            transports put everyone aboard on the nearest dry land
 //   {type: "sell", id}               sell a building (50% back; the Compact's kickbacks: 100%)
 //   {type: "repair", ids, on?}       repair buildings (on: true/false, else toggle): health comes back over time,
 //                                    paid as it goes (economy.repair_per_second of max hp, economy.repair_cost of the
@@ -52,7 +54,7 @@
 // The economy is the spec's thesis: raw ore exported pays 1x at once; refined by an Ore Processor it pays 3x, but
 // over time; with a powered Battery Fab, manufactured, 10x. Power supply versus demand scales every production
 // rate (never below economy.low_power_floor) and switches turrets off when short.
-import { createGrid } from "./grid.js";
+import { createGrid, withCost } from "./grid.js";
 import { findPath, smoothPath } from "./path.js";
 import { mulberry32 } from "./rng.js";
 import { assaultStep, ASSAULT_EVERY } from "./tactics.js";
@@ -95,6 +97,21 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   let result = null;
   const baseCost = Float32Array.from(grid.cost); // the terrain's own cost, under any buildings
   const occupied = new Int32Array(grid.size); // building id per cell, 0 = none
+  // Movement layers (Portland): land units use the grid itself; amphibious units (units.json "amphibious") also cross
+  // water; naval units ("naval") only water. Each layer keeps its own terrain cost; buildings block every layer.
+  const waterIds = new Set((grid.tables?.ground || []).filter((g) => g.key === "deep" || g.key === "shallows").map((g) => g.id));
+  const water = new Uint8Array(grid.size);
+  for (let i = 0; i < grid.size; i++) water[i] = waterIds.has(grid.ground[i]) ? 1 : 0;
+  const WATER_COST = 1;
+  const layerBase = {
+    amphibious: Float32Array.from(baseCost, (c, i) => (water[i] ? WATER_COST : c)),
+    naval: Float32Array.from(baseCost, (c, i) => (water[i] ? WATER_COST : 0)),
+  };
+  const layers = { land: grid };
+  for (const k of Object.keys(layerBase)) layers[k] = withCost(grid, Float32Array.from(layerBase[k]));
+  const modeOf = (e) => (types[e.type]?.naval ? "naval" : types[e.type]?.amphibious ? "amphibious" : "land");
+  const layerOf = (e) => layers[modeOf(e)];
+  const inWater = (e) => water[grid.cellAt(e.x, e.y)] === 1;
 
   // --- players ---------------------------------------------------------------------------------------------------
   const players = {};
@@ -140,14 +157,16 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     const e = {
       id: nextId++, type, owner, kind: "building", cx, cy, w, h, cells,
       x: grid.ox + cx + w / 2, y: grid.oy + cy + h / 2, px: 0, py: 0, dir: 0,
-      radius: Math.max(w, h) / 2, sight: 4 + Math.max(w, h) / 2, speed: 0, hp: b.hp || 500, maxHp: b.hp || 500,
+      radius: Math.max(w, h) / 2, sight: b.sight || 4 + Math.max(w, h) / 2, speed: 0, hp: b.hp || 500, maxHp: b.hp || 500,
       armour: "structure", weapon: b.weapon || null, cooldown: 0, target: 0, rally: null, powered: true, role: b.role,
     };
     e.px = e.x;
     e.py = e.y;
     for (const c of cells) {
       occupied[c] = e.id;
+      if (b.mine) continue; // a buoy mine floats: everything passes over it (and sets it off)
       grid.cost[c] = 0;
+      for (const k of Object.keys(layerBase)) layers[k].cost[c] = 0;
     }
     entities.push(e);
     owners.add(owner);
@@ -271,6 +290,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         const c = y * grid.W + x;
         cells.push(c);
         if (occupied[c]) reason ||= "Blocked by a building";
+        else if (b.water) { if (!water[c]) reason ||= "Goes in the water"; }
         else if (baseCost[c] <= 0) reason ||= "Can't build on water or rock";
       }
     }
@@ -304,14 +324,14 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   };
 
   /** Free cells around a target for n units: breadth-first from the target over passable cells. */
-  function slotsAround(target, n) {
+  function slotsAround(target, n, L = grid) {
     const out = [];
     const seen = new Set([target]);
     let ring = [target];
     while (ring.length && out.length < n) {
       const next = [];
       for (const c of ring) {
-        if (grid.passable(c)) out.push(c);
+        if (L.passable(c)) out.push(c);
         if (out.length >= n) break;
         const cx = c % grid.W, cy = (c / grid.W) | 0;
         for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
@@ -334,9 +354,10 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       e.moving = true;
       return true;
     }
-    const from = grid.nearestPassable(grid.cellAt(e.x, e.y));
-    const to = grid.nearestPassable(grid.cellAt(tx, ty));
-    const cells = smoothPath(grid, findPath(grid, from, to));
+    const L = layerOf(e);
+    const from = L.nearestPassable(grid.cellAt(e.x, e.y));
+    const to = L.nearestPassable(grid.cellAt(tx, ty));
+    const cells = smoothPath(L, findPath(L, from, to));
     if (!cells) { e.path = null; e.moving = false; return false; }
     const pts = cells.slice(1).map((c) => grid.center(c));
     if (pts.length) pts[pts.length - 1] = grid.cellAt(tx, ty) === to ? [tx, ty] : grid.center(to);
@@ -356,12 +377,14 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       e.order = { type: cmd.attackmove ? "attackmove" : "move", x: cmd.x, y: cmd.y };
       e.target = 0;
     }
-    const target = grid.nearestPassable(grid.cellAt(cmd.x, cmd.y));
+    // A group that all swims (or all sails) moves on its own layer, so it can be sent out over the water.
+    const L = units.every((e) => modeOf(e) === modeOf(units[0])) ? layerOf(units[0]) : units.every((e) => modeOf(e) !== "land") ? layers.amphibious : grid;
+    const target = L.nearestPassable(grid.cellAt(cmd.x, cmd.y));
     if (target < 0) return;
     const groupSpeed = units.length > 1 ? Math.min(...units.map((e) => e.speed)) : 0;
     // Infantry pack two to a cell; vehicles one.
     const need = units.reduce((a, e) => a + (e.kind === "infantry" ? 0.5 : 1), 0);
-    const slots = slotsAround(target, Math.ceil(need) + 1);
+    const slots = slotsAround(target, Math.ceil(need) + 1, L);
     // Greedy assignment: the unit nearest each slot (slots in order from the target outwards) takes it.
     const free = [...units];
     let s = 0, half = null;
@@ -546,7 +569,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     }
   }
 
-  const MANUAL = new Set(["move", "stop", "attack", "attackmove", "capture", "harvest"]);
+  const MANUAL = new Set(["move", "stop", "attack", "attackmove", "capture", "harvest", "board"]);
   function apply(cmd) {
     if (MANUAL.has(cmd.type) && !cmd.keepAssault && cmd.ids) for (const e of byId(cmd.ids)) { e.assault = false; e.assaultTarget = 0; }
     switch (cmd.type) {
@@ -562,6 +585,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       case "attack": return doAttack(cmd);
       case "attackmove": return doMove({ ...cmd, attackmove: true });
       case "capture": return doCapture(cmd);
+      case "board": return doBoard(cmd);
+      case "unload": return doUnload(cmd);
       case "sell": return doSell(cmd);
       case "repair":
         for (const b of byId(cmd.ids || [cmd.id])) {
@@ -797,6 +822,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     let best = null, bd = Infinity;
     for (const t of entities) {
       if (ofTeam(t.owner, e.owner) || t.hp <= 0 || !seen(e.owner, t)) continue;
+      if (t.kind === "building" && tech.buildings[t.type]?.mine) continue; // mines bob under the surface: nobody aims at them
       if (e.kind === "building" && (e.weapon.vs[t.armour] ?? 1) < 0.3 && t.armour !== "drone") continue;
       const d = reach(e, t);
       if (d <= range && (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && t.id < best.id))) { bd = d; best = t; }
@@ -891,7 +917,15 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   function removeEntity(e) {
     const k = entities.indexOf(e);
     if (k >= 0) entities.splice(k, 1);
-    if (e.kind === "building") for (const c of e.cells) { occupied[c] = 0; grid.cost[c] = baseCost[c]; }
+    if (e.kind === "building") for (const c of e.cells) {
+      occupied[c] = 0; grid.cost[c] = baseCost[c];
+      for (const k of Object.keys(layerBase)) layers[k].cost[c] = layerBase[k][c];
+    }
+    // A transport that goes down takes its passengers with it.
+    for (const u of e.cargo || []) {
+      events.push({ type: "death", id: u.id, owner: u.owner, item: u.type, kind: u.kind, x: e.x, y: e.y, by: e.owner });
+      player(u.owner).losses++;
+    }
   }
 
   function capture() {
@@ -917,7 +951,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     if (result) return;
     for (const P of Object.values(players)) {
       if (P.defeated) continue;
-      const alive = entities.some((e) => e.owner === P.id && (e.kind === "building" || e.type === "mobile_camp"));
+      const alive = entities.some((e) => e.owner === P.id && ((e.kind === "building" && !tech.buildings[e.type]?.mine) || e.type === "mobile_camp"));
       if (alive) P.hadBase = true;
       else if (P.hadBase) { P.defeated = true; events.push({ type: "defeated", owner: P.id }); }
     }
@@ -934,9 +968,14 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
 
   function move(e) {
     if (!e.moving || !e.path) return;
-    const terrain = grid.costAt(grid.cellAt(e.x, e.y)) || 1;
+    const cell = grid.cellAt(e.x, e.y);
+    const terrain = layerOf(e).costAt(cell) || 1;
     const surge = player(e.owner).surge > 0 ? SURGE_BOOST : 1;
     let budget = ((e.groupSpeed || e.speed) * (e.speedMult || 1) * surge * DT) / (e.flies ? 1 : terrain);
+    if (!e.flies && water[cell]) {
+      budget *= types[e.type]?.swim || 1; // a shark is quicker in the sea than on its crab legs
+      if (netSlow(e) < 1) { budget *= netSlow(e); e.snared = tick; } // tangled in an enemy shark net
+    }
     while (budget > 0 && e.wp < e.path.length) {
       const [tx, ty] = e.path[e.wp];
       const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
@@ -953,6 +992,82 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       }
     }
     if (e.wp >= e.path.length) { e.moving = false; e.path = null; }
+  }
+
+  /** Shark nets (techtree "net": {radius, slow}): enemy units in the water within reach of one are slowed. */
+  function netSlow(e) {
+    let k = 1;
+    for (const b of entities) {
+      const n = b.kind === "building" && tech.buildings[b.type]?.net;
+      if (!n || ofTeam(b.owner, e.owner) || b.hp <= 0) continue;
+      if (Math.hypot(b.x - e.x, b.y - e.y) <= n.radius) k = Math.min(k, n.slow);
+    }
+    return k;
+  }
+
+  /** Buoy mines (techtree "mine": {trigger, damage, splash}): an enemy that comes close sets one off; it is spent. */
+  function mines() {
+    for (const m of entities) {
+      const def = m.kind === "building" && m.hp > 0 && tech.buildings[m.type]?.mine;
+      if (!def) continue;
+      const hit = entities.some((e) => e.kind !== "building" && !e.flies && e.hp > 0 && !ofTeam(e.owner, m.owner)
+        && Math.hypot(e.x - m.x, e.y - m.y) <= def.trigger);
+      if (!hit) continue;
+      events.push({ type: "impact", kind: "shell", x: m.x, y: m.y });
+      events.push({ type: "mine", id: m.id, owner: m.owner, x: m.x, y: m.y });
+      for (const e of [...entities]) {
+        if (e.kind === "building" || e.flies || e.hp <= 0 || ofTeam(e.owner, m.owner)) continue;
+        if (Math.hypot(e.x - m.x, e.y - m.y) <= def.splash) damage(e, def.damage * (def.vs?.[e.armour] ?? 1), { owner: m.owner, kind: "shell", from: m.id });
+      }
+      m.hp = 0;
+      events.push({ type: "death", id: m.id, owner: m.owner, item: m.type, kind: "building", x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, by: m.owner });
+    }
+  }
+
+  // --- transports (the Bilge Barge) ------------------------------------------------------------------------------------
+  // units.json "transport": {capacity}. A foot unit (or a small beast) ordered aboard walks to the barge and leaves the
+  // map: it rides in barge.cargo, out of every list, until an unload puts it on the nearest dry land.
+  const boards = (e) => e.kind === "infantry";
+  function doBoard(cmd) {
+    const barge = byId([cmd.target])[0];
+    if (!barge || !types[barge.type]?.transport) return;
+    for (const e of byId(cmd.ids)) {
+      if (!boards(e) || e.owner !== barge.owner) continue;
+      e.order = { type: "board", target: barge.id };
+      e.target = 0;
+      routeTo(e, barge.x, barge.y);
+    }
+  }
+  function boardStep() {
+    for (const e of [...entities]) {
+      if (e.order?.type !== "board" || e.hp <= 0) continue;
+      const barge = entities.find((x) => x.id === e.order.target);
+      const cap = barge && types[barge.type]?.transport?.capacity;
+      if (!barge || barge.hp <= 0 || (barge.cargo?.length || 0) >= cap) { e.order = null; continue; }
+      if (Math.hypot(barge.x - e.x, barge.y - e.y) > barge.radius + e.radius + 0.7) {
+        if (!e.moving || (e.repath = (e.repath || 0) - 1) <= 0) { e.repath = 20; routeTo(e, barge.x, barge.y); }
+        continue;
+      }
+      (barge.cargo ||= []).push(e);
+      e.order = null; e.path = null; e.moving = false; e.target = 0;
+      entities.splice(entities.indexOf(e), 1);
+      events.push({ type: "board", id: e.id, into: barge.id, owner: e.owner, x: e.x, y: e.y });
+    }
+  }
+  function doUnload(cmd) {
+    for (const barge of byId(cmd.ids || [cmd.id])) {
+      if (!barge.cargo?.length) continue;
+      const shore = grid.nearestPassable(grid.cellAt(barge.x, barge.y), 6);
+      if (shore < 0) { events.push({ type: "unload-failed", id: barge.id, owner: barge.owner }); continue; } // out at sea
+      const slots = slotsAround(shore, barge.cargo.length);
+      barge.cargo.forEach((u, k) => {
+        const [x, y] = grid.center(slots[Math.min(k, slots.length - 1)]);
+        Object.assign(u, { x, y, px: x, py: y, guard: [x, y], order: null, moving: false, path: null });
+        entities.push(u);
+      });
+      events.push({ type: "unload", id: barge.id, owner: barge.owner, n: barge.cargo.length, x: barge.x, y: barge.y });
+      barge.cargo = [];
+    }
   }
 
   // Crushing: a big vehicle (units.json "crush") that drives over an enemy foot soldier squashes it, C&C style.
@@ -1059,6 +1174,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     for (const e of entities) fight(e, ents);
     flyProjectiles(ents);
     capture();
+    boardStep();
+    mines();
     repairStep();
     reap();
     // Arrived: a unit on a plain move or attack-move takes up its new post there.
@@ -1088,6 +1205,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
 
   const api = {
     grid, entities, fog, types, tech, eco, players, ore, projectiles, issue, step, hash, rng, canPlace, options, prereqsMet,
+    water, modeOf,
     spawn: spawnUnit, spawnBuilding, player, exitPoint, reach, ownsRole, producerOf, ofTeam, nearestOre,
     occupiedAt: (c) => occupied[c],
     /** End the battle now (a mission's win or loss); the first result stands. */

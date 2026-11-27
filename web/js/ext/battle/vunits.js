@@ -486,7 +486,7 @@ export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
   }
   // A beast's bite or laser shows in its own pose (a jaw snap, a lunge): a few attack frames go in the cache too.
   const atk = beast && (A.shotAge ?? 9) < 0.5 ? Math.floor((A.shotAge ?? 9) / 0.1) : -1;
-  const key = `${e.type}|${fid(F)}|${kind ? A.skin ?? 3 : 0}|${bucket(e.dir || 0, 32)}|${spec?.gun ? bucket(A.aim ?? e.dir ?? 0, 32) : 0}|${load}|${frame}|${atk}|${S}`;
+  const key = `${e.type}|${fid(F)}|${kind ? A.skin ?? 3 : 0}|${bucket(e.dir || 0, 32)}|${spec?.gun ? bucket(A.aim ?? e.dir ?? 0, 32) : 0}|${load}|${frame}|${atk}|${A.wet ? 1 : 0}|${e.cargo?.length || 0}|${S}`;
   let hit = spriteCache.get(key);
   if (hit) { spriteCache.delete(key); spriteCache.set(key, hit); } // most recently used goes last
   else {

@@ -229,3 +229,70 @@ test("beasts: only the Deep Seam breeds them, only at a Gene Vat; bites and the 
   assert.ok(seen.some((e) => e.type === "shot" && e.id === shark.id && e.kind === "laser"), "the shark fired its laser");
   assert.ok(rig.hp < units.types.war_rig.hp);
 });
+
+// --- Portland units on the Port Hedland coast: swimming, sailing, the Bilge Barge, mines, nets and the lighthouse ---
+test("the sea: swimmers and ships cross water, land units can't; a barge carries crews; mines blow, nets snare", () => {
+  const coast = load("tactical/port_hedland.json");
+  const sim = createSim({ map: coast, unitTypes: units, techtree, seed: 6,
+    scenario: { players: [{ id: 0, faction: "deepseam", credits: 5000 }, { id: 1, faction: "collective", credits: 5000 }], units: [] } });
+  const G = sim.grid, wet = (i) => G.ground[i] <= 1;
+  // A beach cell with open sea 6 cells straight north of it (and water all the way).
+  let beach = -1;
+  for (let i = G.W * 10; i < G.size && beach < 0; i++) {
+    if (!G.passable(i)) continue;
+    let ok = true;
+    for (let k = 1; k <= 8 && ok; k++) ok = wet(i - k * G.W);
+    if (ok) beach = i;
+  }
+  assert.ok(beach >= 0, "found a beach");
+  const [bx, by] = G.center(beach), seaY = by - 6;
+  const send = (u) => { sim.issue({ type: "move", ids: [u.id], x: bx, y: seaY }); for (let t = 0; t < 30 * TICK_HZ; t++) sim.step(); return Math.abs(u.y - seaY) < 1; };
+  assert.ok(send(sim.spawn({ type: "croc_dozer", owner: 0, x: bx, y: by })), "a croc swims out to sea");
+  const tank = sim.spawn({ type: "drill_tank", owner: 0, x: bx + 1, y: by });
+  send(tank);
+  assert.ok(!wet(G.cellAt(tank.x, tank.y)), "a drill tank stays on land");
+  const ship = sim.spawn({ type: "lease_vessel", owner: 0, x: bx, y: seaY - 1 });
+  sim.issue({ type: "move", ids: [ship.id], x: bx, y: by + 5 }); // inland: it stops at the water's edge
+  for (let t = 0; t < 30 * TICK_HZ; t++) sim.step();
+  assert.ok(wet(G.cellAt(ship.x, ship.y)), "the ship never leaves the water");
+
+  // The barge: two crews board on the beach, ride out and back, and land again.
+  const barge = sim.spawn({ type: "bilge_barge", owner: 0, x: bx + 2, y: by });
+  const crews = [0, 1].map((k) => sim.spawn({ type: "private_security", owner: 0, x: bx + 2.5 + k * 0.3, y: by + 0.8 }));
+  sim.issue({ type: "board", ids: crews.map((c) => c.id), target: barge.id });
+  for (let t = 0; t < 10 * TICK_HZ; t++) sim.step();
+  assert.equal(barge.cargo?.length, 2, "both crews aboard");
+  assert.ok(!sim.entities.includes(crews[0]), "passengers leave the map");
+  sim.issue({ type: "move", ids: [barge.id], x: bx + 2, y: seaY });
+  for (let t = 0; t < 20 * TICK_HZ; t++) sim.step();
+  assert.ok(wet(G.cellAt(barge.x, barge.y)), "the barge drives into the sea");
+  sim.issue({ type: "move", ids: [barge.id], x: bx + 2, y: by });
+  for (let t = 0; t < 20 * TICK_HZ; t++) sim.step();
+  sim.issue({ type: "unload", ids: [barge.id] });
+  sim.step(); sim.step();
+  assert.equal(barge.cargo.length, 0);
+  assert.ok(crews.every((c) => sim.entities.includes(c) && G.passable(G.cellAt(c.x, c.y))), "they land on dry ground");
+
+  // A Collective buoy mine in the water blows when an enemy swims by; it is spent.
+  const mineCell = beach - 3 * G.W; // known sea
+  assert.ok(wet(mineCell));
+  const mine = sim.spawnBuilding({ type: "buoy_mine", owner: 1, cx: mineCell % G.W, cy: Math.floor(mineCell / G.W) });
+  const [mx, my] = G.center(mineCell);
+  const swimmer = sim.spawn({ type: "croc_dozer", owner: 0, x: mx + 3, y: my });
+  sim.issue({ type: "move", ids: [swimmer.id], x: mx - 3, y: my });
+  const seen = [];
+  for (let t = 0; t < 10 * TICK_HZ; t++) { sim.step(); seen.push(...sim.events); }
+  assert.ok(seen.some((e) => e.type === "mine" && e.id === mine.id), "the mine went off");
+  assert.ok(swimmer.hp < units.types.croc_dozer.hp && !sim.entities.includes(mine));
+
+  // A shark net slows enemy swimmers near it; the lighthouse sees far.
+  const net = sim.spawnBuilding({ type: "shark_net", owner: 1, cx: beach % G.W - 1, cy: Math.floor(beach / G.W) });
+  const [fx, fy] = G.center(beach - 2 * G.W); // in the surf, two cells off the beach
+  const fish = sim.spawn({ type: "laser_shark", owner: 0, x: fx, y: fy });
+  fish.weapon = null; // just swimming
+  sim.issue({ type: "move", ids: [fish.id], x: fx - 6, y: fy });
+  for (let t = 0; t < 2 * TICK_HZ; t++) sim.step();
+  assert.ok(fish.snared, "the net snared the shark");
+  const light = sim.spawnBuilding({ type: "lighthouse", owner: 1, cx: beach % G.W + 8, cy: Math.floor(beach / G.W) + 1 });
+  assert.equal(light.sight, techtree.buildings.lighthouse.sight);
+});

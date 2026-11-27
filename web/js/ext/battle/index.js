@@ -64,6 +64,7 @@ export function install(app) {
     <button class="btn" data-act="home" title="Send the selection, or the army, back to the base (R)">Defend base</button>
     <button class="btn" data-act="stop" title="Stop the selection (G)">Stop</button>
     <button class="btn" data-act="deploy" title="Unpack the mobile camp into a Site Office here" hidden>Deploy</button>
+    <button class="btn" data-act="unload" title="Drop the ramp: everyone aboard steps off onto the nearest dry land (U)" hidden>Unload</button>
     <button class="btn" data-act="harvest" title="Send the selected haul crawlers back to harvesting" hidden>Harvest</button>
     <button class="btn" data-act="repair" title="Repair the selected buildings (or stop repairing them)" hidden>Repair</button>
     <button class="btn" data-act="sell" title="Sell this building (50% back)" hidden>Sell</button>
@@ -78,6 +79,7 @@ export function install(app) {
     else if (act === "home") defendBase();
     else if (act === "stop") stop();
     else if (act === "deploy") deploy();
+    else if (act === "unload") unload();
     else if (act === "harvest") harvestSelected();
     else if (act === "sell") sellSelected();
     else if (act === "repair") { const ids = selEntities().filter((e) => e.kind === "building" && e.owner === B.me).map((e) => e.id); if (ids.length) B.sim.issue({ type: "repair", owner: B.me, ids }); }
@@ -165,6 +167,9 @@ export function install(app) {
     hud.querySelector(".battle-sel").textContent = n === 1 ? (B.sim.types[sel[0].type]?.name || B.sim.tech.buildings[sel[0].type]?.name || sel[0].type)
       : n ? `${n} selected` : "";
     hud.querySelector('[data-act="deploy"]').hidden = !sel.some((e) => e.type === "mobile_camp");
+    const ub = hud.querySelector('[data-act="unload"]'), loaded = sel.filter((e) => e.cargo?.length);
+    ub.hidden = !loaded.length;
+    if (loaded.length) ub.textContent = `Unload (${loaded.reduce((a, e) => a + e.cargo.length, 0)})`;
     hud.querySelector('[data-act="harvest"]').hidden = !sel.some((e) => e.job);
     hud.querySelector('[data-act="sell"]').hidden = !(sel.length === 1 && sel[0].kind === "building");
     const fixable = sel.filter((e) => e.kind === "building" && e.owner === B.me && (e.hp < e.maxHp || e.repairing));
@@ -246,6 +251,15 @@ export function install(app) {
       B.marker = { x, y, t0: performance.now(), ore: true };
       return;
     }
+    // One of your own transports: foot soldiers (and small beasts) climb aboard.
+    const ride = pickUnit(B.sim.entities.filter((e) => e.owner === B.me && B.sim.types[e.type]?.transport), x, y, 0.6);
+    const riders = units.filter((e) => e.kind === "infantry");
+    if (ride && riders.length) {
+      B.sim.issue({ type: "board", ids: riders.map((e) => e.id), target: ride.id });
+      B.marker = { x: ride.x, y: ride.y, t0: performance.now() };
+      voice(riders, "move");
+      return;
+    }
     // An enemy (unit, or a building whose footprint was clicked): fighters attack it, lobbyists capture a building.
     const enemyBuilding = !enemy && B.sim.entities.find((b) => b.kind === "building" && b.owner !== B.me
       && x >= g.ox + b.cx && x < g.ox + b.cx + b.w && y >= g.oy + b.cy && y < g.oy + b.cy + b.h && f.explored[g.cellAt(b.x, b.y)]);
@@ -297,6 +311,10 @@ export function install(app) {
   }
   function stop() {
     if (B.selected.length) B.sim.issue({ type: "stop", ids: B.selected });
+  }
+  function unload() {
+    const ids = selEntities().filter((e) => e.cargo?.length && e.owner === B.me).map((e) => e.id);
+    if (ids.length) B.sim.issue({ type: "unload", ids });
   }
   function deploy() {
     for (const e of selEntities()) if (e.type === "mobile_camp") B.sim.issue({ type: "deploy", id: e.id });
@@ -388,6 +406,10 @@ export function install(app) {
       else if (ev.type === "death" && mineEv) say(ev.kind === "building" ? "Building lost" : "Unit lost", now, "warn", ev.kind === "building" ? 3000 : 6000);
       else if (ev.type === "captured" && ev.from === B.me) say("Building captured by a lobbyist", now, "alarm", 3000);
       else if (ev.type === "captured" && mineEv) say("Building captured", now, "", 3000);
+      else if (ev.type === "board" && mineEv) say("All aboard", now, "", 1500);
+      else if (ev.type === "unload" && mineEv) say("Ramp down: troops ashore", now, "", 1500);
+      else if (ev.type === "unload-failed" && mineEv) say("Too far out: bring it to the beach to unload", now, "warn", 2500);
+      else if (ev.type === "mine" && !mineEv) say("Mine!", now, "alarm", 2500);
       else if (ev.type === "sold" && mineEv) say(ev.kickback ? "Kickback received" : "Building sold", now, "", 1000);
       else if (ev.type === "surge" && mineEv) say("SURGE! Feel the vibe", now, "", 1000);
     }
@@ -761,6 +783,7 @@ export function install(app) {
     else if (k === " ") { e.preventDefault(); if (B.alertAt) centreOn(B.alertAt[0], B.alertAt[1]); }
     else if (k === "q") selectSameType(new Set(selEntities().filter((u) => u.kind !== "building").map((u) => u.type)));
     else if (k === "x") scatter();
+    else if (k === "u") unload();
     else if (k === "Tab") { e.preventDefault(); sidebar.cycleTab(e.shiftKey ? -1 : 1); }
     else if (k === "Delete" || k === "Backspace") {
       const b = selEntities().find((u) => u.kind === "building");
@@ -841,6 +864,7 @@ export function install(app) {
       for (const e of ents) {
         // Enemy units show only while in sight; enemy buildings stay on the map once scouted.
         if (e.owner !== B.me && !(e.kind === "building" ? f.explored : f.visible)[g.cellAt(e.x, e.y)]) continue;
+        if (e.owner !== B.me && e.kind === "building" && B.sim.tech.buildings[e.type]?.mine) continue; // enemy mines stay hidden
         const tsec = now / 1000, F = factionOf(B.factionOf[e.owner]);
         const an = B.effects.animOf(e.id, now);
         const byId = (id) => B.sim.entities.find((u) => u.id === id);
@@ -862,7 +886,9 @@ export function install(app) {
           const x = e.px + (e.x - e.px) * a, y = e.py + (e.y - e.py) * a;
           B.effects.note(e);
           const skin = Math.floor((((e.id * 2654435761) >>> 0) / 4294967296) * 8);
-          if (!drawUnitV(ctx, px, tsec, e, x, y, F, { ...an, aim, skin })) drawUnit(ctx, e, x, y, B.factionOf[e.owner], px, now / 1000);
+          const wet = !e.flies && B.sim.water?.[g.cellAt(x, y)];
+          if (wet) drawWake(ctx, e, x, y, px, tsec);
+          if (!drawUnitV(ctx, px, tsec, e, x, y, F, { ...an, aim, skin, wet })) drawUnit(ctx, e, x, y, B.factionOf[e.owner], px, now / 1000);
         }
       }
       for (const e of ents) {
@@ -935,6 +961,21 @@ export function install(app) {
   };
   /** Targeting: when you order an attack, red brackets snap onto the target from wide and lock on (then pulse while it
    * lives); whatever your selected units are shooting at keeps small red corners. Drawn over the units. */
+  /** A unit in the sea: a foam ring that rolls around it, and a V of wake behind it when it moves. */
+  function drawWake(ctx, e, x, y, px, t) {
+    const r = Math.max(e.radius * 1.3, px * 10), ph = (t * 1.6 + e.id * 0.37) % 1;
+    ctx.strokeStyle = `rgba(235,250,255,${(0.55 * (1 - ph)).toFixed(2)})`;
+    ctx.lineWidth = Math.max(px * 1.5, r * 0.08);
+    ctx.beginPath(); ctx.ellipse(x, y, r * (0.8 + ph * 0.6), r * (0.32 + ph * 0.24), 0, 0, Math.PI * 2); ctx.stroke();
+    if (!e.moving) return;
+    const d = e.dir || 0, bx = x - Math.cos(d) * r * 0.6, by = y - Math.sin(d) * r * 0.25;
+    ctx.strokeStyle = "rgba(235,250,255,.6)"; ctx.lineWidth = Math.max(px * 1.2, r * 0.06);
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(bx, by);
+      ctx.lineTo(bx - Math.cos(d + s * 0.45) * r * 1.8, by - Math.sin(d + s * 0.45) * r * 0.7); ctx.stroke();
+    }
+  }
+
   /** A repairing building's badge: a wrench on a green disc, blinking like Red Alert's (amber while stalled). */
   function drawWrench(ctx, x, y, px, now, stalled) {
     if (Math.floor(now / 400) % 2) return;

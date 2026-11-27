@@ -484,6 +484,75 @@ function geneVat(g, px, t, x, y, F) {
   if (Math.floor(t * 2) % 2) { const wl = add([x + 0.35, y + 1.7], O(0.42)); g.fillStyle = css(F.trim); g.beginPath(); g.arc(wl[0], wl[1], 0.05, 0, Math.PI * 2); g.fill(); }
 }
 
+/** Shark Net: two posts on the beach, a sagging net of orange floats strung out towards the sea, a warning sign. */
+function sharkNet(g, px, t, x, y, F) {
+  const P = painter(g, px, t);
+  const a = add([x + 0.25, y + 0.75], O(0)), b = add([x + 0.75, y + 0.55], O(0));
+  for (const p of [a, b]) { P.cylinder(p[0], p[1], 0.05, 0.45, [110, 84, 52]); }
+  // The net: a mesh from the posts out to the floats (up and to the left, over the water), bobbing.
+  const bob = (k) => Math.sin(t * 2 + k) * 0.02;
+  const far = [[x - 0.7, y - 0.4], [x - 0.1, y - 0.75], [x + 0.6, y - 0.7]];
+  g.strokeStyle = "rgba(230,230,220,.55)"; g.lineWidth = px;
+  for (let i = 0; i <= 6; i++) {
+    const u = i / 6, p0 = [a[0] + (b[0] - a[0]) * u, a[1] - 0.4 + (b[1] - a[1]) * u];
+    const f = far[0].map((v, k) => (u < 0.5 ? v + (far[1][k] - v) * u * 2 : far[1][k] + (far[2][k] - far[1][k]) * (u - 0.5) * 2));
+    g.beginPath(); g.moveTo(p0[0], p0[1]); g.quadraticCurveTo((p0[0] + f[0]) / 2, (p0[1] + f[1]) / 2 + 0.15, f[0], f[1] + bob(i)); g.stroke();
+  }
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 8, f = far[0].map((v, k) => (u < 0.5 ? v + (far[1][k] - v) * u * 2 : far[1][k] + (far[2][k] - far[1][k]) * (u - 0.5) * 2));
+    g.fillStyle = "#ff7a1a"; g.beginPath(); g.arc(f[0], f[1] + bob(i), 0.045, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(20,10,6,.6)"; g.stroke();
+  }
+  // The sign: a yellow diamond with a fin on it.
+  const s0 = add([x + 0.55, y + 0.85], O(0.35));
+  P.cylinder(x + 0.55, y + 0.85, 0.015, 0.35, [90, 90, 90]);
+  g.fillStyle = "#ffd030"; g.beginPath(); g.moveTo(s0[0], s0[1] - 0.14); g.lineTo(s0[0] + 0.12, s0[1]); g.lineTo(s0[0], s0[1] + 0.14); g.lineTo(s0[0] - 0.12, s0[1]); g.closePath(); g.fill();
+  g.strokeStyle = "#1a1208"; g.lineWidth = px; g.stroke();
+  g.fillStyle = "#1a1208"; g.beginPath(); g.moveTo(s0[0] - 0.06, s0[1] + 0.05); g.lineTo(s0[0], s0[1] - 0.07); g.lineTo(s0[0] + 0.05, s0[1] + 0.05); g.fill();
+  void F;
+}
+
+/** Buoy Mine: a rusty red sphere with horns, bobbing in the swell, a blinking light (only its owner ever sees it). */
+function buoyMine(g, px, t, x, y) {
+  const cx = x + 0.5, cy = y + 0.55 + Math.sin(t * 1.8 + x) * 0.03;
+  g.strokeStyle = "rgba(235,250,255,.6)"; g.lineWidth = px * 1.5;
+  g.beginPath(); g.ellipse(cx, y + 0.62, 0.3 + Math.sin(t * 3) * 0.03, 0.1, 0, 0, Math.PI * 2); g.stroke();
+  for (let k = 0; k < 7; k++) { // horns
+    const a = -Math.PI + (k / 6) * Math.PI;
+    g.strokeStyle = "#3a3430"; g.lineWidth = 0.03;
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * 0.16, cy - 0.12 + Math.sin(a) * 0.16); g.lineTo(cx + Math.cos(a) * 0.25, cy - 0.12 + Math.sin(a) * 0.25); g.stroke();
+  }
+  const gr = g.createRadialGradient(cx - 0.06, cy - 0.18, 0.02, cx, cy - 0.12, 0.2);
+  gr.addColorStop(0, "#e85040"); gr.addColorStop(1, "#6a1410");
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy - 0.12, 0.17, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "rgba(20,10,6,.8)"; g.lineWidth = px; g.stroke();
+  g.fillStyle = "rgba(30,130,160,.8)"; g.fillRect(cx - 0.22, cy - 0.02, 0.44, 0.06); // the sea over its lower half
+  if (Math.floor(t * 2) % 2) { g.fillStyle = "#ffe060"; g.beginPath(); g.arc(cx, cy - 0.3, 0.03, 0, Math.PI * 2); g.fill(); }
+}
+
+/** Lighthouse: a white tower in red bands on a rock, the lantern room, a beam sweeping round over the sea. */
+function lighthouse(g, px, t, x, y, F) {
+  const P = painter(g, px, t);
+  P.pad(x, y, 1, 1, 43);
+  const cx = x + 0.5, cy = y + 0.6;
+  P.shadow(cx - 0.18, cy - 0.12, 0.36, 0.26, 1.6);
+  const h = 1.55;
+  for (let i = 0; i < 5; i++) P.cylinder(cx, cy, 0.17 - i * 0.012, h / 5, i % 2 ? [200, 40, 34] : [236, 232, 224], { z0: (i * h) / 5, cap: false });
+  const [tx, ty] = P.cylinder(cx, cy, 0.13, 0.14, [40, 44, 52], { z0: h });
+  g.fillStyle = "rgba(255,240,170,.95)"; g.fillRect(tx - 0.1, ty + 0.02, 0.2, 0.1);
+  P.cylinder(cx, cy, 0.15, 0.05, F.body, { z0: h + 0.14 });
+  // The beam: a soft wedge turning round (long to the left and right, short towards and away).
+  const a = t * 1.3, len = 3.2, wid = 0.16;
+  const ex = Math.cos(a) * len, ey = Math.sin(a) * len * 0.35;
+  const gr = g.createLinearGradient(tx, ty + 0.07, tx + ex, ty + 0.07 + ey);
+  gr.addColorStop(0, "rgba(255,245,190,.55)"); gr.addColorStop(1, "rgba(255,245,190,0)");
+  g.fillStyle = gr;
+  g.beginPath(); g.moveTo(tx, ty + 0.07);
+  g.lineTo(tx + Math.cos(a - wid) * len, ty + 0.07 + Math.sin(a - wid) * len * 0.35);
+  g.lineTo(tx + Math.cos(a + wid) * len, ty + 0.07 + Math.sin(a + wid) * len * 0.35);
+  g.closePath(); g.fill();
+}
+
 const ART = {
   site_office: (g, px, t, x, y, F) => siteOffice(g, px, t, x, y, F),
   solar_farm: (g, px, t, x, y) => solarFarm(g, px, t, x, y),
@@ -501,6 +570,9 @@ const ART = {
   motor_pool: motorPool,
   billboard,
   gene_vat: geneVat,
+  shark_net: sharkNet,
+  buoy_mine: buoyMine,
+  lighthouse,
   gun_tower: (g, px, t, x, y, F, A) => gunTower(g, px, t, x, y, A.aim ?? 2.4, F, A.shotAge),
   mythic_core: mythicCore,
 };

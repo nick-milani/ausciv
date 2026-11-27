@@ -30,7 +30,8 @@ function survey(sim, owner) {
     const c = G.cellAt(t.x, t.y);
     return c >= 0 && (t.kind === "building" ? f.explored[c] : f.visible[c]) === 1;
   };
-  const enemies = sim.entities.filter((t) => t.hp > 0 && !sim.ofTeam(t.owner, owner) && seen(t));
+  const enemies = sim.entities.filter((t) => t.hp > 0 && !sim.ofTeam(t.owner, owner) && seen(t)
+    && !(t.kind === "building" && sim.tech.buildings[t.type]?.mine)); // mines are under the surface: never a target
   return { army, enemies };
 }
 
