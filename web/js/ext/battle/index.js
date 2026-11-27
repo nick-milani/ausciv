@@ -83,8 +83,19 @@ export function install(app) {
   const camHint = document.createElement("div");
   camHint.className = "battle-camkeys panel";
   camHint.hidden = true;
-  camHint.innerHTML = `<div class="ck-keys"><kbd class="ck-w">W</kbd><kbd class="ck-a">A</kbd><kbd class="ck-s">S</kbd><kbd class="ck-d">D</kbd></div>
-    <p><b>Move camera</b><br>Scroll zoom · <kbd>H</kbd> home<br><kbd>?</kbd> all keys</p>`;
+  camHint.innerHTML = `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span><b>move</b> · scroll <b>zoom</b> · <kbd>H</kbd> <b>home</b> · <kbd>?</kbd> <b>keys</b></span>`;
+  // A reminder, not a fixture: it fades once the camera keys are used, or after CAM_HINT_MS of the battle.
+  const CAM_HINT_MS = 20000;
+  let camHintTimer = 0;
+  const showCamHint = () => {
+    camHint.classList.remove("gone");
+    camHint.hidden = false;
+    clearTimeout(camHintTimer);
+    camHintTimer = setTimeout(() => camHint.classList.add("gone"), CAM_HINT_MS);
+  };
+  window.addEventListener("keydown", (e) => {
+    if (!camHint.hidden && /^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright)$/i.test(e.key)) camHint.classList.add("gone");
+  });
   document.body.append(camHint);
   hud.addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
@@ -583,7 +594,7 @@ export function install(app) {
     B.tipsFrom = performance.now();
     B.lossesFrom = B.sim.players[B.me].losses;
     demoEl.hidden = true;
-    hud.hidden = false; camHint.hidden = false;
+    hud.hidden = false; showCamHint();
     sidebar.show(B);
     // The rally is the takeover's announcement, half a second in: in place of the rig's bark and the callout.
     const rallyHere = rallies ? !!rallies[B.scenario.id] : true; // still loading: assume one
@@ -1368,7 +1379,7 @@ export function install(app) {
       app.on("searchpick", searchPick),
     ];
     app.setInputHook(onInput);
-    hud.hidden = B.demo || B.cinematic; camHint.hidden = hud.hidden;
+    hud.hidden = B.demo || B.cinematic; if (hud.hidden) camHint.hidden = true; else showCamHint();
     if (!B.demo && !B.cinematic) sidebar.show(B);
     demoEl.hidden = !B.demo || B.cinematic;
     missionSig = "";
@@ -1474,7 +1485,7 @@ export function install(app) {
       frameBattle();
       app.cam.clamp();
       demoEl.hidden = !B.demo;
-      hud.hidden = B.demo; camHint.hidden = hud.hidden;
+      hud.hidden = B.demo; if (hud.hidden) camHint.hidden = true; else showCamHint();
       if (!B.demo) sidebar.show(B);
       app.lockCamera?.(false); // landed: look around freely, then click the war rig to take command
       app.invalidate();
