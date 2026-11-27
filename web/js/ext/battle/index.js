@@ -497,7 +497,25 @@ export function install(app) {
   const missionBody = document.createElement("div");
   const tipFace = document.createElement("div");
   tipFace.className = "bm-face";
-  missionEl.append(missionBody, tipFace);
+  // On a phone the whole panel folds into a small icon (the done count; a dot when a new objective or tip arrives);
+  // the choice is remembered. The minimise button and the icon only show on compact screens (style.css).
+  const MINI_KEY = "ausciv.objectivesMini";
+  const miniBtn = document.createElement("button");
+  miniBtn.className = "bm-minimise";
+  miniBtn.setAttribute("aria-label", "Minimise the objectives");
+  miniBtn.textContent = "–";
+  const miniIcon = document.createElement("button");
+  miniIcon.className = "bm-icon";
+  miniIcon.setAttribute("aria-label", "Show the objectives");
+  const setMini = (on) => {
+    missionEl.classList.toggle("mini", on);
+    if (!on) missionEl.classList.remove("news");
+    try { localStorage.setItem(MINI_KEY, on ? "1" : "0"); } catch { /* fine */ }
+  };
+  miniBtn.addEventListener("click", () => setMini(true));
+  miniIcon.addEventListener("click", () => setMini(false));
+  try { if (localStorage.getItem(MINI_KEY) === "1") missionEl.classList.add("mini"); } catch { /* fine */ }
+  missionEl.append(missionBody, tipFace, miniBtn, miniIcon);
   missionEl.addEventListener("click", (e) => {
     const h = e.target.closest(".bm-head");
     if (!h) return;
@@ -513,6 +531,8 @@ export function install(app) {
     missionSig = sig;
     missionEl.hidden = false;
     const nDone = M.objectives.filter((o) => o.done).length;
+    miniIcon.innerHTML = `<span class="bm-icon-glyph" aria-hidden="true">◎</span><b>${nDone}/${M.objectives.length}</b>`;
+    if (missionEl.classList.contains("mini")) missionEl.classList.add("news"); // something changed while it was folded
     // The header is a button: on a phone the list folds away to it (style.css), and a tap opens it again.
     missionBody.innerHTML = villain(`<h3><button class="bm-head" aria-expanded="${missionEl.classList.contains("open")}">Objectives <span class="bm-count">${nDone}/${M.objectives.length}</span></button></h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
       ${tip ? `<p class="bm-tip"><b>${B.sim.players[B.me]?.faction === "deepseam" ? "FOREMAN" : "HARROW"}</b> ${forTouch(tip.text)}</p>` : ""}`);
