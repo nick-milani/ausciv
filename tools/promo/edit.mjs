@@ -12,7 +12,7 @@
 // The cut, as a director's cut (cut 5): clean plates (no game UI), supersampled 2× takes, a hard cut on the beat
 // everywhere except three story beats (the strike, the Foreman), cinematic lower-thirds, cutscenes cropped
 // to the picture with a slow push; the logo lands once, on the end card. The song: Vault Chase (violas take 1) from 4.8 s, so its first big hit (6.27 s in
-// the song) lands on the strike at 1.47 s; then 64 beats (16 bars) at 139.4 BPM, every cut on a beat.
+// the song) lands on the strike at 1.47 s; then 66 beats at 139.4 BPM, every cut on a beat; a captioned shot holds 5–8 beats so its line can be read.
 // The numbers are the game's own counts (web/data: units.json types, techtree.json buildings, campaigns.json,
 // tactical/ maps, scenario cutscenes); check them when the data changes.
 const CUT = [205, 70, 1510]; // a cutscene's picture, without the player's frame and subtitles
@@ -31,25 +31,21 @@ export const EDIT = {
     { take: "coldopen", from: 17.3, beats: 6, speed: 1.45,
       shout: { text: "Australia, 2045.\nBuild the future here, or sell the dirt to a rogue AI.", at: 0.15, until: 99, size: 104, sub: 0.56 } },
     // Action and story, both sides, on the beat.
-    { take: "warrig", from: 1.0, beats: 4,
-      caption: { kicker: "Factions", title: "Four sides, one continent", sub: "The Collective · the Deep Seam · the Iron Compact · Core Zero", at: 0.1 } },
+    { take: "warrig", from: 1.0, beats: 8,
+      caption: { kicker: "Factions", title: "Two sides, one continent", sub: "The Collective builds it here · the Deep Seam sells it off", at: 0.1 } },
     { take: "brief", from: 9.0, beats: 3, crop: CUT, push: 0.07, focus: [0.55, 0.4] }, // Harrow: dirt → batteries
-    { take: "beasts", from: 8.4, beats: 6,
+    { take: "beasts", from: 8.4, beats: 8,
       caption: { kicker: "Units", title: "18 units, five of them beasts", sub: "Good Boy™ dingoes · Battle Emus · Drop Bears · Croc-Dozers · SharkTank™", at: 0.1, accent: "#ff4fd8" } },
-    { take: "dsbrief", from: 3.0, beats: 3, crop: CUT, push: 0.07, focus: [0.5, 0.55] }, // the Deep Seam's ore conveyor
-    { take: "portland", from: 15.2, beats: 5,
+    { take: "dsbrief", from: 3.0, beats: 2, crop: CUT, push: 0.07, focus: [0.5, 0.55] }, // the Deep Seam's ore conveyor
+    { take: "portland", from: 14.6, beats: 7,
       caption: { kicker: "Battle maps", title: "18 maps of real Australian terrain", sub: "Fight on land and at sea", at: 0.1 } },
-    { take: "twist", from: 2.0, beats: 3, crop: CUT, push: 0.07, focus: [0.6, 0.4] }, // the Collective's party
-    { take: "base", from: 7.0, beats: 5, speed: 2.5,
-      caption: { kicker: "Build", title: "21 buildings", sub: "A tech tree from raw dirt to batteries", at: 0.1, accent: "#2fe0c4" } },
-    { take: "dsbrief", from: 17.0, beats: 2, crop: CUT, push: 0.06 }, // the lease signing
-    { take: "brief", from: 17.0, beats: 2, crop: CUT, push: 0.06, focus: [0.5, 0.45] }, // the smelter
-    { take: "campaign", from: 0.5, beats: 4, push: 0.2, focus: [0.5, 0.55], zoom: 1.15,
-      caption: { kicker: "Campaign", title: "20 missions, two sides", sub: "Pick one", at: 0.1 } },
-    { take: "twist", from: 17.6, beats: 4, crop: CUT, push: 0.08, focus: [0.4, 0.45], trans: "glitch",
+    { take: "twist", from: 2.0, beats: 2, crop: CUT, push: 0.07, focus: [0.6, 0.4] }, // the Collective's party
+    { take: "base", from: 7.0, beats: 7, speed: 1.6,
+      caption: { kicker: "Build", title: "21 unique structures to build", sub: "A tech tree from raw dirt to batteries", at: 0.1, accent: "#2fe0c4" } },
+    { take: "campaign", from: 0.5, beats: 6, push: 0.2, focus: [0.5, 0.55], zoom: 1.15,
+      caption: { kicker: "Campaign", title: "20 missions", sub: "Ten for each side", at: 0.1 } },
+    { take: "twist", from: 17.6, beats: 5, crop: CUT, push: 0.08, focus: [0.4, 0.45], trans: "glitch",
       caption: { kicker: "Story", title: "24 cutscenes", sub: "Both sides of the story", at: 0.2, accent: "#ff4fd8" } }, // the Foreman
-    { take: "beasts", from: 12.0, beats: 2 },
-    { take: "warrig", from: 6.0, beats: 3, push: 0.08, focus: [0.75, 0.5] }, // the Compact tower burns
     // The end card over the working base.
     { take: "base", from: 13.0, beats: 8,
       card: { at: 0.05, dim: 0.72, lines: [
