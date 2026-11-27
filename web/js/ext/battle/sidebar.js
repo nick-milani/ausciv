@@ -1,5 +1,5 @@
 // The battle sidebar (spec "Period look" / M3): bevelled metal on the right; the radar minimap on top, a credits
-// counter, power and Compute meters, the "Export raw ore" lever, then tabs (Buildings, Defences, Infantry, Vehicles,
+// counter, the power panel (made vs needed, and a loud warning when short) and Compute, then tabs (Buildings, Defences, Infantry, Vehicles,
 // Research) over a grid of build icons: a rendered picture, the name and the price; a clock-wipe shows progress and a
 // finished building flashes READY until it is placed. Left click = build / place; right click = cancel and refund.
 import { buildingIcon } from "./buildings.js";
@@ -39,7 +39,7 @@ function unitIcon(type, faction, px = 64, quantize = null) {
   return cv;
 }
 
-export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRadar, onSurge, onRepair }) {
+export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurge, onRepair }) {
   const el = document.createElement("aside");
   el.id = "battle-sidebar";
   el.className = "battle-sidebar";
@@ -48,11 +48,15 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
     <div class="sb-radar"><canvas width="240" height="180"></canvas></div>
     <div class="sb-meters">
       <div class="sb-credits" title="Credits"><span class="sb-cr">0</span></div>
-      <div class="sb-power" title="Power: supply / demand"><div class="sb-bar"><i></i></div><span class="sb-pw"></span></div>
+      <div class="sb-power" title="Power: what your plants make against what your buildings need. Short of power, everything builds slower and defences switch off.">
+        <div class="sb-pw-head"><span>Power</span><b class="sb-pw-state">OK</b></div>
+        <div class="sb-pw-bar"><i class="use"></i><i class="short"></i></div>
+        <div class="sb-pw-nums"><span>Made <b class="sb-pw-made">0</b> MW</span><span>Needed <b class="sb-pw-need">0</b> MW</span></div>
+        <p class="sb-pw-warn" hidden></p>
+      </div>
       <div class="sb-compute" title="Compute (PF)">▣ <span class="sb-pf">0</span> PF</div>
       <div class="sb-vibe" hidden title="Vibe: fills as your army deals damage. At 100, Surge: every unit moves and fires 40% faster for 15 s."><span>VIBE</span><div class="sb-bar"><i></i></div><button class="sb-surge" disabled>Surge</button></div>
       <button class="sb-repair" aria-pressed="false" title="Repair: click your damaged buildings to repair them (paid as it goes); click one again to stop. Right-click or Esc to finish."><span class="sb-wrench" aria-hidden="true"></span> Repair</button>
-      <button class="sb-export" aria-pressed="false" title="Export raw ore: haul crawlers are paid 1x at once instead of feeding the processors (3x, or 10x with a Battery Fab, over time)">Export raw ore: OFF</button>
     </div>
     <div class="sb-tabs" role="tablist">${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}">${label}</button>`).join("")}</div>
     <div class="sb-grid"></div>
@@ -69,7 +73,6 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
     tab = t.dataset.tab;
     sig = "";
   });
-  el.querySelector(".sb-export").addEventListener("click", () => onExport());
   el.querySelector(".sb-repair").addEventListener("click", () => onRepair?.());
   el.querySelector(".sb-surge").addEventListener("click", () => onSurge?.());
   const grid = el.querySelector(".sb-grid");
@@ -131,14 +134,29 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
     return cv;
   }
 
+  /** The name of a power plant this player can build (Solar Farm, Gas Plant...), or a generic one. */
+  function powerPlant(B) {
+    const bs = B.sim.tech.buildings, f = B.sim.players[B.me].faction;
+    const ok = (d) => d.role === "power" && (!d.faction || [].concat(d.faction).includes(f));
+    return Object.values(bs).filter(ok).sort((a, b) => (a.cost || 0) - (b.cost || 0))[0]?.name || "power plant";
+  }
+
   function update(B) {
     const P = B.sim.players[B.me];
     el.querySelector(".sb-cr").textContent = Math.floor(P.credits).toLocaleString("en-AU");
-    const { supply, demand, ratio } = P.power;
-    const bar = el.querySelector(".sb-bar i");
-    bar.style.width = `${Math.min(100, demand ? (supply / Math.max(supply, demand)) * 100 : 100)}%`;
-    bar.className = ratio >= 1 ? "ok" : ratio >= 0.5 ? "low" : "out";
-    el.querySelector(".sb-pw").textContent = `${supply} / ${demand} MW`;
+    // Power: the bar is scaled to the larger of made and needed; green is what is used, red is what is missing.
+    const { supply, demand, ratio, factor } = P.power;
+    const pw = el.querySelector(".sb-power"), scale = Math.max(supply, demand, 1);
+    const short = Math.max(0, demand - supply), state = ratio >= 1 ? (supply - demand < 20 && demand > 0 ? "tight" : "ok") : ratio >= 0.5 ? "low" : "out";
+    pw.querySelector(".use").style.width = `${(Math.min(supply, demand) / scale) * 100}%`;
+    pw.querySelector(".short").style.width = `${(short / scale) * 100}%`;
+    pw.querySelector(".sb-pw-made").textContent = supply;
+    pw.querySelector(".sb-pw-need").textContent = demand;
+    pw.querySelector(".sb-pw-state").textContent = { ok: `${supply - demand} MW spare`, tight: `${supply - demand} MW spare`, low: "LOW POWER", out: "NO POWER" }[state];
+    pw.className = `sb-power ${state}`;
+    const warn = pw.querySelector(".sb-pw-warn");
+    warn.hidden = !short;
+    if (short) warn.textContent = `Short ${short} MW: building at ${Math.round(factor * 100)}% speed, defences off. Build a ${powerPlant(B)}.`;
     el.querySelector(".sb-pf").textContent = Math.floor(P.compute);
     const vibe = el.querySelector(".sb-vibe");
     vibe.hidden = P.faction !== "collective";
@@ -147,12 +165,14 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onExport, onRad
     const sb = vibe.querySelector(".sb-surge");
     sb.disabled = P.vibe < 100 || P.surge > 0;
     sb.textContent = P.surge > 0 ? "SURGING" : "Surge";
-    const ex = el.querySelector(".sb-export");
-    ex.setAttribute("aria-pressed", String(!!P.exportRaw));
-    ex.textContent = `Export raw ore: ${P.exportRaw ? "ON (1x now)" : "OFF"}`;
-    ex.classList.toggle("on", !!P.exportRaw);
-    for (const b of el.querySelectorAll("[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
-    const opts = B.sim.options(B.me).filter((o) => o.category === tab);
+    const all = B.sim.options(B.me);
+    // A tab with something built and waiting to be placed flashes (the selected one too), so it is never forgotten.
+    const waiting = new Set(all.filter((o) => o.status === "ready").map((o) => o.category));
+    for (const b of el.querySelectorAll("[data-tab]")) {
+      b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+      b.classList.toggle("has-ready", waiting.has(b.dataset.tab));
+    }
+    const opts = all.filter((o) => o.category === tab);
     const nsig = opts.map((o) => `${o.item}:${o.status}:${Math.floor(o.progress * 40)}:${P.credits >= o.cost ? 1 : 0}:${o.queued}`).join("|") + tab;
     if (nsig !== sig) {
       sig = nsig;

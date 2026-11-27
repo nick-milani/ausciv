@@ -179,7 +179,7 @@ export function install(app) {
   let voiceLines = null;
   let announcer = null; // faction → {ready: [urls]}: the base's announcer ("Construction complete")
   let rallies = null; // scenario id → {src, speaker, text}: the rallying cry as a mission starts
-  const manifest = fetch("assets/voices/manifest.json").then((r) => (r.ok ? r.json() : null)).then((m) => {
+  fetch("assets/voices/manifest.json").then((r) => (r.ok ? r.json() : null)).then((m) => {
     voiceLines = m?.units || null; announcer = m?.announcers || null; rallies = m?.rallies || null;
   }).catch(() => {});
   const voiceTurn = new Map(); // "type:event" → next line, so lines rotate
@@ -335,21 +335,34 @@ export function install(app) {
   radioEl.hidden = true;
   document.body.append(radioEl);
   let radioTimer = 0;
+  // The rally waits for a quiet moment: at least `delay` ms in, then a full second with no other voice on the radio,
+  // no callout, toast or talking tutorial head, no menu, cutscene, briefing or result screen, and the game running.
   function rally(delay) {
-    const b = B;
-    if (!b || b.rallied) return;
-    b.rallied = true;
-    manifest.then(() => setTimeout(() => {
-      const r = rallies?.[b.scenario.id];
-      if (B !== b || !r || b.over) return;
-      radioEl.innerHTML = `<span class="br-who"><i></i></span><span class="br-line"></span>`;
-      radioEl.querySelector(".br-who").append(r.speaker);
-      radioEl.querySelector(".br-line").textContent = r.text;
-      radioEl.hidden = false;
-      clearTimeout(radioTimer);
-      radioTimer = setTimeout(() => (radioEl.hidden = true), 1800 + 65 * r.text.length);
-      app.campaign?.music?.voice?.(r.src, { hold: true });
-    }, delay));
+    if (!B || B.rallied || B.rallyAt) return;
+    B.rallyAt = performance.now() + delay;
+  }
+  const shown = (sel) => [...document.querySelectorAll(sel)].some((el) => !el.hidden && !el.closest("[hidden]") && el.getClientRects().length);
+  function quiet() {
+    return !B.over && !B.paused && !B.demo && !B.cinematic && !B.hidden && !document.hidden && app.mode === "battle"
+      && callout.hidden && resultEl.hidden && !app.campaign?.music?.voiceBusy && !tipHead?.talking
+      && !shown("#toast, .cutscene, .camp-menu, .camp-card, .cm-inner, .it-card");
+  }
+  function checkRally(now) {
+    if (!B.rallyAt || B.rallied) return;
+    if (!quiet()) { B.quietFrom = 0; return; }
+    B.quietFrom ||= now;
+    if (now < B.rallyAt || now - B.quietFrom < 1000) return;
+    const r = rallies?.[B.scenario.id];
+    if (!rallies) return; // the voice manifest is still loading
+    B.rallied = true;
+    if (!r) return;
+    radioEl.innerHTML = `<span class="br-who"><i></i></span><span class="br-line"></span>`;
+    radioEl.querySelector(".br-who").append(r.speaker);
+    radioEl.querySelector(".br-line").textContent = r.text;
+    radioEl.hidden = false;
+    clearTimeout(radioTimer);
+    radioTimer = setTimeout(() => (radioEl.hidden = true), 1800 + 65 * r.text.length);
+    app.campaign?.music?.voice?.(r.src, { hold: true });
   }
   function callouts(events, now) {
     if (B.demo || B.rogue) return; // the cold open plays itself; the Core's rampage speaks for itself
@@ -435,7 +448,7 @@ export function install(app) {
     if (!M || B.demo || B.rogue || B.cinematic) { missionEl.hidden = true; return; }
     const tip = currentTip(now);
     const sig = M.objectives.map((o) => `${o.id}${o.done ? 1 : 0}`).join() + "|" + (tip?.text || "");
-    if (sig === missionSig) return;
+    if (sig === missionSig) { talkTip(tip); return; }
     missionSig = sig;
     missionEl.hidden = false;
     missionBody.innerHTML = `<h3>Objectives</h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
@@ -443,7 +456,11 @@ export function install(app) {
     // Dr Quill on the comms link, talking each time a new tip comes up.
     tipFace.hidden = !tip;
     if (tip && !tipHead && app.campaign?.mountHead) tipHead = app.campaign.mountHead(tipFace, B.sim.players[B.me]?.faction === "deepseam" ? "foreman" : "quill", { size: 64 });
-    if (tip && tip.text !== lastTip) { lastTip = tip.text; tipHead?.talk(app.campaign.sayTime(tip.text)); }
+    talkTip(tip);
+  }
+  /** Dr Quill (or the Foreman) talks each new tip, but not over the rally on the radio. */
+  function talkTip(tip) {
+    if (tip && tip.text !== lastTip && radioEl.hidden) { lastTip = tip.text; tipHead?.talk(app.campaign.sayTime(tip.text)); }
   }
   /** Tutorial prompts: the first not-yet-done step of scenario.tutorial, for the first few minutes. */
   function tipDone(c) {
@@ -489,7 +506,7 @@ export function install(app) {
     sidebar.show(B);
     select(unit ? [unit.id] : []);
     say("Commander on deck", performance.now(), "", 0);
-    rally(1200);
+    rally(1500);
     app.emit("takeover", { scenario: B.scenario.id });
   }
   const commanderUnit = () => B.sim.entities.find((e) => e.owner === B.me && e.tag === "commander")
@@ -530,7 +547,6 @@ export function install(app) {
       if (B.placing === item) B.placing = null;
     },
     onPlace: (item) => { if (B) { B.placing = item; app.ui.toast(`Place the ${B.sim.tech.buildings[item].name}: left click · right click cancels`); } },
-    onExport: () => B && B.sim.issue({ type: "export", owner: B.me, on: !B.sim.players[B.me].exportRaw }),
     onSurge: () => B && B.sim.issue({ type: "surge", owner: B.me }),
     onRepair: () => B && setRepairMode(!B.repairMode),
     onRadar: (fx, fy) => {
@@ -1092,6 +1108,7 @@ export function install(app) {
       const cd = B.mission?.countdown;
       setHud("core", cd ? `${cd.owner === B.me ? "" : "DS "}${Math.floor(cd.left / 60)}:${String(Math.floor(cd.left % 60)).padStart(2, "0")}` : B.rogue ? "ONLINE" : null, cd?.label && cd.owner === B.me ? cd.label : null);
       updateMission(now);
+      checkRally(now);
       if (P.power.ratio < 1 && !B.lowPower && !B.demo && !B.rogue) say("Insufficient power", now, "warn");
       B.lowPower = P.power.ratio < 1;
       // Selected units that died or deployed drop out of the selection.
@@ -1294,6 +1311,7 @@ export function install(app) {
     get tick() { return B?.sim.tick ?? 0; },
     /** After loading a save: true when the replay matched the saved state exactly, false if not, null if not loaded. */
     get restored() { return B?.restored ?? null; },
+    get tipTalking() { return !!tipHead?.talking; },
     /** Pause or resume the battle (the main menu pauses it). */
     pause(on) { if (B) setPaused(on); },
     takeOver: () => B && takeOver(commanderUnit()),
