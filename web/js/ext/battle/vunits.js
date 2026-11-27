@@ -49,8 +49,15 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
   const cloth = heavy ? shade(F.cloth, -0.15) : sec ? [34, 34, 40] : suit ? [24, 24, 28] : F.cloth;
   // Legs and boots: a real stride side-on, knees lifting front-on.
   for (const [k, ox] of [[-1, -0.028], [1, 0.028]]) {
-    const sw = back || front ? 0 : step * k * 0.06;
-    const lift = back || front ? Math.max(0, step * k) * 0.03 : Math.max(0, -step * k) * 0.012;
+    // Side-on, a planted foot slides back at exactly the ground's speed (half a cycle covers half a stride: 2 x 0.085 =
+    // STRIDE / 2 in vunits' odometer), then swings forward lifted; the two feet half a cycle apart.
+    let sw = 0, lift = 0;
+    if (back || front) lift = Math.max(0, step * k) * 0.03;
+    else if (moving) {
+      const u = (((ph / TAU + (k > 0 ? 0 : 0.5)) % 1) + 1) % 1;
+      if (u < 0.5) sw = 0.085 * (1 - 4 * u);
+      else { sw = 0.085 * (-1 + 4 * (u - 0.5)); lift = Math.sin((u - 0.5) * TAU) * 0.022; }
+    }
     g.strokeStyle = css(shade(cloth, k < 0 ? -0.45 : -0.25)); g.lineWidth = suit ? 0.04 : 0.045;
     g.beginPath(); g.moveTo(ox * 0.6, -0.17); g.lineTo(ox + sw * 0.5, -0.09 - lift); g.lineTo(ox + sw, -0.025 - lift); g.stroke();
     g.fillStyle = suit ? "#0c0c0e" : "#1e1814"; g.beginPath(); g.ellipse(ox + sw + 0.014, -0.018 - lift, 0.032, 0.017, 0, 0, TAU); g.fill();
@@ -520,6 +527,18 @@ let factionSeq = 0;
 const fid = (F) => { let n = factionIds.get(F); if (n == null) factionIds.set(F, (n = ++factionSeq)); return n; };
 const bucket = (v, n) => ((Math.round((v / TAU) * n) % n) + n) % n;
 
+/** How far each unit has walked (km, render side only): the soldiers' stride phase. */
+const STRIDE = 0.34;
+const walked = new Map();
+function odometer(e) {
+  let o = walked.get(e.id);
+  if (!o) { o = { x: e.x, y: e.y, d: 0 }; walked.set(e.id, o); if (walked.size > 4000) walked.delete(walked.keys().next().value); }
+  const dd = Math.hypot(e.x - o.x, e.y - o.y);
+  if (dd < 3) o.d += dd; // a jump (a load, a teleport) is not a walk
+  o.x = e.x; o.y = e.y;
+  return o.d;
+}
+
 export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
   const beast = BEASTS[e.type];
   const spec = VEH[e.type] || (beast && !beast.flies ? beast : null), kind = KIND[e.type];
@@ -538,7 +557,14 @@ export function drawUnitV(g, px, t, e, x, y, F, A = {}) {
   // Moving: an animation frame, each unit keeping its own phase (soldiers: 8 frames a stride; vehicles: 12 a second).
   let frame = -1, tr = 0;
   if (e.moving) {
-    if (kind) { frame = Math.floor((((t * 9 + (e.id % 97) * 0.37 * 3) / TAU) * 8) % 8 + 8) % 8; tr = ((frame + 0.5) / 8) * (TAU / 9); }
+    // Soldiers step by the ground they cover, not by the clock, so the feet keep pace with the ground at any unit
+    // speed or game speed (no sliding). One stride cycle (two steps) covers STRIDE km at nominal size; a soldier drawn
+    // bigger than nominal (zoomed out) takes longer strides with it.
+    if (kind) {
+      const k = Math.max(1, (px * 16 * minFrac(px)) / 0.44);
+      const cyc = odometer(e) / (STRIDE * k) + ((e.id % 97) * 0.37 * 3) / TAU;
+      frame = Math.floor(((cyc % 1) + 1) % 1 * 8) % 8; tr = ((frame + 0.5) / 8) * (TAU / 9);
+    }
     else { frame = Math.floor(t * 12 + (e.id % 97) * 0.37) % 12; tr = frame / 12; }
   }
   // A beast's bite or laser shows in its own pose (a jaw snap, a lunge): a few attack frames go in the cache too.
