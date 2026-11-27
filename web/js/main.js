@@ -329,8 +329,10 @@ async function main() {
 
     const s = cam.scale;
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s));
-    drawOverlay(ctx, cam, w, state);
-    if (state.highlight) drawHighlight(ctx, cam, w, state, { resourceHits: cache.hits.resources, items: resources?.items, cityById });
+    // The map's own selection (a state's border, a city's ring, the hover hex) and highlights belong to the map: a battle
+    // covers the map (hideBase) and must not show them over its terrain.
+    if (!state.hideBase) drawOverlay(ctx, cam, w, state);
+    if (state.highlight && !state.hideBase) drawHighlight(ctx, cam, w, state, { resourceHits: cache.hits.resources, items: resources?.items, cityById });
     if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMax: 100 });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Plates of cities beside an open dock stay clear of it (desktop docks only; phones use a bottom sheet).
