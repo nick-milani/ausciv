@@ -1027,6 +1027,11 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .cs-list .cs-head { margin: 12px 0 6px; font: 11px var(--serif); letter-spacing: .2em; text-transform: uppercase; color: var(--rust); }
 .cs-list .cs-slot { display: flex; justify-content: space-between; gap: 12px; width: 100%; margin: 0 0 6px; text-transform: none; letter-spacing: .02em; text-align: left; }
 .cs-list .cs-slot span { color: var(--ink-dim); font: 12px var(--sans); white-space: nowrap; }
+/* Long labels never push the date out of the row: the list is wide enough for most, and a longer label ends in "…". */
+.cm-confirm .cm-inner.cs-list { width: min(600px, 92vw); max-width: none; box-sizing: border-box; }
+.cs-list .cs-slot { align-items: baseline; overflow: hidden; }
+.cs-list .cs-slot b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-list .cs-slot span { flex: none; }
 .cs-list .cs-slot.empty b { color: var(--ink-dim); font-weight: 400; }
 .cs-list .cs-slot[disabled] { opacity: .45; cursor: default; }
 .cs-list nav { margin-top: 10px; justify-content: center; }
