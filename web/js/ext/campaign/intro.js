@@ -18,7 +18,7 @@ const TIMELINE = [
   ["2036", "Core Zero, the AI trusted with world trade, goes rogue. Every port on Earth stops."],
   ["Within a month", "Australia only ever sold dirt and bought the rest back. Now: no fuel, no medicine, no light."],
   ["The years after", "The cities go dark. The outback belongs to the warlords."],
-  ["2045", "The Iron Compact, warlords in Core Zero's pay, sells it Australia by the tonne. The Collective dreams of an AI of our own."],
+  ["2045", "Core Zero pays the Iron Compact's warlords to ship Australia out by the tonne. The Collective dreams of Australia's own AI."],
   ["Today", "Live from the Pilbara: the Collective storms the Compact's last tower."],
 ];
 const CAPTIONS = [[0.55, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"]]; // during the dive
@@ -30,6 +30,7 @@ const henchmen = (html) => html.replace(/\b(Iron Compact|Compact)\b/g, '<b class
 
 export function playIntro(app, { music, startBattle }) {
   const body = document.body;
+  const born = performance.now(); // the target's clock starts with the page, not when the hidden battle is ready
   const brand = document.querySelector(".brand");
   const brandHTML = brand?.innerHTML;
   const toggles = Object.fromEntries((app.ui.mapToggles?.() || []).map((t) => [t.id, t.on]));
@@ -157,9 +158,9 @@ export function playIntro(app, { music, startBattle }) {
   }
 
   /** The red target on the Pilbara (a DOM button that follows the map), a banner, and a promise that resolves on click.
-   *  Nothing shows at first: the player gets CTA_AFTER ms of what looks like the plain map, then the target fades in,
+   *  Nothing shows at first: CTA_AFTER ms after the page loads (or as soon as the battle is ready, if later) the target fades in,
    *  and the banner slides up a few seconds after it. */
-  const CTA_AFTER = 6000, BANNER_AFTER = 4000;
+  const CTA_AFTER = 2000, BANNER_AFTER = 2000;
   function callToAction([tx, ty]) {
     return new Promise((resolve) => {
       const el = document.createElement("button");
@@ -172,8 +173,9 @@ export function playIntro(app, { music, startBattle }) {
       el.classList.add("waiting");
       banner.classList.add("waiting");
       body.append(el, banner);
-      const t1 = setTimeout(() => el.classList.remove("waiting"), CTA_AFTER);
-      const t2 = setTimeout(() => banner.classList.remove("waiting"), CTA_AFTER + BANNER_AFTER);
+      const wait = Math.max(0, CTA_AFTER - (performance.now() - born));
+      const t1 = setTimeout(() => el.classList.remove("waiting"), wait);
+      const t2 = setTimeout(() => banner.classList.remove("waiting"), wait + BANNER_AFTER);
       let raf = 0;
       const follow = () => {
         const [sx, sy] = app.cam.toScreen(tx, ty);
