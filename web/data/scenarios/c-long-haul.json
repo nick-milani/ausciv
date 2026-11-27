@@ -396,8 +396,5 @@
       "ref": "assets/cutscenes/cast/harrow.png"
     }
   },
-  "music": {
-    "src": "assets/music/iron-march.mp3",
-    "start": 16
-  }
+  "music": {"src": "assets/music/red-shift.mp3", "start": 0}
 }

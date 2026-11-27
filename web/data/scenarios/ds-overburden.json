@@ -683,8 +683,5 @@
       "ref": "assets/cutscenes/cast/foreman.png"
     }
   },
-  "music": {
-    "src": "assets/music/iron-march.mp3",
-    "start": 16
-  }
+  "music": {"src": "assets/music/snowline.mp3", "start": 0}
 }

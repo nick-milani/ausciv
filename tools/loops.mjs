@@ -21,7 +21,7 @@ const OUT = join(ROOT, "web", "data", "music-loops.json");
 const SR = 22050, HOP = 512;
 const seams = process.argv.includes("--seams");
 // Where each track starts playing (the game skips a slow opening on some): the loop never goes back before it.
-const STARTS = { "black-ridge.mp3": 16, "iron-march.mp3": 16 };
+const STARTS = { "black-ridge.mp3": 16, "iron-march.mp3": 16, "deep-water.mp3": 46 }; // deep-water: past its 40-44 s break
 
 function decode(file) {
   const tmp = join(tmpdir(), `ausciv-loop-${process.pid}.wav`);

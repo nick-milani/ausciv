@@ -25,50 +25,71 @@
 <body>
 <main>
   <h1>Music</h1>
-  <p class="lede">Every song in the game and where it plays, plus candidates kept for later. Play one at a time.</p>
-
-  <h2>New: Riptide (Portland, both sides)</h2>
-  <div id="fresh"></div>
-
-  <h2>Kept for later: mysterious (not in the game; files in web/dev/music/, never shipped)</h2>
-  <div id="new"></div>
-
-  <h2>Already in the game</h2>
-  <div id="old"></div>
+  <p class="lede">Every song in the order you meet it: the menus and story first, then the missions (where each is used, read live from the scenario files), then the ending. Unused takes are at the bottom. Play one at a time.</p>
+  <div id="list"></div>
 </main>
-<script>
-  const FRESH = [
-    ["riptide.mp3", "Riptide", "Portland on both sides (the sea invasion). Driving techno: four-on-the-floor kick, synth bass, arpeggios. Loops 0:36 to 2:14.", true],
-    ["riptide-take1.mp3", "Riptide, take 1 (alternative)", "The same brief, the other take: industrial guitar rock with breakbeats. Not used: too close to Iron March, which plays just before Portland. Say if you prefer it."],
+<script type="module">
+  // Songs and where they play. Mission uses are filled in from web/data/campaigns.json and the scenario files.
+  const STORY = [
+    ["Menus, campaign map and cutscenes", "vault-chase-take2.mp3", "Vault Chase, take 2", "Bourne-style thriller. The title, menus, campaign map, briefings and every cutscene, from the prologue's victory on."],
+    ["Cold open and prologue", "vault-chase-violas-take1.mp3", "Vault Chase (violas), take 1", "From the click on the red target through the strike, the dive and the prologue battle."],
   ];
-  const NEW = [
-    ["twist-mystery-take1.mp3", "Mystery, take 1", "Low strings, a lone sparse piano motif, glassy synths, a slow build of unease. No drums."],
-    ["twist-mystery-take2.mp3", "Mystery, take 2", "The same brief, another take."],
-    ["twist-signal-take1.mp3", "Signal, take 1", "Dark ambient electronic: sub-bass drones, a ticking pulse, glitchy data textures, eerie choir pads. A machine waking up."],
-    ["twist-signal-take2.mp3", "Signal, take 2", "The same brief, another take."],
-  ];
-  const OLD = [
-    ["vault-chase-violas-take2.mp3", "Vault chase (violas), take 2", "Unused (was the victory cutscene's)."],
-    ["vault-chase-violas-take1.mp3", "Vault chase (violas), take 1", "The cold open and the prologue."],
-    ["vault-chase-take1.mp3", "Vault chase, take 1", "Unused."],
-    ["vault-chase-take2.mp3", "Vault chase, take 2", "The campaign map, menus and cutscenes, from the prologue's victory cutscene on.", true],
-    ["vault-chase-edit.m4a", "Vault chase, edit", "An earlier cut, unused."],
-    ["neon-foundry.mp3", "Neon foundry", "The ending (the Core comes online)."],
-    ["neon-foundry-2.mp3", "Neon foundry, take 2", "Spare: the next level's song."],
-    ["iron-march.mp3", "Iron march", "The Collective's Mission 1."],
-    ["iron-march-2.mp3", "Iron march, take 2", "The Deep Seam's Mission 1."],
-  ];
-  let n = 0;
-  const render = (list, id) => {
-    document.getElementById(id).innerHTML = list.map(([f, name, what, now]) => `
-      <div class="opt${now ? " now" : ""}"><div class="n">${++n}</div>
-        <div class="name">${name}${now ? '<span class="tag">NOW</span>' : ""}<small>${f}</small></div>
-        <div class="what">${what}</div>
-        <audio controls preload="metadata" src="${/^(twist-|riptide-take)/.test(f) ? "music/" : "../assets/music/"}${f}"></audio></div>`).join("");
+  const SONGS = {
+    "iron-march.mp3": ["Iron March", "Industrial rock march with 'Hey!' chants."],
+    "iron-march-2.mp3": ["Iron March, take 2", "The longer take of the march."],
+    "storm-front.mp3": ["Storm Front", "Monsoon percussion, tense strings, deep synth bass."],
+    "factory-line.mp3": ["Factory Line", "Industrial techno: metallic machine percussion, distorted bass."],
+    "high-voltage.mp3": ["High Voltage", "Electro-rock: crackling synth leads, buzzing bass, rock drums."],
+    "red-shift.mp3": ["Red Shift", "Synthwave road chase: arpeggiated bass, gated drums."],
+    "riptide.mp3": ["Riptide", "Driving techno: four-on-the-floor, synth bass, arpeggios."],
+    "deep-water.mp3": ["Deep Water", "Dark cinematic: war drums, low brass, cello ostinato."],
+    "snowline.mp3": ["Snowline", "Orchestral hybrid: strings and horns over big toms."],
+    "robot-works.mp3": ["Robot Works", "Darksynth breakbeat: robotic arpeggios, biting leads."],
+    "last-stand.mp3": ["Last Stand", "Final-battle hybrid: distorted bass, orchestral hits, brass."],
+    "neon-foundry-2.mp3": ["Neon Foundry, take 2", "Synth battle track, the ending's sibling."],
+    "neon-foundry.mp3": ["Neon Foundry", "The ending: the Core comes online."],
   };
-  render(FRESH, "fresh");
-  render(NEW, "new");
-  render(OLD, "old");
+  const UNUSED = [
+    ["vault-chase-violas-take2.mp3", "Vault Chase (violas), take 2", "Was the victory cutscene's."],
+    ["vault-chase-take1.mp3", "Vault Chase, take 1", ""],
+    ["vault-chase-edit.m4a", "Vault Chase, edit", "An earlier cut."],
+    ["black-ridge.mp3", "Black Ridge", "The metal song, retired."],
+    ["black-ridge-2.mp3", "Black Ridge, take 2", "Retired."],
+    ["dev:riptide-take1.mp3", "Riptide, take 1", "The guitar-rock take: too close to Iron March."],
+    ["dev:twist-mystery-take1.mp3", "Mystery, take 1", "Low strings, sparse piano, glassy synths. No drums."],
+    ["dev:twist-mystery-take2.mp3", "Mystery, take 2", ""],
+    ["dev:twist-signal-take1.mp3", "Signal, take 1", "Dark ambient: drones, a ticking pulse, data glitches."],
+    ["dev:twist-signal-take2.mp3", "Signal, take 2", ""],
+  ];
+  const get = (p) => fetch(p).then((r) => r.json());
+  const C = await get("../data/campaigns.json");
+  const uses = {}; // file → ["Collective 3: The Factory Coast", ...]
+  const order = []; // files in the order first heard
+  const side = { collective: "Collective", deepseam: "Deep Seam" };
+  const rows = [];
+  for (const s of ["collective", "deepseam"]) for (const m of C[s].missions) if (m.id) rows.push([m.n, s, m]);
+  rows.sort((a, b) => a[0] - b[0] || (a[1] === "collective" ? -1 : 1)); // mission 1 on both sides, then 2, ...
+  for (const [n, s, m] of rows) {
+    const sc = await get(`../data/scenarios/${m.id}.json`).catch(() => null);
+    const f = sc?.music?.src?.split("/").pop();
+    if (!f) continue;
+    (uses[f] ||= []).push(`${side[s]} ${n}: ${m.title || sc.name}`);
+    if (!order.includes(f)) order.push(f);
+  }
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  let k = 0;
+  const card = (f, name, what, where) => `<div class="opt"><div class="n">${++k}</div>
+    <div class="name">${esc(name)}<small>${esc(f.replace(/^dev:/, ""))}</small></div>
+    <div class="what">${where ? `<b>${where.map(esc).join(" · ")}</b><br>` : ""}${esc(what)}</div>
+    <audio controls preload="none" src="${f.startsWith("dev:") ? "music/" + f.slice(4) : "../assets/music/" + f}"></audio></div>`;
+  let html = "";
+  for (const [where, f, name, what] of STORY) html += `<h2>${esc(where)}</h2>` + card(f, name, what);
+  html += "<h2>Missions (both sides, in mission order)</h2>";
+  for (const f of order) html += card(f, SONGS[f]?.[0] || f, SONGS[f]?.[1] || "", uses[f]);
+  html += "<h2>The ending</h2>" + card("neon-foundry.mp3", ...SONGS["neon-foundry.mp3"], ["Collective: after the last mission"]);
+  html += "<h2>Not used</h2>";
+  for (const [f, name, what] of UNUSED) html += card(f, name, what);
+  document.getElementById("list").innerHTML = html;
   // One at a time: starting a track pauses the others.
   document.addEventListener("play", (e) => { for (const a of document.querySelectorAll("audio")) if (a !== e.target) a.pause(); }, true);
 </script>
