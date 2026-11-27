@@ -1356,3 +1356,10 @@ body:not(.in-battle) #yields { display: none; }
   .brand-max .brand-emblem { width: 22px; height: 22px; font-size: 14px; }
 }
 @media (max-width: 560px) { #topbar #btn-music .lbl, #topbar #btn-sfx .lbl { display: none !important; } } /* on a phone the sound switches are icons (struck through when off) */
+@media (pointer: coarse), (max-width: 760px), (max-height: 520px) {
+  /* The cold open's "Tap the war rig" banner: a compact panel that wraps, never wider than the screen. */
+  .battle-demo { white-space: normal; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; text-align: center;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px)); padding: 8px 12px; font-size: 15px; letter-spacing: .06em; line-height: 1.5;
+    background: rgba(4,12,8,.82); border: 1px solid rgba(93,255,138,.55); border-radius: 4px; }
+  .battle-demo .bd-tag { display: inline-block; margin-right: 8px; font-size: 12px; }
+}
