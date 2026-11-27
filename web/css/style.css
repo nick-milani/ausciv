@@ -1200,7 +1200,7 @@ body.in-battle .toast { top: calc(var(--topbar-h) + 84px); left: calc(50% + 40px
 
 /* The command readout (Credits, Power, Compute, Core) belongs to a mission: off a battle it would only say OFFLINE,
    so it leaves the top bar until one starts. */
-body:not(.in-battle) #yields { visibility: hidden; }
+body:not(.in-battle) #yields { display: none; }
 
 /* Images never show a stand-in while they load: a dark silhouette with a sweeping cyan scan and a slow pulse, then the
    picture fades in (the faction emblems; the talking heads and cutscene stills draw the same on their canvases). */
@@ -1333,3 +1333,20 @@ body:not(.in-battle) #yields { visibility: hidden; }
 .battle-selchip { display: none; } /* desktop: the command bar shows the selection itself */
 @media (pointer: coarse), (max-width: 760px), (max-height: 520px) { .battle-selchip:not(:empty) { display: block; } body:not(.in-battle) .battle-selchip { display: none; } }
 @media (pointer: coarse), (max-width: 760px), (max-height: 520px) { body.has-sel .battle-radio { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); } } /* the radio steps up over the selection chip */
+@media (max-width: 560px) {
+  /* A phone's top bar: everything in reach without scrolling. The search shrinks to its magnifier and opens across the
+     bar when tapped; the buttons are icons only; the logo is a little smaller. */
+  #topbar { gap: 6px; }
+  #topbar .search { flex: 0 0 36px; min-width: 36px; }
+  #topbar .search input { padding-left: 30px; padding-right: 0; color: transparent; cursor: pointer; }
+  #topbar .search input::placeholder { color: transparent; }
+  #topbar .search .search-kbd { display: none; }
+  #topbar .search:focus-within { position: absolute; left: 8px; right: 8px; z-index: 6; flex: none; }
+  #topbar .search:focus-within input { color: var(--ink); cursor: text; padding-right: 8px; }
+  #topbar .search:focus-within input::placeholder { color: var(--ink-dim); }
+  .tb-buttons { gap: 4px; }
+  .tb-buttons .btn { padding-left: 8px; padding-right: 8px; }
+  .brand-max .brand-text { font-size: 19px; }
+  .brand-max .brand-emblem { width: 22px; height: 22px; font-size: 14px; }
+}
+@media (max-width: 560px) { #topbar #btn-music .lbl, #topbar #btn-sfx .lbl { display: none !important; } } /* on a phone the sound switches are icons (struck through when off) */
