@@ -18,7 +18,7 @@ const TIMELINE = [
   ["2036", "Core Zero, the AI trusted with world trade, goes rogue. Every port on Earth stops."],
   ["Within a month", "Australia only ever sold dirt and bought the rest back. Now: no fuel, no medicine, no light."],
   ["The years after", "The cities go dark. The outback belongs to the warlords."],
-  ["2045", "Core Zero pays the Iron Compact's warlords to ship Australia out by the tonne. The Collective dreams of Australia's own AI."],
+  ["2045", "Core Zero pays the Iron Compact's warlords to ship Australia out by the tonne. The Collective dreams of Australia's own technology, and destiny."],
   ["Today", "Live from the Pilbara: the Collective storms the Compact's last tower."],
 ];
 const CAPTIONS = [[0.55, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"]]; // during the dive
