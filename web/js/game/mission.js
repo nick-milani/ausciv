@@ -24,7 +24,7 @@
 //               x, y, n}.
 //
 // Conditions (for `me` unless they name an owner):
-//   {owns: {role | type, powered?, count?, owner?}}   standing buildings
+//   {owns: {role | type, powered?, count?, owner?, at?: [cx, cy], r?}}   standing buildings (inside the circle when at)
 //   {destroyed: {type | role, owner}}                 every such building or unit gone (there was at least one)
 //   {army: {owner?, below: n}}                        fewer than n units left (passengers in transports count)
 //   {earned: credits} · {after: seconds} · {all: [...]} · {any: [...]}
@@ -62,7 +62,8 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
     if (c.owns) {
       const o = c.owns, owner = o.owner ?? me;
       const n = sim.entities.filter((e) => e.kind === "building" && e.owner === owner
-        && (o.type ? e.type === o.type : role(e) === o.role) && (!o.powered || e.powered)).length;
+        && (o.type ? e.type === o.type : role(e) === o.role) && (!o.powered || e.powered)
+        && (!o.at || Math.hypot(e.x - (sim.grid.ox + o.at[0]), e.y - (sim.grid.oy + o.at[1])) <= (o.r ?? 6))).length;
       return n >= (o.count || 1);
     }
     if (c.destroyed) {
@@ -247,6 +248,33 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
       return reinf && reinf.next != null && !(reinf.waves && reinf.sent >= reinf.waves) ? Math.max(0, (reinf.next - sim.tick) / 20) : null;
     },
     get result() { return result; },
+    /** Where the open objectives happen, for the map and the radar: [{id, x, y (world km), r (km), label, target?}].
+     *  From an objective's own "marker": {cell, r?, label?}; else from its condition: a place ("owns"/"group" with at),
+     *  or the buildings it says to destroy, once the player has seen them. */
+    get markers() {
+      const out = [], G = sim.grid, f = sim.fog?.[me];
+      const seenAt = (e) => !f || f.explored[G.cellAt(e.x, e.y)] === 1;
+      const walk = (o, c) => {
+        if (!c) return;
+        if (c.all || c.any) return (c.all || c.any).forEach((q) => walk(o, q));
+        if (c.hold) return walk(o, c.hold.when);
+        const at = c.owns?.at || c.group?.at;
+        if (at) out.push({ id: o.id, x: G.ox + at[0], y: G.oy + at[1], r: (c.owns || c.group).r ?? (c.owns ? 6 : 4), label: c.owns ? "Here" : "Get here" });
+        if (c.destroyed) {
+          const d = c.destroyed;
+          for (const e of sim.entities) {
+            if (e.owner !== d.owner || e.hp <= 0 || !(d.type ? e.type === d.type : e.kind === "building" && role(e) === d.role) || !seenAt(e)) continue;
+            out.push({ id: o.id, x: e.x, y: e.y, r: Math.max(e.w || 1, e.h || 1) * 0.75 + 0.4, label: "Target", target: e.id });
+          }
+        }
+      };
+      for (const o of objectives) {
+        if (o.done || (o.after && !objectives.find((p) => p.id === o.after)?.done)) continue;
+        if (o.marker) out.push({ id: o.id, x: G.ox + o.marker.cell[0], y: G.oy + o.marker.cell[1], r: o.marker.r ?? 5, label: o.marker.label || "Here" });
+        else walk(o, o.when);
+      }
+      return out;
+    },
     check,
   };
 }
