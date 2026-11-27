@@ -20,7 +20,8 @@
     "free_crawler_after": 20,
     "repair_per_second": 0.05,
     "repair_cost": 0.5,
-    "repair_value_default": 2000
+    "repair_value_default": 2000,
+    "retainer": 2
   },
   "buildings": {
     "site_office": {
@@ -262,7 +263,7 @@
         "gas_plant"
       ],
       "free_unit": "armoured_truck",
-      "note": "Ships the dirt raw: pays 1x at once, never more. Mission 1's objective.",
+      "note": "Ships the dirt raw at 1x, at once, never more; for the Deep Seam, Core Zero adds a 2x retainer on every load. Mission 1's objective.",
       "faction": [
         "compact",
         "deepseam"

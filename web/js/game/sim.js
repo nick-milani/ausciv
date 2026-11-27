@@ -75,7 +75,7 @@ const PROJECTILE_SPEED = { bullet: 40, shell: 14, rocket: 10, missile: 9, flame:
 const DEFAULT_TECH = {
   economy: {
     start_credits: 0, ore_value: 1, tiers: { raw: 1, refined: 3, manufactured: 10 }, truck_capacity: 200,
-    harvest_per_second: 25, unload_per_second: 100, refine_per_second: 40, build_radius: 4, low_power_floor: 0.25,
+    harvest_per_second: 25, unload_per_second: 100, retainer: 0, refine_per_second: 40, build_radius: 4, low_power_floor: 0.25,
     sell_refund: 0.5, kickback_refund: 1, free_crawler_after: 0, repair_per_second: 0.05, repair_cost: 0.5, repair_value_default: 2000,
   },
   buildings: {}, units: {}, research: {},
@@ -133,6 +133,10 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     P.human = !!p.human;
     if (p.autopilot) P.autopilot = true;
     // The campaign's tech ladder: items this player may not build yet in this mission ({items, why}), C&C style.
+    // Core Zero's retainer: on top of the raw price, its loyal operation is paid this multiple of every load it ships
+    // (economy.retainer, for the Deep Seam's commander; a scenario can set players[k].retainer). It keeps the Deep
+    // Seam's campaign as rich per trip as the Collective's processors; only the Collective climbs to the 10x fab.
+    P.retainer = p.retainer ?? (p.human && (p.faction || "collective") === "deepseam" ? eco.retainer || 0 : 0);
     if (p.notYet) { P.notYet = new Set(p.notYet.items || []); P.notYetWhy = p.notYet.why || "Not yet"; }
     owners.add(p.id);
   }
@@ -811,8 +815,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         J.load -= amt;
         const terminal = entities.find((b) => b.id === J.proc);
         if (P.exportRaw || tech.buildings[terminal?.type]?.export_only) {
-          P.credits += amt * eco.ore_value * eco.tiers.raw;
-          P.earned += amt * eco.ore_value * eco.tiers.raw;
+          P.credits += amt * eco.ore_value * eco.tiers.raw * (1 + (P.retainer || 0));
+          P.earned += amt * eco.ore_value * eco.tiers.raw; // the ore's own value: missions count what was shipped
         } else P.stock += amt;
         if (J.load <= 1e-6) { J.load = 0; J.state = "seek"; }
         return;
