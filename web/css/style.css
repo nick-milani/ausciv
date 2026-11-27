@@ -1171,3 +1171,20 @@ body.intro-fake .brand.brand-max .brand-emblem { width: 24px; height: 24px; font
   -webkit-mask-image: repeating-linear-gradient(-40deg, #000 0 5px, rgba(0,0,0,.55) 5px 6px);
   mask-image: repeating-linear-gradient(-40deg, #000 0 5px, rgba(0,0,0,.55) 5px 6px); }
 body.intro-fake .brand-rmx { display: none; }
+
+/* The title card after the side choice: the Mad Max logo, big (hot metal, burnt outline, scratches) with its RMX stamp. */
+.tc-inner h1.tc-max { display: inline-flex; align-items: center; gap: .18em; color: inherit; text-shadow: none; letter-spacing: 0; font-size: clamp(56px, 13vw, 140px); }
+.tc-max .tc-word { position: relative; display: inline-block; padding: 0 .08em; transform: skewX(-9deg);
+  font: 900 1em/1 Impact, Haettenschweiler, "Arial Narrow Bold", "Avenir Next Condensed", sans-serif; letter-spacing: .06em;
+  background: linear-gradient(180deg, #fffbe0 0%, #ffd866 32%, #ff9a30 58%, #d2541a 82%, #8a2a0a 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 2px #2a0e04;
+  filter: drop-shadow(5px 5px 0 #000) drop-shadow(0 0 22px rgba(255,130,40,.65)); }
+.tc-max .tc-word::after { content: ""; position: absolute; inset: 6% 0; pointer-events: none; mix-blend-mode: multiply;
+  background: repeating-linear-gradient(-28deg, transparent 0 24px, rgba(40,14,4,.3) 24px 27px, transparent 27px 40px),
+              repeating-linear-gradient(64deg, transparent 0 34px, rgba(40,14,4,.2) 34px 36px); }
+.tc-max .tc-rmx { align-self: flex-start; margin-top: .12em; padding: .06em .22em 0; transform: rotate(-9deg);
+  font: 900 .24em/1.25 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; letter-spacing: .16em; color: #ff6a3a;
+  border: .05em solid #c2410c; border-radius: 4px; background: rgba(40,12,4,.6);
+  box-shadow: inset 0 0 0 2px rgba(255,140,60,.25), 0 0 16px rgba(255,90,30,.45);
+  -webkit-mask-image: repeating-linear-gradient(-40deg, #000 0 9px, rgba(0,0,0,.55) 9px 11px);
+  mask-image: repeating-linear-gradient(-40deg, #000 0 9px, rgba(0,0,0,.55) 9px 11px); }
