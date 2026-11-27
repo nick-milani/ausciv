@@ -639,9 +639,9 @@ export function install(app) {
           showCard("camp-result", `<h2>Mission accomplished</h2><p>${esc(r.reason || "")}</p>
             <dl><dt>Time</dt><dd>${fmtTime(s.secs)}</dd><dt>Enemies destroyed</dt><dd>${s.kills}</dd><dt>Losses</dt><dd>${s.losses}</dd>
             <dt>Credits earned</dt><dd>${s.earned.toLocaleString("en-AU")}</dd></dl>
-            <p class="muted">Four regions later, your own Core is nearly online...</p>
-            <div class="br-buttons"><button class="btn primary" data-a="next">Continue</button><button class="btn" data-a="map">Campaign map</button></div>`,
-          { next: () => battle("ending"), map: () => { closeCard(); app.setMode("campaign"); } }, { who: "harrow", line: r.reason });
+            <p class="muted">Four regions later, the Thylacine is nearly online...</p>
+            <div class="br-buttons"><button class="btn primary" data-a="next">Continue</button></div>`,
+          { next: () => battle("ending") }, { who: "harrow", line: r.reason });
         } else retryCard("Mission failed", r.reason, "mission1");
       } else if (ev.scenario === "ds-mission1") {
         if (r.won) {
