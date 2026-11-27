@@ -345,7 +345,7 @@ export function install(app) {
     return items;
   }
   function openMenu() {
-    menuEl.innerHTML = `<div class="cm-inner panel"><h2>AUSCIV</h2>
+    menuEl.innerHTML = `<div class="cm-inner panel"><h2 class="tc-max" aria-label="AUSCIV RMX"><span class="tc-word">AUSCIV</span><span class="tc-rmx">RMX</span></h2>
       <nav>${menuItems().map(([a, label]) => a === "essay"
         ? `<a class="btn" href="${ESSAY_URL}" target="_blank" rel="noopener">${label}</a>`
         : `<button class="btn" data-a="${a}">${label}</button>`).join("")}</nav>
