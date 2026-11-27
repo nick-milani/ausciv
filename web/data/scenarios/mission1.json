@@ -411,7 +411,7 @@
           "image": "assets/cutscenes/outro-1.jpg",
           "dur": 7,
           "speaker": "",
-          "line": "The export terminal is scrap. For the first time in nine years, the Pilbara's ore stays home.",
+          "line": "The export terminal is scrap. For the first time, the Pilbara's ore stays home.",
           "prompt": "Morning on the Pilbara coast: the Deep Seam's export terminal, a giant black ship loader with gold trim, toppled into the turquoise shallows and smoking; on the wreck a Collective crew {collective} plants a cyan banner with no symbol on it and waves; inland, a line of haul trucks loaded with red ore turns away from the sea towards a glowing refinery and geodesic domes. No flags, no signs, no text.",
           "from": [
             0.45,
