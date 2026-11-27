@@ -17,12 +17,15 @@ const TIMELINE = [
   ["2036", "Core Zero, the AI trusted with world trade, goes rogue. Every port on Earth stops."],
   ["Within a month", "Australia only ever sold dirt and bought the rest back. Now: no fuel, no medicine, no light."],
   ["The years after", "The cities go dark. The outback belongs to the warlords."],
-  ["2045", "The Iron Compact sells Core Zero the dirt. The Collective dreams of an AI of our own."],
+  ["2045", "The Iron Compact, warlords in Core Zero's pay, sells it Australia by the tonne. The Collective dreams of an AI of our own."],
   ["Today", "Live from the Pilbara: the Collective storms the Compact's last tower."],
 ];
 const CAPTIONS = [[0.55, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"]]; // during the dive
 
 import { villain } from "../../ui/villain.js";
+
+/** The Iron Compact, Core Zero's hired muscle, in gold on the timeline card (Core Zero itself is red). */
+const henchmen = (html) => html.replace(/\b(Iron Compact|Compact)\b/g, '<b class="henchmen">$1</b>');
 
 export function playIntro(app, { music, startBattle }) {
   const body = document.body;
@@ -199,7 +202,7 @@ export function playIntro(app, { music, startBattle }) {
       el.setAttribute("aria-label", "The Day the Ships Stopped");
       el.innerHTML = `<div class="it-card"><p class="it-kicker"><i class="rec"></i>REC · Recovered archive footage · 2036 → today</p>
         <h2>The Day the Ships Stopped</h2><ol>${TIMELINE.map(([when, what], k) =>
-        `<li style="animation-delay:${0.3 + k * 0.7}s"><b>${when}</b><span>${villain(what)}</span></li>`).join("")}</ol>
+        `<li style="animation-delay:${0.3 + k * 0.7}s"><b>${when}</b><span>${henchmen(villain(what))}</span></li>`).join("")}</ol>
         <button class="btn primary it-go" style="animation-delay:${0.3 + TIMELINE.length * 0.7}s">Go to the Pilbara</button></div>`;
       body.append(el);
       const go = el.querySelector(".it-go");

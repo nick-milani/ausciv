@@ -1100,3 +1100,6 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .it-card h2 { font-size: 30px; letter-spacing: .1em; text-shadow: 0 0 18px rgba(54,224,255,.35); }
 .it-card li { grid-template-columns: 7.5em 1fr; column-gap: 14px; align-items: baseline; }
 .it-card li > b { font-size: 15px; }
+
+/* The Iron Compact, Core Zero's hired muscle, on the cold open's card: gold, like their trim. */
+.henchmen { color: #f0b840; font-weight: 800; text-shadow: 0 0 8px rgba(240,184,64,.55); white-space: nowrap; }
