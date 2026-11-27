@@ -121,12 +121,14 @@ async function main() {
         if (flag("--dry")) continue;
         try {
           const tmp = path.replace(/\.m4a$/, ".wav");
-          writeFileSync(tmp, await speak(key, V.model, voice, u.direction, line));
+          // Announcers are snappy, C&C-style (Nick: "way too slow"): 0.8 s plus 60 ms a character ("Construction complete." 2.1 s).
+          writeFileSync(tmp, await speak(key, V.model, voice, u.direction, line, 0.8 + 0.06 * line.length));
           execFileSync("afconvert", ["-f", "m4af", "-d", "aac", "-b", "64000", tmp, path]);
           rmSync(tmp);
           manifest.announcers[fac][ev].push(`assets/voices/${name}`);
           made++;
         } catch (e) {
+          if (existsSync(path)) manifest.announcers[fac][ev].push(`assets/voices/${name}`); // keep the old take
           failed++;
           console.log(`      failed: ${e.message}`);
         }

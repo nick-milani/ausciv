@@ -248,7 +248,7 @@
       "voices": [
         "Aoede"
       ],
-      "direction": "a warm, laid-back Australian festival MC on a crackly PA, chuffed and a bit cheeky",
+      "direction": "a warm, cheeky Australian festival MC on a crackly PA, upbeat and quick, said briskly like a game announcer",
       "ready": [
         "Construction complete, legends!",
         "She's built! Construction complete.",
@@ -259,7 +259,7 @@
       "voices": [
         "Despina"
       ],
-      "direction": "a smooth, smiling corporate voice assistant, polished and faintly sinister",
+      "direction": "a smooth, smiling corporate voice assistant, polished and faintly sinister, brisk like a game announcer",
       "ready": [
         "Construction complete. Thank you for your loyalty.",
         "Your asset is ready. Terms and conditions apply.",
@@ -268,13 +268,13 @@
     },
     "deepseam": {
       "voices": [
-        "Algieba"
+        "Alnilam"
       ],
-      "direction": "a slow, deep, grinding machine monotone, like a drill rig that learned to talk",
+      "direction": "a gruff mining-company PA announcer, deep and cold, fast and clipped",
       "ready": [
         "Structure complete.",
         "Construction complete. Dig deeper.",
-        "Built. Now dig."
+        "Done. Keep digging."
       ]
     }
   },
