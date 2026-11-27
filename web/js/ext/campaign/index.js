@@ -671,14 +671,15 @@ export function install(app) {
 
   // --- where a visit starts --------------------------------------------------------------------------------------------
   // Extensions install after the URL was applied: a link that names a battle, a cutscene or a place keeps it.
-  // A reload during the cold open's battle (the URL by then reads #at=…&battle=prologue) plays the cold open again,
-  // as long as the player has not taken command; #intro plays it on request.
+  // A reload during the cold open (the URL then holds only map keys such as #layers=none, or battle=prologue once it
+  // has landed) plays the cold open again, as long as the player has not taken command; #intro plays it on request.
   const h = location.hash.replace(/^#/, "");
   const keys = new URLSearchParams(h);
   let replay = false;
   try { replay = sessionStorage.getItem(COLD_KEY) === "1"; } catch { /* no storage: no replay */ }
   if (keys.has("intro")) { app.setMode(null); coldOpen(); }
-  else if (replay && keys.get("battle") === "prologue" && !save.get().tookCommand) { app.setMode(null); coldOpen(); }
+  else if (replay && !save.get().tookCommand && !keys.has("campaign") && !keys.has("cutscene")
+    && (!keys.has("battle") || keys.get("battle") === "prologue")) { app.setMode(null); coldOpen(); }
   else if (!app.mode && !h) {
     if (save.get().prologueDone) { app.setMode("campaign"); openMenu(); }
     else coldOpen();

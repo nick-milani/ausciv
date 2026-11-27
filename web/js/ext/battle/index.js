@@ -1241,7 +1241,9 @@ export function install(app) {
     },
   });
   app.hash.register("battle", {
-    get: () => (app.mode === "battle" ? (app.modeParams?.scenario || DEFAULT_SCENARIO) : null),
+    // The cold open's battle stays out of the URL while it is hidden (free roam) or flying in: a reload then is a bare
+    // link and plays the cold open again from the start, instead of opening the battle under a stuck intro.
+    get: () => (app.mode === "battle" && !B?.hidden && !B?.cinematic ? (app.modeParams?.scenario || DEFAULT_SCENARIO) : null),
     set: (v) => {
       if (v && app.mode !== "battle") app.setMode("battle", { scenario: v });
       else if (!v && app.mode === "battle") app.setMode(null);
