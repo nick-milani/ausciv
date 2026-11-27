@@ -522,9 +522,9 @@
     "portrait": "harrow",
     "subject": "OPERATION SNOWMELT: the Snowy Mountains",
     "memo": [
-      "Commander. Training the Thylacine takes more power than the country has ever made in one go. The Snowy holds it: water up top, turbines down below.",
-      "The Deep Seam has pumps on the intake, draining the dam into its Core's cooling line. Our survey parties went up to stop them and the snow came down. They're out there, cold and cranky.",
-      "Deploy the camp in the valley, find our people, then shut those pumps. We voted on a name for the operation. It took four hours. It's called Snowmelt."
+      "Commander. Training the Thylacine will take more power than this country has ever made at once. The Snowy has it: water up top, turbines down below.",
+      "The Deep Seam has pumps on the intake, draining the dam into its Core's cooling line. Our survey parties went up to stop them, and then the snow came down. They're out there now, cold and cranky.",
+      "Deploy the camp in the valley, find our people, then shut those pumps down. We voted on a name for the operation. It took four hours. We're calling it Snowmelt."
     ]
   },
   "cutscenes": {
@@ -553,7 +553,7 @@
           "still": "harrow",
           "dur": 6.5,
           "speaker": "DOC HARROW",
-          "line": "Everyone's home. Frostbitten, but home. Someone count the toes.",
+          "line": "Everyone's home. Frostbitten, but home. Somebody count the toes.",
           "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, a snow-dusted beanie pulled over his goggles, steam rising from a tin mug of tea in his hands, standing in a snowstorm by a glowing campfire with mountain huts behind him, cheerful and exhausted.",
           "cast": "HARROW",
           "from": [
@@ -572,7 +572,7 @@
           "still": "war_room",
           "dur": 7,
           "speaker": "DOC HARROW",
-          "line": "Next, the Hunter. Power's sorted. Now we build the hands: robots.",
+          "line": "Next, the Hunter. The power's sorted. Now we build the hands.",
           "image": "assets/cutscenes/briefing-4.jpg",
           "generate": false
         }

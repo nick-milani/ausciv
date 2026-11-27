@@ -332,9 +332,9 @@
     "portrait": "harrow",
     "subject": "OPERATION SPODUMENE: the south-west",
     "memo": [
-      "Commander. The Pilbara's ore stays home now. Next, lithium: the richest hard-rock seam on Earth sits under the jarrah at Greenbushes.",
-      "The Deep Seam got here first. They log the forest for pit props, ship the rock out raw, and lease dogs to guard it. Good Boys: very loyal, until the subscription bounces.",
-      "Plan: set up camp, refine the spodumene, then build an R&D Lab and a Battery Fab. The first battery made here since the ships stopped. Then burn their wharf."
+      "Commander. The Pilbara's ore stays home now. Next is lithium. The richest hard-rock seam on Earth lies under the jarrah forest at Greenbushes.",
+      "The Deep Seam got there first. They're logging the forest for pit props and shipping the rock out raw, with leased dogs on guard. Good Boys, they call them. Very loyal, right up until the subscription lapses.",
+      "Set up camp and refine the spodumene. Then build an R&D Lab and a Battery Fab, and we'll have the first battery made in this country since the ships stopped. After that, burn their wharf."
     ]
   },
   "cutscenes": {
@@ -363,7 +363,7 @@
           "still": "harrow",
           "dur": 6.5,
           "speaker": "DOC HARROW",
-          "line": "Ten times the value of the dirt. And this time it's ours.",
+          "line": "Ten times what the dirt was worth. And this time, it stays ours.",
           "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, holding up a glowing cyan battery cell like a trophy, grinning, a burning wharf glowing orange through the trees behind him.",
           "cast": "HARROW",
           "from": [
@@ -382,7 +382,7 @@
           "still": "war_room",
           "dur": 7,
           "speaker": "DOC HARROW",
-          "line": "Next, Kwinana. If we can make one battery, we can make a whole factory coast.",
+          "line": "Next, Kwinana. If we can make one battery, we can make a whole coast of factories.",
           "image": "assets/cutscenes/briefing-4.jpg",
           "generate": false
         }

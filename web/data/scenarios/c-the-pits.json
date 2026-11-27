@@ -451,9 +451,9 @@
     "portrait": "harrow",
     "subject": "OPERATION THE PITS: Latrobe Valley",
     "memo": [
-      "Commander. The Latrobe Valley dug coal for a hundred years and left holes you can see from orbit. Now they're full of cold water, which is exactly what a data centre wants.",
-      "The Deep Seam has a drone post on the pit rim. Take it with the strike squad: eight heavy crews, two utes, no camp until it's clear. Then the camp comes up the valley road.",
-      "Deploy by the pit, power up, and bring three data centres online. Keep them running three minutes and we train our first model. The drones will come. Shoot them; they're not paying rent either."
+      "Commander. The Latrobe Valley dug coal for a hundred years and left holes you can see from orbit. They're full of cold water now, which is exactly what a data centre wants.",
+      "The Deep Seam has a drone post on the rim of the pit. Take it with the strike squad: eight heavy crews and two utes. The camp stays back until the post is clear, then comes up the valley road.",
+      "Deploy by the pit, get the power up, and bring three data centres online. Keep them running for three minutes and we'll have trained our first model. The drones will come. Shoot them down."
     ]
   },
   "cutscenes": {
@@ -482,7 +482,7 @@
           "still": "harrow_servers",
           "dur": 6.5,
           "speaker": "DOC HARROW",
-          "line": "It's read every meeting minute we ever kept. Poor thing.",
+          "line": "It's read every set of meeting minutes we ever kept. Poor thing.",
           "prompt": "Medium close-up of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, standing in a narrow server aisle lit cyan, holding a long curling paper printout and frowning at it, blinking racks of salvaged hardware on both sides, cables taped to the ceiling.",
           "cast": "HARROW",
           "from": [
@@ -501,7 +501,7 @@
           "still": "war_room",
           "dur": 7,
           "speaker": "DOC HARROW",
-          "line": "Next, the Snowy. The training run needs the snowmelt.",
+          "line": "Next, the Snowy. A training run needs the snowmelt.",
           "image": "assets/cutscenes/briefing-4.jpg",
           "generate": false
         }

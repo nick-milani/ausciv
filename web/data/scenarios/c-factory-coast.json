@@ -411,9 +411,9 @@
     "portrait": "harrow",
     "subject": "OPERATION FACTORY COAST: Kwinana",
     "memo": [
-      "Commander. One battery is a miracle. Ten thousand is an industry. Kwinana was built to refine and make things, before everyone decided it was cheaper to ship dirt.",
-      "We hold the strip on Cockburn Sound: two fabs running, power to spare. The Deep Seam holds the loading bays at both ends and sends lobbyists with briefcases full of offers.",
-      "Build a third fab and keep all three for five minutes straight. Then put their loading bays in the Sound. A lobbyist at the door is a lost building: shoot first, negotiate never."
+      "Commander. One battery is a miracle. Ten thousand is an industry. Kwinana was built to refine and make things, back before everyone decided it was cheaper to ship dirt.",
+      "We hold the strip along Cockburn Sound, with two fabs running and power to spare. The Deep Seam holds the loading bays at either end, and it keeps sending lobbyists with briefcases full of offers.",
+      "Build a third fab and keep all three running for five minutes straight. Then push their loading bays into the Sound. A lobbyist at the door is a building already sold, so shoot first. We don't negotiate."
     ]
   },
   "cutscenes": {
@@ -442,7 +442,7 @@
           "still": "harrow",
           "dur": 6.5,
           "speaker": "DOC HARROW",
-          "line": "Batteries need power. Not some. All of it, all the time.",
+          "line": "Batteries need power. Not some of it. All of it, all the time.",
           "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, standing on a factory roof at dusk with a pair of binoculars, wind turbines and solar fields glowing on a far red horizon behind him, determined.",
           "cast": "HARROW",
           "from": [
@@ -461,7 +461,7 @@
           "still": "war_room",
           "dur": 7,
           "speaker": "DOC HARROW",
-          "line": "Next, Spencer Gulf. The wind and the sun, and steel made with both.",
+          "line": "So, Spencer Gulf next. Sun and wind, and steel made with both.",
           "image": "assets/cutscenes/briefing-4.jpg",
           "generate": false
         }

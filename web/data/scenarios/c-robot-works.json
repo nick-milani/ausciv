@@ -704,9 +704,9 @@
     "portrait": "harrow",
     "subject": "OPERATION ROBOT WORKS: Newcastle",
     "memo": [
-      "Commander. A mind needs hands. Newcastle loaded coal for a hundred and fifty years. Now it makes robots, and the coal port is ours.",
-      "The Deep Seam has dug into the coal hills inland with drill-tanks, and parked a coal-loader offshore that shells anything we build. It thinks the port is still a coal port. It's sentimental like that.",
-      "We've got two Machine Shops and money in the bank. Build war rigs. Sink that ship, then flatten their headquarters. Our robots are union, by the way. They get smoko."
+      "Commander. A mind needs hands. Newcastle loaded coal for a hundred and fifty years. Now it builds robots, and the coal port is ours.",
+      "The Deep Seam has dug into the hills inland with drill-tanks, and parked a coal-loader offshore to shell anything we build. It still thinks this is a coal port. It's sentimental like that.",
+      "We have two Machine Shops and money in the bank. Build war rigs. Sink that ship, then flatten their headquarters. The robots are union, by the way. They get smoko."
     ]
   },
   "cutscenes": {
@@ -735,7 +735,7 @@
           "still": "harrow",
           "dur": 6.5,
           "speaker": "DOC HARROW",
-          "line": "Ore, power, factories, compute, robots. Every tier we built.",
+          "line": "Ore, power, factories, compute, robots. Every tier, and we built every one.",
           "image": "assets/cutscenes/c-spodumene_outro-2.jpg",
           "generate": false
         },
@@ -743,7 +743,7 @@
           "still": "war_room",
           "dur": 7,
           "speaker": "DOC HARROW",
-          "line": "Next, Coober Pedy. Every tier we built, all of it, into one mind.",
+          "line": "Next, Coober Pedy. Everything we've built, all of it, goes into one mind.",
           "image": "assets/cutscenes/briefing-4.jpg",
           "generate": false
         }

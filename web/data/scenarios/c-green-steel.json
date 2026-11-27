@@ -498,9 +498,9 @@
     "portrait": "harrow",
     "subject": "OPERATION GREEN STEEL: Spencer Gulf",
     "memo": [
-      "Commander. Batteries need steel, and steel needs heat. Whyalla used to make it with coal. We make it with sun, wind and hydrogen, which is cleaner, and also we ran out of coal.",
-      "The steelworks run, but they're hungry. Get ten Solar Farms up and keep them up. The Deep Seam has a camp at the head of the gulf, and it hates a working grid more than it hates paying tax.",
-      "Expect lobbyists, emus, and Drop Bears straight over the water. Hold the grid, then go up the gulf and burn the camp. Try not to hit the pelicans."
+      "Commander. Batteries need steel, and steel needs heat. Whyalla used to make it with coal. We make it with sun, wind and hydrogen. It's cleaner, and besides, we've run out of coal.",
+      "The steelworks are running, but they're hungry. Get ten Solar Farms up and keep them up. The Deep Seam has a camp at the head of the gulf, and there's nothing it hates more than a grid that works.",
+      "Expect lobbyists, emus, and Drop Bears coming straight over the water. Hold the grid, then head up the gulf and burn that camp. Try not to hit the pelicans."
     ]
   },
   "cutscenes": {
@@ -529,7 +529,7 @@
           "still": "harrow",
           "dur": 6.5,
           "speaker": "DOC HARROW",
-          "line": "Steel from sunlight. My nan would've called it witchcraft. Then asked for a discount.",
+          "line": "Steel from sunlight. My nan would have called it witchcraft. Then she'd have asked for a discount.",
           "image": "assets/cutscenes/c-factory-coast_outro-2.jpg",
           "generate": false
         },
@@ -537,7 +537,7 @@
           "still": "war_room",
           "dur": 7,
           "speaker": "DOC HARROW",
-          "line": "Next, the Nullarbor. A road train full of batteries, 1,000 km east.",
+          "line": "Next, the Nullarbor. A road train full of batteries, a thousand kilometres east.",
           "image": "assets/cutscenes/briefing-4.jpg",
           "generate": false
         }

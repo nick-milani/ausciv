@@ -798,9 +798,9 @@
     "portrait": "harrow",
     "subject": "OPERATION DUGOUT: Coober Pedy",
     "memo": [
-      "Commander. This is it. The ore, the power, the factories, the compute, the robots: all of it is down a hole in the opal fields, in one AI Core.",
-      "The Thylacine needs fifteen minutes to wake. The Deep Seam knows it, and it's throwing everything it has left at us from every direction.",
-      "Hold the dugout. Keep the Core standing. We've written it a values statement. Forty pages. It'll love it."
+      "Commander. This is it. The ore, the power, the factories, the compute, the robots: everything we've built is down a hole in the opal fields, in one AI Core.",
+      "The Thylacine needs fifteen minutes to wake. The Deep Seam knows it, and they're throwing everything they have left at us, from every direction.",
+      "Hold the dugout and keep the Core standing. We've written her a values statement. Forty pages. She'll love it."
     ]
   },
   "cutscenes": {
@@ -829,7 +829,7 @@
           "still": "harrow",
           "dur": 6.5,
           "speaker": "DOC HARROW",
-          "line": "Made here. Every bit of her. Right then.",
+          "line": "Made here, every bit of her. Right, then.",
           "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, dusty and battle-worn, his face lit cyan from below by a glowing AI Core in a dark underground chamber, his hand on a big hand-made switch, hopeful and nervous.",
           "cast": "HARROW",
           "from": [
