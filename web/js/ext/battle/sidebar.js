@@ -69,7 +69,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
   document.body.append(el);
   const radar = el.querySelector(".sb-radar canvas");
   let tab = "buildings";
-  let icons = new Map();
+  const icons = new Map(); // "faction|item" → data URL, kept across battles (each is ~10 ms to draw)
   let sig = "";
 
   el.querySelector(".sb-tabs").addEventListener("click", (e) => {
@@ -110,9 +110,9 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
   });
 
   function icon(B, o) {
-    const key = `${o.item}`;
+    const key = `${B.factionOf[B.me]}|${o.item}`;
     if (!icons.has(key)) {
-      const q = app.retro?.quantizeCanvas;
+      const q = null; // the 90s palette never runs in a battle, and quantizing reads back every pixel
       const b = B.sim.tech.buildings[o.item];
       const cv = b ? buildingIcon(o.item, b.size, B.factionOf[B.me], 72, q)
         : o.category === "research" ? researchIcon(o.item) : unitIcon(o.item, B.factionOf[B.me], 72, q, B.sim.types[o.item]);
@@ -250,7 +250,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     el,
     /** The Repair button shows whether repair mode is on. */
     setRepair(on) { const r = el.querySelector(".sb-repair"); r.classList.toggle("on", !!on); r.setAttribute("aria-pressed", String(!!on)); },
-    show(B) { el.hidden = false; icons = new Map(); sig = ""; tab = "buildings"; update(B); },
+    show(B) { el.hidden = false; sig = ""; tab = "buildings"; update(B); },
     hide() { el.hidden = true; document.body.classList.remove("battle-no-build"); },
     update, info, drawRadar,
     /** Tab / Shift+Tab: the next or previous build tab. */
