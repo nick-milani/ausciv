@@ -774,6 +774,12 @@ body.in-battle .battle-hud { left: calc((100% - 264px) / 2); }
 .battle-result dt { color: var(--ink-dim); }
 .battle-result dd { margin: 0; font: 600 14px var(--sans); color: #ffc24a; text-align: right; }
 .br-buttons { display: flex; gap: 10px; justify-content: center; }
+body.battle-no-build .hud-slot:is([data-hud="credits"], [data-hud="power"], [data-hud="compute"]) { display: none; }
+/* No base to run (the prologue): only the radar, the Vibe meter and the reinforcements clock. */
+.battle-sidebar.no-build :is(.sb-tabs, .sb-grid, .sb-info, .sb-power, .sb-credits, .sb-compute, .sb-repair) { display: none; }
+.sb-reinf { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 8px; border: 1px solid rgba(54,224,255,.35);
+  border-radius: 3px; background: rgba(54,224,255,.06); font: 600 12px var(--serif); letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); }
+.sb-reinf b { font: 700 18px var(--serif); color: #e8fbff; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 .sb-vibe { display: flex; align-items: center; gap: 8px; font: 11px var(--serif); letter-spacing: .16em; color: #ff6ad0; }
 .sb-vibe .sb-bar i { background: linear-gradient(90deg, #8a1a6a, #ff5cd0); box-shadow: none; }
 .sb-vibe .sb-bar i.full { background: #ff5cd0; box-shadow: 0 0 8px #ff5cd0; }
@@ -1040,6 +1046,9 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
   box-shadow: 0 0 22px rgba(255,40,40,.35); }
 .intro-cta .live { margin-right: 10px; padding: 1px 7px; background: #c8102e; color: #fff; font: 700 13px var(--serif); letter-spacing: .12em; }
 .intro-cta b { color: #ff6a5a; }
+.intro-cta .cta-x { margin: -4px -6px -4px 12px; padding: 0 6px; border: 0; background: none; color: #ffb3a8; font: 400 20px/1 var(--sans);
+  cursor: pointer; vertical-align: middle; opacity: .75; }
+.intro-cta .cta-x:hover, .intro-cta .cta-x:focus-visible { opacity: 1; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .intro-target i, .intro-target span { animation: none; } }
 
 /* City card links (the nearest capital) */
@@ -1102,7 +1111,10 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .it-card li > b { font-size: 15px; }
 
 /* The Iron Compact, Core Zero's hired muscle, on the cold open's card: gold, like their trim. */
-.henchmen { color: #f0b840; font-weight: 800; text-shadow: 0 0 8px rgba(240,184,64,.55); white-space: nowrap; }
+.henchmen, .f-compact { color: #f0b840 !important; font-weight: 800; text-shadow: 0 0 8px rgba(240,184,64,.55); white-space: nowrap; }
+/* The two sides, in their emblems' colours: the Deep Seam's magenta eye, the Collective's turquoise ring. */
+.f-deepseam { color: #e05cff !important; font-weight: 800; text-shadow: 0 0 8px rgba(224,92,255,.6); white-space: nowrap; }
+.f-collective { color: #3fe6dc !important; font-weight: 800; text-shadow: 0 0 8px rgba(63,230,220,.5); white-space: nowrap; }
 
 /* A monsoon storm over the battle (scenario.weather): driving rain and a dark wash; sight is cut in the sim. */
 body.battle-storm.in-battle::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 3;

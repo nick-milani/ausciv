@@ -18,6 +18,10 @@
 //               Everything appears at `from` (out at sea). Barges sail to `to`, beach and unload; swimmers and flyers
 //               attack-move there; ships sail to the water nearest it and stay. With orders "assault" (the default) all
 //               of it goes on assault once ashore; with "none" it waits for its owner (reinforcements for a player).
+//   reinforcements: {first, every (s), from: [cell], units: [[type, n]], waves?}  troops for `me` (the prologue: no
+//               base to build): `first` s after the player has command, then every `every` s (up to `waves` waves), a
+//               squad appears at `from` and goes straight on assault. sim.events gets {type: "reinforcements", owner,
+//               x, y, n}.
 //
 // Conditions (for `me` unless they name an owner):
 //   {owns: {role | type, powered?, count?, owner?}}   standing buildings
@@ -149,6 +153,29 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
     }
   }
 
+  // --- reinforcements ----------------------------------------------------------------------------------------------
+  // Two shapes: an object is the prologue's steady stream; an array is a list of one-off arrivals (stepArrivals).
+  const reinf = def.reinforcements && !Array.isArray(def.reinforcements) ? { ...def.reinforcements, next: null, sent: 0 } : null;
+  function stepReinforcements() {
+    const P = sim.players[me];
+    if (!P || P.autopilot || P.defeated) return; // the cold open's autopilot plays its own army
+    if (reinf.next == null) reinf.next = sim.tick + (reinf.first ?? 5) * 20;
+    if (sim.tick < reinf.next || (reinf.waves && reinf.sent >= reinf.waves)) return;
+    reinf.next = sim.tick + reinf.every * 20;
+    reinf.sent++;
+    const [fx, fy] = cellXY(reinf.from);
+    const ids = [];
+    let k = 0;
+    for (const [type, n] of reinf.units) {
+      for (let j = 0; j < n; j++, k++) {
+        const x = fx + ((k % 4) - 1.5) * 1.2, y = fy + (Math.floor(k / 4) - 1) * 1.2;
+        ids.push(sim.spawn({ type, owner: me, x, y }).id);
+      }
+    }
+    if (ids.length) sim.issue({ type: "assault", ids });
+    sim.event({ type: "reinforcements", owner: me, x: fx, y: fy, n: ids.length });
+  }
+
   function finish(r) {
     if (result) return;
     result = r;
@@ -198,9 +225,9 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
     rogue.next = sim.tick + Math.max(1, 8 - Math.floor(rogue.k / 6)); // it speeds up
   }
 
-  const reinf = (def.reinforcements || []).map((r) => ({ ...r, sent: false }));
-  function stepReinforcements() {
-    for (const r of reinf) {
+  const arrivals = (Array.isArray(def.reinforcements) ? def.reinforcements : []).map((r) => ({ ...r, sent: false }));
+  function stepArrivals() {
+    for (const r of arrivals) {
       if (r.sent) continue;
       const due = r.after ? objectives.find((o) => o.id === r.after)?.done : sim.tick >= (r.at || 0) * 20;
       if (!due) continue;
@@ -217,8 +244,9 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
   function tick() {
     if (result) return;
     if (phase === "rogue") return stepRogue();
-    if (reinf.length && sim.tick % 10 === 0) stepReinforcements();
+    if (arrivals.length && sim.tick % 10 === 0) stepArrivals();
     if (landings.length) stepLandings();
+    if (reinf) stepReinforcements();
     if (sim.tick % CHECK_EVERY === 0) {
       note();
       if (def.loseWhen && check(def.loseWhen)) return finish({ won: false, reason: def.loseWhenText || "The mission failed." });
@@ -252,6 +280,10 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
       return countdown && phase === "play" ? { label: countdown.label, owner: countdown.owner, total: countdown.total, left: Math.max(0, (countdown.endsAt - sim.tick) / 20) } : null;
     },
     get phase() { return phase; },
+    /** Seconds until the next reinforcements, or null (none, not yet counting, or all sent). */
+    get reinforcementsIn() {
+      return reinf && reinf.next != null && !(reinf.waves && reinf.sent >= reinf.waves) ? Math.max(0, (reinf.next - sim.tick) / 20) : null;
+    },
     get result() { return result; },
     check,
   };

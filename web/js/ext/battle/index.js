@@ -355,23 +355,21 @@ export function install(app) {
   radioEl.hidden = true;
   document.body.append(radioEl);
   let radioTimer = 0;
-  // The rally waits for a quiet moment: at least `delay` ms in, then a full second with no other voice on the radio,
-  // no callout, toast or talking tutorial head, no menu, cutscene, briefing or result screen, and the game running.
+  // The rally has priority: `delay` ms in it goes on the radio, over unit barks (it cuts them), and callouts and the
+  // tutorial head wait for it. It only waits for the screen to be the battle itself: no menu, cutscene, briefing or
+  // result screen, the game running. (Waiting for silence lost it: in a fight, barks and tips never leave a second.)
   function rally(delay) {
     if (!B || B.rallied || B.rallyAt) return;
     B.rallyAt = performance.now() + delay;
   }
   const shown = (sel) => [...document.querySelectorAll(sel)].some((el) => !el.hidden && !el.closest("[hidden]") && el.getClientRects().length);
-  function quiet() {
+  function onStage() {
     return !B.over && !B.paused && !B.demo && !B.cinematic && !B.hidden && !document.hidden && app.mode === "battle"
-      && callout.hidden && resultEl.hidden && !app.campaign?.music?.voiceBusy && !tipHead?.talking
-      && !shown("#toast, .cutscene, .camp-menu, .camp-card, .cm-inner, .it-card");
+      && resultEl.hidden && !shown(".cutscene, .camp-menu, .camp-card, .cm-inner, .it-card, .intro-timeline");
   }
   function checkRally(now) {
     if (!B.rallyAt || B.rallied) return;
-    if (!quiet()) { B.quietFrom = 0; return; }
-    B.quietFrom ||= now;
-    if (now < B.rallyAt || now - B.quietFrom < 1000) return;
+    if (now < B.rallyAt || !onStage()) return;
     const r = rallies?.[B.scenario.id];
     if (!rallies) return; // the voice manifest is still loading
     B.rallied = true;
@@ -380,6 +378,7 @@ export function install(app) {
     radioEl.querySelector(".br-who").append(r.speaker);
     radioEl.querySelector(".br-line").textContent = r.text;
     radioEl.hidden = false;
+    if (!callout.hidden) { B.afterRadio = [callout.textContent, callout.className.replace("battle-callout", "").trim()]; callout.hidden = true; }
     clearTimeout(radioTimer);
     const b = B;
     radioTimer = setTimeout(() => {
@@ -413,6 +412,7 @@ export function install(app) {
       else if (ev.type === "mine" && !mineEv) say("Mine!", now, "alarm", 2500);
       else if (ev.type === "joined" && mineEv) say("Reinforcements found: they join you", now, "", 0);
       else if (ev.type === "reinforcements" && ev.say) { say(ev.say, now, mineEv ? "" : "alarm", 0); if (!mineEv) B.alertAt = [ev.x, ev.y]; }
+      else if (ev.type === "reinforcements" && mineEv) { say("Reinforcements have arrived", now, "", 0); B.alertAt = [ev.x, ev.y]; }
       else if (ev.type === "landing" && ev.say) { say(ev.say, now, mineEv ? "" : "alarm", 0); if (!mineEv) B.alertAt = [ev.tx, ev.ty]; }
       else if (ev.type === "sold" && mineEv) say(ev.kickback ? "Kickback received" : "Building sold", now, "", 1000);
       else if (ev.type === "surge" && mineEv) say("SURGE! Feel the vibe", now, "", 1000);
@@ -542,7 +542,7 @@ export function install(app) {
     sidebar.show(B);
     select(unit ? [unit.id] : []);
     say("Commander on deck", performance.now(), "", 0);
-    rally(1500);
+    rally(2500); // after the callout
     app.emit("takeover", { scenario: B.scenario.id });
   }
   const commanderUnit = () => B.sim.entities.find((e) => e.owner === B.me && e.tag === "commander")
@@ -813,8 +813,7 @@ export function install(app) {
       const a = u * u * (3 - 2 * u);
       if (a <= 0) return;
       const c = ctx.canvas, T = ctx.getTransform();
-      diveCanvas.width = c.width; diveCanvas.height = c.height;
-      const g = diveCanvas.getContext("2d");
+      const g = scratch(diveCanvas, c);
       g.setTransform(T);
       B.terrain.draw(g, vp, o.s);
       const b = B.terrain.bounds;
@@ -831,9 +830,16 @@ export function install(app) {
   };
   const diveCanvas = document.createElement("canvas"); // scratch for the dive's feathered battle map
   const fogCanvas = document.createElement("canvas"); // scratch for the dive's fading shroud
+  // A scratch canvas the size of `like`, cleared: resized only when the size changes (resizing reallocates it, a full
+  // screen's worth of GPU memory every frame of the dive).
+  function scratch(cv, like) {
+    const g = cv.getContext("2d");
+    if (cv.width !== like.width || cv.height !== like.height) { cv.width = like.width; cv.height = like.height; }
+    else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height); }
+    return g;
+  }
   function fogScratch(ctx) {
-    fogCanvas.width = ctx.canvas.width; fogCanvas.height = ctx.canvas.height;
-    const g = fogCanvas.getContext("2d");
+    const g = scratch(fogCanvas, ctx.canvas);
     g.setTransform(ctx.getTransform());
     return g;
   }

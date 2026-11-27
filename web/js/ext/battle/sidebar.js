@@ -60,6 +60,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
       </div>
       <div class="sb-compute" title="Compute (PF)">▣ <span class="sb-pf">0</span> PF</div>
       <div class="sb-vibe" hidden title="Vibe: fills as your army deals damage. At 100, Surge: every unit moves and fires 40% faster for 15 s."><span>VIBE</span><div class="sb-bar"><i></i></div><button class="sb-surge" disabled>Surge</button></div>
+      <div class="sb-reinf" hidden><span>Reinforcements</span><b>0:00</b></div>
       <button class="sb-repair" aria-pressed="false" title="Repair: click your damaged buildings to repair them (paid as it goes); click one again to stop. Right-click or Esc to finish."><span class="sb-wrench" aria-hidden="true"></span> Repair</button>
     </div>
     <div class="sb-tabs" role="tablist">${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}">${label}</button>`).join("")}</div>
@@ -147,6 +148,13 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
 
   function update(B) {
     const P = B.sim.players[B.me];
+    // A battle without a base to run (the prologue): no money, power or build tabs; the next reinforcements instead.
+    const noBuild = B.scenario?.build === false;
+    el.classList.toggle("no-build", noBuild);
+    document.body.classList.toggle("battle-no-build", noBuild && !el.hidden); // the top bar's money and power go too
+    const rin = B.mission?.reinforcementsIn, rEl = el.querySelector(".sb-reinf");
+    rEl.hidden = !noBuild || rin == null;
+    if (!rEl.hidden) rEl.querySelector("b").textContent = `${Math.floor(rin / 60)}:${String(Math.ceil(rin) % 60).padStart(2, "0")}`;
     el.querySelector(".sb-cr").textContent = Math.floor(P.credits).toLocaleString("en-AU");
     // Power: the bar is scaled to the larger of made and needed; green is what is used, red is what is missing.
     const { supply, demand, ratio, factor } = P.power;
@@ -243,10 +251,11 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     /** The Repair button shows whether repair mode is on. */
     setRepair(on) { const r = el.querySelector(".sb-repair"); r.classList.toggle("on", !!on); r.setAttribute("aria-pressed", String(!!on)); },
     show(B) { el.hidden = false; icons = new Map(); sig = ""; tab = "buildings"; update(B); },
-    hide() { el.hidden = true; },
+    hide() { el.hidden = true; document.body.classList.remove("battle-no-build"); },
     update, info, drawRadar,
     /** Tab / Shift+Tab: the next or previous build tab. */
     cycleTab(d = 1) {
+      if (el.classList.contains("no-build")) return;
       const shown = TABS.filter(([id]) => !el.querySelector(`[data-tab="${id}"]`)?.hidden);
       const k = shown.findIndex(([id]) => id === tab);
       tab = shown[(k + d + shown.length) % shown.length][0]; sig = "";

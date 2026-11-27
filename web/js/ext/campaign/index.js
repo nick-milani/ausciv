@@ -237,7 +237,7 @@ export function install(app) {
   function titleCard() {
     return new Promise((resolve) => {
       const el = overlay("title-card", `<div class="tc-inner"><h1>AUSCIV</h1>
-        <p>Australia, 2045. The ships stopped. The lights went out. Now pick a side.</p></div>`);
+        <p>Australia, 2045. The ships stopped. The lights went out. ${save.get().side === "bad" ? "Now the rent is due." : "Now we build it here."}</p></div>`);
       const done = () => { clearTimeout(timer); window.removeEventListener("keydown", done, true); el.classList.add("out"); setTimeout(() => el.remove(), 400); resolve(); };
       const timer = setTimeout(done, 4200);
       el.addEventListener("pointerdown", done);
@@ -260,7 +260,7 @@ export function install(app) {
     return new Promise((resolve) => {
       const side = (k, o) => `<button class="cs2-side cs2-${o.side}" data-k="${k}" aria-label="${esc(o.label)}">
           <span class="cs2-emblem"><img src="${esc(o.emblem)}" alt=""></span>
-          <b>${esc(o.label)}</b><p>${esc(o.text)}</p></button>`;
+          <b>${esc(o.label)}</b></button>`; // the name and the emblem only: no pitch under it
       const vents = `<div class="cs2-vents">${"<i></i>".repeat(18)}</div>`;
       const el = overlay("camp-sides", `<div class="cs2-frame">${vents}
         <div class="cs2-screen"><div class="cs2-grid"></div><div class="cs2-sweep"></div>

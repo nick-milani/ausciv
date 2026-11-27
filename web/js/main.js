@@ -296,10 +296,11 @@ async function main() {
       // Nothing on hand covers the view (a jump, a flight, a battle's own layers): render it now, as before.
       renderStatic(sameKey ? leadOf(0) : null);
       if (!settling) scheduleWarm();
-    } else if (!state.hideBase && !cam.flight) {
+    } else if (!state.hideBase && (!cam.flight || cam.flight.direct)) {
       const edge = (CACHE_MARGIN * 0.5) / cam.scale; // start the next cache while half the margin is still left
       const j = back.job;
-      const want = !sameKey || !inside(c, edge) || (!settling && Math.abs(ratio - 1) > 1e-3) || ratio > 2;
+      // A dive (a direct flight zooming in) starts the next one early, so it is in before the old one blurs.
+      const want = !sameKey || !inside(c, edge) || (!settling && Math.abs(ratio - 1) > 1e-3) || ratio > (cam.flight ? 1.45 : 2);
       // A queued render is still good if it is for this key and covers the view; once settled it must be at this zoom.
       const stale = j && (j.key !== key || !inside(j.vp, edge * 0.5) || cam.scale / j.vp.s > 2 || (!settling && j.vp.s !== cam.scale));
       if (want && (!j || stale)) {

@@ -11,28 +11,28 @@
 // A key or click during the dive lands it at once.
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const DIVE_MS = 15000;
+const DIVE_MS = 22000; // the dive: long and slow, and nothing the player does skips or speeds it
+const STRIKE_ZOOM = 6; // the strike's view: the Pilbara filling the screen, the target in the middle (× the home zoom)
 // How Australia got here: a timeline card the player reads at their own pace, after the strike on Australia, before the dive.
 const TIMELINE = [
   ["2036", "Core Zero, the AI trusted with world trade, goes rogue. Every port on Earth stops."],
   ["Within a month", "Australia only ever sold dirt and bought the rest back. Now: no fuel, no medicine, no light."],
   ["The years after", "The cities go dark. The outback belongs to the warlords."],
-  ["2045", "The Iron Compact, warlords in Core Zero's pay, sells it Australia by the tonne. The Collective dreams of an AI of our own."],
+  ["2045", "Core Zero pays the Iron Compact's warlords to ship Australia out by the tonne. The Collective dreams of Australia's own AI."],
   ["Today", "Live from the Pilbara: the Collective storms the Compact's last tower."],
 ];
 const CAPTIONS = [[0.55, "LIVE FEED · PILBARA · THE COLLECTIVE STORMS THE COMPACT'S LAST TOWER"]]; // during the dive
 
 import { villain } from "../../ui/villain.js";
 
-/** The Iron Compact, Core Zero's hired muscle, in gold on the timeline card (Core Zero itself is red). */
-const henchmen = (html) => html.replace(/\b(Iron Compact|Compact)\b/g, '<b class="henchmen">$1</b>');
 
 export function playIntro(app, { music, startBattle }) {
   const body = document.body;
+  const born = performance.now(); // the target's clock starts with the page, not when the hidden battle is ready
   const brand = document.querySelector(".brand");
   const brandHTML = brand?.innerHTML;
   const toggles = Object.fromEntries((app.ui.mapToggles?.() || []).map((t) => [t.id, t.on]));
-  let stage = "fake", wake = null, skip = false;
+  let stage = "fake", wake = null;
 
   body.classList.add("intro-fake");
   // The brand stays AUSCIV throughout (no disguise as a plain map).
@@ -156,9 +156,9 @@ export function playIntro(app, { music, startBattle }) {
   }
 
   /** The red target on the Pilbara (a DOM button that follows the map), a banner, and a promise that resolves on click.
-   *  Nothing shows at first: the player gets CTA_AFTER ms of what looks like the plain map, then the target fades in,
+   *  Nothing shows at first: CTA_AFTER ms after the page loads (or as soon as the battle is ready, if later) the target fades in,
    *  and the banner slides up a few seconds after it. */
-  const CTA_AFTER = 10000, BANNER_AFTER = 4000;
+  const CTA_AFTER = 2000, BANNER_AFTER = 2000;
   function callToAction([tx, ty]) {
     return new Promise((resolve) => {
       const el = document.createElement("button");
@@ -167,12 +167,13 @@ export function playIntro(app, { music, startBattle }) {
       el.innerHTML = `<i></i><i></i><b></b><span>Pilbara: incoming</span>`;
       const banner = document.createElement("div");
       banner.className = "intro-cta";
-      banner.innerHTML = `<span class="live">LIVE</span> Something is happening in the Pilbara. <b>Click the red target.</b>`;
+      banner.innerHTML = `<span class="live">LIVE</span> Something is happening in the Pilbara. <b>Click the red target.</b><button class="cta-x" aria-label="Close the banner" title="Close">×</button>`;
       el.classList.add("waiting");
       banner.classList.add("waiting");
       body.append(el, banner);
-      const t1 = setTimeout(() => el.classList.remove("waiting"), CTA_AFTER);
-      const t2 = setTimeout(() => banner.classList.remove("waiting"), CTA_AFTER + BANNER_AFTER);
+      const wait = Math.max(0, CTA_AFTER - (performance.now() - born));
+      const t1 = setTimeout(() => el.classList.remove("waiting"), wait);
+      const t2 = setTimeout(() => banner.classList.remove("waiting"), wait + BANNER_AFTER);
       let raf = 0;
       const follow = () => {
         const [sx, sy] = app.cam.toScreen(tx, ty);
@@ -190,6 +191,13 @@ export function playIntro(app, { music, startBattle }) {
       };
       el.addEventListener("click", go);
       banner.addEventListener("click", go);
+      // The banner's ×: put it away and keep exploring; the red target stays on the map.
+      banner.querySelector(".cta-x").addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        clearTimeout(t2);
+        banner.classList.add("waiting");
+        setTimeout(() => banner.remove(), 900);
+      });
     });
   }
 
@@ -202,7 +210,7 @@ export function playIntro(app, { music, startBattle }) {
       el.setAttribute("aria-label", "The Day the Ships Stopped");
       el.innerHTML = `<div class="it-card"><p class="it-kicker"><i class="rec"></i>REC · Recovered archive footage · 2036 → today</p>
         <h2>The Day the Ships Stopped</h2><ol>${TIMELINE.map(([when, what], k) =>
-        `<li style="animation-delay:${0.3 + k * 0.7}s"><b>${when}</b><span>${henchmen(villain(what))}</span></li>`).join("")}</ol>
+        `<li style="animation-delay:${0.3 + k * 0.7}s"><b>${when}</b><span>${villain(what)}</span></li>`).join("")}</ol>
         <button class="btn primary it-go" style="animation-delay:${0.3 + TIMELINE.length * 0.7}s">Go to the Pilbara</button></div>`;
       body.append(el);
       const go = el.querySelector(".it-go");
@@ -234,9 +242,14 @@ export function playIntro(app, { music, startBattle }) {
     const to0 = app.battle.startView, target = [to0.x, to0.y];
     // While the player explores, paint the strategic map's sprites for every zoom the dive will pass through, so the
     // dive never stops to build them (it follows camera.js's direct path; past zoom 12 the shroud covers the map).
+    // The strike's view is the same for everyone, wherever they wandered: the target in the middle, the Pilbara around it.
+    let strikeView;
     {
       const c = app.cam, keep = { x: c.x, y: c.y, s: c.scale };
       app.home();
+      c.x = target[0]; c.y = target[1]; c.scale *= STRIKE_ZOOM;
+      c.clamp();
+      strikeView = { x: c.x, y: c.y, s: c.scale };
       const s0 = c.scale, x0 = c.x, y0 = c.y, s1 = to0.scale;
       c.x = keep.x; c.y = keep.y; c.scale = keep.s;
       const views = [];
@@ -250,7 +263,6 @@ export function playIntro(app, { music, startBattle }) {
     // call to action. Nothing happens until the player clicks it.
     await callToAction(target);
     kick(); // the player is on their way: paint the rest of the battle map at full speed
-    for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the tiles first
 
     // The strike: from here on the intro owns the screen. The click is the music's cue (the dramatic score from its top,
     // through the dive); the continent, the lock and the hit, then the timeline card (read at the player's own pace), then the dive.
@@ -259,13 +271,13 @@ export function playIntro(app, { music, startBattle }) {
     music?.restart("intro", { fadeIn: 0.4 });
     app.panels?.close?.();
     app.selectCity?.(null);
-    const c0 = app.cam, from = { x: c0.x, y: c0.y, s: c0.scale };
-    app.home();
-    const home = { x: c0.x, y: c0.y, s: c0.scale };
-    c0.x = from.x; c0.y = from.y; c0.scale = from.s;
-    c0.flyTo(home.x, home.y, home.s, 1100);
+    const c0 = app.cam;
+    c0.stop();
+    c0.flyTo(strikeView.x, strikeView.y, strikeView.s, 3200, { maxStep: 1 / 30 }); // over to the Pilbara at once, slow enough to follow
     while (c0.flight) await sleep(30);
+    for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the battle's tiles (under the flight) first
     await strike(target);
+    await sleep(1400); // a beat on the smoking Pilbara before the archive card
     await timeline(); // the lore, after Australia is hit and before the dive, read at the player's own pace
 
     // The switch.
@@ -276,23 +288,22 @@ export function playIntro(app, { music, startBattle }) {
     if (brand) brand.innerHTML = brandHTML;
     app.battle.show();
 
-    // One flight, the whole way down.
-    const to = app.battle.startView;
+    // One flight, the whole way down, ending on the commander's war rig (the one the banner says to click).
+    const sv = app.battle.startView, rig = app.battle.sim?.entities.find((e) => e.tag === "commander" && e.hp > 0);
+    const to = rig ? { x: rig.x, y: rig.y, scale: sv.scale } : sv;
     const cam = app.cam;
     cam.stop();
-    cam.flyTo(to.x, to.y, to.scale, DIVE_MS, { direct: true }); // a straight dive at a steady zoom rate
-    const t0 = performance.now();
+    // A straight dive at a steady zoom rate. It runs on frames, not the clock: a slow frame slows it (at most 1/30 s a
+    // frame) instead of jumping it ahead, so it is always seen whole.
+    cam.flyTo(to.x, to.y, to.scale, DIVE_MS, { direct: true, maxStep: 1 / 30 });
     let next = 0, holo = false;
-    while (cam.flight && !skip) {
-      const f = (performance.now() - t0) / DIVE_MS;
+    while (cam.flight) {
+      const f = cam.flight.t;
       while (next < CAPTIONS.length && f >= CAPTIONS[next][0]) say(CAPTIONS[next++][1]);
       if (!holo && f > 0.2) { holo = true; app.ui.setMapToggle("hologram", true); glitch(180); }
+      if (rig && rig.hp > 0 && cam.flight) { cam.flight.x1 = rig.x; cam.flight.y1 = rig.y; } // the rig drives on: land on it
       app.requestDraw();
       await sleep(50);
-    }
-    if (skip) {
-      cam.flyTo(to.x, to.y, to.scale, 900);
-      while (cam.flight) await sleep(50);
     }
   }
 
