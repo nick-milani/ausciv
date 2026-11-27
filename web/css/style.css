@@ -1317,3 +1317,25 @@ body:not(.in-battle) #yields { visibility: hidden; }
   .battle-sidebar .sb-radar { order: 5; width: 70%; margin: 0 auto; }
   .battle-sidebar .sb-tabs button { padding: 8px 2px; font-size: 13px; } /* finger-sized tabs */
 }
+
+@media (pointer: coarse), (max-width: 760px), (max-height: 520px) {
+  /* What is selected (or the enemy tapped, with its health): a chip above the command bar, since the drawer is shut. */
+  .battle-selchip { display: block; position: fixed; left: max(8px, env(safe-area-inset-left, 0px)); bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    min-width: 0; max-width: calc(100vw - 120px); padding: 4px 10px; z-index: 16; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    color: #dcf4fa; background: rgba(6,14,30,.9); border: 1px solid rgba(54,224,255,.5); border-radius: 3px; font-size: 11px; }
+  .battle-selchip:empty, body:not(.in-battle) .battle-selchip { display: none; }
+  /* The build tooltip: a strip across the bottom of the screen, above the command bar, not beside a mouse pointer. */
+  .sb-tip { left: 8px !important; right: 8px; top: auto !important; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); max-width: none; z-index: 41; }
+  /* The cold open's timeline: fits the screen and scrolls; dates sit above their lines. */
+  .intro-timeline { place-items: start center; overflow-y: auto; padding: 12px 0; }
+  .it-card { width: min(720px, calc(100vw - 20px)); padding: 16px 16px 18px; }
+  .it-card h2 { font-size: 17px; margin-bottom: 12px; }
+  .it-card li span { font-size: 14px; }
+  .it-card ol { gap: 10px; margin-bottom: 14px; }
+}
+@media (max-width: 560px) { .it-card li { grid-template-columns: 1fr; } }
+@media (pointer: coarse), (max-width: 760px), (max-height: 520px) { body.in-battle .battle-hud { z-index: 17; } } /* the selection chip (inside the bar) over the radio strip */
+
+.battle-selchip { display: none; } /* desktop: the command bar shows the selection itself */
+@media (pointer: coarse), (max-width: 760px), (max-height: 520px) { .battle-selchip:not(:empty) { display: block; } body:not(.in-battle) .battle-selchip { display: none; } }
+@media (pointer: coarse), (max-width: 760px), (max-height: 520px) { body.has-sel .battle-radio { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); } } /* the radio steps up over the selection chip */

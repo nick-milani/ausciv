@@ -103,13 +103,38 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     if (st === "ready") onPlace(c.dataset.item);
     else if (st !== "locked" && st !== "done") onBuild(c.dataset.item, shift ? 5 : 1);
   };
+  // Touch: a tap builds (or places, or says why it is locked); press and hold cancels one, as a right-click does. The
+  // item is remembered by name, so a redraw between finger down and up does not lose the tap.
+  let touchPress = null;
   grid.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     const c = e.target.closest("[data-item]");
     if (!c) return;
     e.preventDefault();
+    if (e.pointerType === "touch") {
+      const t = { id: e.pointerId, item: c.dataset.item, cat: c.dataset.category, fired: false };
+      t.timer = setTimeout(() => {
+        const now = grid.querySelector(`[data-item="${t.item}"]`);
+        if (now && +now.dataset.queued > 0) { t.fired = true; onCancel(t.cat, t.item, false); navigator.vibrate?.(15); }
+      }, 550);
+      touchPress = t;
+      return;
+    }
     press(c, e.shiftKey);
   });
+  const touchUp = (e) => {
+    const t = touchPress;
+    if (!t || t.id !== e.pointerId) return;
+    touchPress = null;
+    clearTimeout(t.timer);
+    if (t.fired || e.type === "pointercancel") return;
+    const c = grid.querySelector(`[data-item="${t.item}"]`);
+    if (!c) return;
+    if (c.dataset.status === "locked") { flashTip(t.item); return; } // no hover on a phone: a tap says what it needs
+    press(c, false);
+  };
+  window.addEventListener("pointerup", touchUp);
+  window.addEventListener("pointercancel", touchUp);
   // Enter or Space on a focused card (a keyboard "click" has detail 0; a mouse one was handled on pointerdown).
   grid.addEventListener("click", (e) => { const c = e.target.closest("[data-item]"); if (c && e.detail === 0) press(c, e.shiftKey); });
   grid.addEventListener("contextmenu", (e) => {
@@ -244,7 +269,14 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     tip.style.top = `${Math.min(window.innerHeight - h - 8, Math.max(8, r.top + r.height / 2 - h / 2))}px`;
   };
   grid.addEventListener("pointerover", (e) => { const c = e.target.closest("[data-item]"); if (c) { hovered = c.dataset.item; showTip(); } });
-  grid.addEventListener("pointerleave", () => { hovered = null; tip.hidden = true; });
+  grid.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; hovered = null; tip.hidden = true; });
+  let tipTimer = 0;
+  /** The tooltip for a moment (a tap on a phone, where nothing hovers). */
+  function flashTip(item) {
+    hovered = item; showTip();
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => { if (hovered === item) { hovered = null; tip.hidden = true; } }, 3200);
+  }
 
   function info(text) { el.querySelector(".sb-info").innerHTML = text; }
 
