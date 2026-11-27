@@ -189,9 +189,12 @@ export function install(app) {
     closeMenu(false);
     const c = app.cam;
     const snap = () => { if (c.flight) { c.x = c.flight.x1; c.y = c.flight.y1; c.scale = c.flight.s1; c.stop(); } };
+    // Playing the same mission again (Restart, Try again, Play it again): no dive from the continent, straight back to
+    // its opening view.
+    const again = app.mode === "battle" && app.modeParams?.scenario === id;
     if (app.mode) app.setMode(null); // leaving a battle flies home: land there at once
     snap();
-    if (c.scale > 3) { app.home(); snap(); } // start from the continent
+    if (c.scale > 3 && !again) { app.home(); snap(); } // start from the continent
     await new Promise((resolve) => {
       const off = app.on("battle", () => { off(); resolve(); });
       app.setMode("battle", { scenario: id, cinematic: true });
@@ -202,6 +205,16 @@ export function install(app) {
     const paint = () => { if (t && app.battle?.terrain === t && !t.warm(5)) setTimeout(paint, 16); };
     paint();
     const to = app.battle.startView;
+    if (again) {
+      // A short settle from a little wider, so the restart reads as a fresh start, not a cut.
+      c.stop();
+      c.x = to.x; c.y = to.y; c.scale = to.scale * 0.6;
+      c.flyTo(to.x, to.y, to.scale, 900, { direct: true, maxStep: 1 / 30 });
+      while (c.flight) await new Promise((r) => setTimeout(r, 50));
+      app.battle.endCinematic();
+      app.moved();
+      return;
+    }
     let skip = false;
     const onSkip = (e) => { skip = true; if (e.type !== "wheel") { e.preventDefault(); e.stopPropagation(); } };
     window.addEventListener("pointerdown", onSkip, true);
