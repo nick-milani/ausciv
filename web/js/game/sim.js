@@ -675,13 +675,14 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     }
   }
 
-  /** No dead ends: a player with an ore processor, no haul crawler (none on order either) and too little money to buy
+  /** No dead ends: a player with an ore processor (or, commanding the Deep Seam, an export terminal), no haul crawler (none on order either) and too little money to buy
    * one gets a free crawler from that processor after `economy.free_crawler_after` seconds. */
   function lifeline(P) {
     const wait = eco.free_crawler_after || 0;
     if (!(wait > 0)) return;
+    // The Deep Seam's export terminal counts too, for a human commander (enemy AIs keep their fixed budgets).
     const proc = entities.find((e) => e.kind === "building" && e.owner === P.id && tech.buildings[e.type]?.refinery
-      && !tech.buildings[e.type].export_only && tech.buildings[e.type].free_unit);
+      && (!tech.buildings[e.type].export_only || P.human) && tech.buildings[e.type].free_unit);
     const type = proc && tech.buildings[proc.type].free_unit;
     const onOrder = type && (Object.values(P.queues).some((q) => q?.item === type) || Object.values(P.backlog).some((l) => l.includes(type)));
     const stuck = type && !onOrder && P.credits < (tech.units[type]?.cost ?? 0)

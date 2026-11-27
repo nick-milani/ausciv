@@ -43,3 +43,20 @@ test("a building captured on a no-base mission is an outpost: losing it is not l
   for (let t = 0; t < 40; t++) s2.step();
   assert.ok(s2.players[0].defeated, "lost the base it started with");
 });
+
+test("no dead ends on the Deep Seam side either: no trucks and no money, the export terminal sends a free one", () => {
+  const sim = boot("ds-mission1");
+  const P = sim.players[0];
+  for (const e of [...sim.entities]) if (e.owner === 0 && e.type === "armoured_truck") sim.damage(e, e.hp + 1, { owner: 1, kind: "shell", from: 0 });
+  P.credits = 0;
+  for (let t = 0; t < (techtree.economy.free_crawler_after + 3) * TICK_HZ; t++) sim.step();
+  assert.ok(sim.entities.some((e) => e.owner === 0 && e.type === "armoured_truck"), "a lifeline truck arrived");
+  // An enemy AI with a terminal gets no lifeline.
+  const enemy = Object.values(sim.players).find((q) => !q.human && sim.entities.some((e) => e.owner === q.id && e.type === "export_terminal"));
+  if (enemy) {
+    for (const e of [...sim.entities]) if (e.owner === enemy.id && e.type === "armoured_truck") sim.damage(e, e.hp + 1, { owner: 0, kind: "shell", from: 0 });
+    enemy.credits = 0;
+    for (let t = 0; t < (techtree.economy.free_crawler_after + 3) * TICK_HZ; t++) sim.step();
+    assert.ok(!sim.entities.some((e) => e.owner === enemy.id && e.type === "armoured_truck"), "the enemy got none");
+  }
+});
