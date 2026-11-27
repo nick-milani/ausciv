@@ -361,6 +361,8 @@ export function install(app) {
   function rally(delay) {
     if (!B || B.rallied || B.rallyAt) return;
     B.rallyAt = performance.now() + delay;
+    const src = rallies?.[B.scenario.id]?.src;
+    if (src) app.campaign?.music?.preloadVoices?.([src]); // decoded by the time it is due
   }
   const shown = (sel) => [...document.querySelectorAll(sel)].some((el) => !el.hidden && !el.closest("[hidden]") && el.getClientRects().length);
   function onStage() {
@@ -493,7 +495,7 @@ export function install(app) {
   }
   /** Doc Harrow (or the Foreman) talks each new tip, but not over the rally on the radio. */
   function talkTip(tip) {
-    if (tip && tip.text !== lastTip && radioEl.hidden) { lastTip = tip.text; tipHead?.talk(app.campaign.sayTime(tip.text)); }
+    if (tip && tip.text !== lastTip && radioEl.hidden && !(B.rallyAt && !B.rallied)) { lastTip = tip.text; tipHead?.talk(app.campaign.sayTime(tip.text)); }
   }
   /** Tutorial prompts: the first not-yet-done step of scenario.tutorial, for the first few minutes. */
   function tipDone(c) {
@@ -537,9 +539,11 @@ export function install(app) {
     demoEl.hidden = true;
     hud.hidden = false;
     sidebar.show(B);
-    select(unit ? [unit.id] : []);
-    say("Commander on deck", performance.now(), "", 0);
-    rally(2500); // after the callout
+    // The rally is the takeover's announcement, half a second in: in place of the rig's bark and the callout.
+    const rallyHere = rallies ? !!rallies[B.scenario.id] : true; // still loading: assume one
+    select(unit ? [unit.id] : [], { quiet: rallyHere });
+    if (rallyHere) rally(500);
+    else say("Commander on deck", performance.now(), "", 0);
     app.emit("takeover", { scenario: B.scenario.id });
   }
   const commanderUnit = () => B.sim.entities.find((e) => e.owner === B.me && e.tag === "commander")

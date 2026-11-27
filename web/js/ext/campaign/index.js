@@ -196,15 +196,18 @@ export function install(app) {
       const off = app.on("battle", () => { off(); resolve(); });
       app.setMode("battle", { scenario: id, cinematic: true });
     });
+    // The map's tiles paint in the background, a few ms a frame, while the camera dives (coarser tiles stand in until
+    // they are in). Painting them all first, in 40 ms chunks, held a stuttering screen for 3-10 s after Begin mission.
     const t = app.battle.terrain;
-    for (let k = 0; k < 200 && t && !t.warm(40); k++) await new Promise((r) => setTimeout(r, 8));
+    const paint = () => { if (t && app.battle?.terrain === t && !t.warm(5)) setTimeout(paint, 16); };
+    paint();
     const to = app.battle.startView;
     let skip = false;
     const onSkip = (e) => { skip = true; if (e.type !== "wheel") { e.preventDefault(); e.stopPropagation(); } };
     window.addEventListener("pointerdown", onSkip, true);
     window.addEventListener("keydown", onSkip, true);
     c.stop();
-    c.flyTo(to.x, to.y, to.scale, 6500, { direct: true });
+    c.flyTo(to.x, to.y, to.scale, 6500, { direct: true, maxStep: 1 / 30 }); // a slow frame slows it, never jumps it
     while (c.flight && !skip) await new Promise((r) => setTimeout(r, 50));
     if (skip) { c.flyTo(to.x, to.y, to.scale, 700); while (c.flight) await new Promise((r) => setTimeout(r, 50)); }
     window.removeEventListener("pointerdown", onSkip, true);
