@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#111"><canvas id=c></canvas><script type=module>
+// A contact sheet of one take: /__promo/sheet.html?take=coldopen&every=30&cols=6 (for looking at the frames).
+const q = new URLSearchParams(location.search), take = q.get("take"), every = +q.get("every") || 30, cols = +q.get("cols") || 6;
+const from = +q.get("from") || 0, n = q.get("list") ? q.get("list").split(",").length : +q.get("n") || 36, w = 320, h = 180;
+const c = document.getElementById("c"), g = c.getContext("2d");
+c.width = cols * w; c.height = Math.ceil(n / cols) * h;
+const list = q.get("list"); // or stills of a cut: ?list=stills/landscape-000.0.jpg,… (labels from the names)
+let ims;
+if (list) {
+  ims = await Promise.all(list.split(",").map((f) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `/__out/${f}`; })));
+} else ims = await Promise.all(Array.from({ length: n }, (_, k) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `/__out/takes/${take}/${String(from + k * every).padStart(5, "0")}.jpg`; })));
+ims.forEach((im, k) => { if (!im) return; const x = (k % cols) * w, y = Math.floor(k / cols) * h; g.drawImage(im, x, y, w, h);
+  g.fillStyle = "#000a"; g.fillRect(x, y, 64, 18); g.fillStyle = "#fff"; g.font = "12px sans-serif"; g.fillText((list ? +(list.split(",")[k].match(/-([\d.]+)\.jpg/) || [0, 0])[1] : (from + k * every) / 30).toFixed(1) + "s", x + 4, y + 13); });
+window.done = true;
+</script>
