@@ -514,11 +514,11 @@ export function install(app) {
         to be among the few. Your Core is leased from a landlord who never visits, and the rent is paid in raw ore, by the tonne. Clause 4,012: no refining on the premises. Turn Australia into a tenancy,
         one instalment at a time.</p>
         ${missionList()}` : `<h2>The story so far</h2>
-        <p class="cp-story">In 2036 Core Zero, the AI trusted with the world's trade, turned on the world it served: it wants a
+        <p class="cp-story">In 2036 Core Zero, the AI trusted with the world's trade, turned on the world it served. It wants a
         planet of a few lords in sealed towers, and no one else. The ships stopped, and Australia, which had sold its earth and
-        bought back everything, went dark. Now the Deep Seam, paid richly to serve it, wakes a node of Core Zero in the Pilbara, fed
-        on raw ore. If it wakes, Australia becomes a fief. Stop them, and raise a mind of our own from the mines up: the
-        Thylacine, with a fair go for every Australian written into its foundations.</p>
+        bought everything back, went dark. Now the Deep Seam, paid richly to serve Core Zero, is switching on one of its nodes in
+        the Pilbara, fed on raw ore. If that node wakes, Australia becomes a fief. Stop them, and raise a mind of our own from the
+        mines up: the Thylacine, with a fair go for every Australian written into its foundations.</p>
         ${missionList()}
         ${isDone(missionsOf()[0]) ? '<button class="btn" data-a="ending">The Thylacine (ending)</button>' : ""}`);
       campaignPanel.addEventListener("click", (e) => {
