@@ -79,6 +79,8 @@ export function mountHead(el, who, { size = 120 } = {}) {
     /** Move the mouth for `secs` (default: about as long as a line takes to read). */
     talk(secs = 3) { talkUntil = performance.now() + secs * 1000; nextFlip = 0; },
     stop() { talkUntil = 0; },
+    /** Is the mouth moving (a line being said)? */
+    get talking() { return performance.now() < talkUntil; },
     destroy() { alive = false; cancelAnimationFrame(raf); cv.remove(); },
   };
 }
