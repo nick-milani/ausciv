@@ -66,7 +66,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
       <div class="sb-compute" title="Compute (PF)">▣ <span class="sb-pf">0</span> PF</div>
       <div class="sb-vibe" hidden title="Vibe: fills as your army deals damage. At 100, Surge: every unit moves and fires 40% faster for 15 s."><span>VIBE</span><div class="sb-bar"><i></i></div><button class="sb-surge" disabled>Surge</button></div>
       <div class="sb-reinf" hidden><span>Reinforcements</span><b>0:00</b></div>
-      <button class="sb-repair" aria-pressed="false" title="Repair: click your damaged buildings to repair them (paid as it goes); click one again to stop. Right-click or Esc to finish."><span class="sb-wrench" aria-hidden="true"></span> Repair</button>
+      <button class="sb-repair" aria-pressed="false" title="Repair: click your damaged buildings to repair them; a spanner flashes on each until it is whole. Paid as it heals, at most half the building's price: cheaper than rebuilding. Click one again to stop; right-click or Esc to finish."><span class="sb-wrench" aria-hidden="true"></span> Repair</button>
     </div>
     <div class="sb-tabs" role="tablist">${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}">${label}</button>`).join("")}</div>
     <div class="sb-grid"></div>
