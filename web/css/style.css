@@ -1358,3 +1358,22 @@ body:not(.in-battle) #yields { display: none; }
     background: rgba(4,12,8,.82); border: 1px solid rgba(93,255,138,.55); border-radius: 4px; }
   .battle-demo .bd-tag { display: inline-block; margin-right: 8px; font-size: 12px; }
 }
+
+/* The objectives' minimise button and their folded icon: phones and small screens only. */
+.bm-minimise, .bm-icon { display: none; }
+@media (pointer: coarse), (max-width: 760px), (max-height: 520px) {
+  .battle-mission .bm-minimise { display: grid; place-items: center; position: absolute; top: 4px; right: 4px; width: 28px; height: 28px;
+    pointer-events: auto; cursor: pointer; font: 700 18px/1 var(--sans); color: #dcf4fa; background: rgba(54,224,255,.12);
+    border: 1px solid rgba(54,224,255,.45); border-radius: 3px; }
+  .battle-mission .bm-head { padding-right: 34px; }
+  /* Folded: the panel is just the icon, the done count beside a target glyph; a pulsing dot says something is new. */
+  .battle-mission.mini { width: auto !important; max-height: none; padding: 0 !important; background: none; border: 0; box-shadow: none; }
+  .battle-mission.mini::before, .battle-mission.mini::after { display: none; }
+  .battle-mission.mini > :not(.bm-icon) { display: none !important; }
+  .battle-mission.mini .bm-icon { display: inline-flex; align-items: center; gap: 6px; position: relative; pointer-events: auto; cursor: pointer;
+    padding: 7px 11px; font: 700 13px var(--sans); color: #dcf4fa; background: rgba(6,14,30,.92); border: 1px solid rgba(54,224,255,.6);
+    border-radius: 4px; box-shadow: 0 3px 12px rgba(0,0,0,.45); }
+  .bm-icon .bm-icon-glyph { color: #36e0ff; font-size: 16px; line-height: 1; }
+  .battle-mission.mini.news .bm-icon::after { content: ""; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%;
+    background: #ffc24a; box-shadow: 0 0 8px #ffc24a; animation: holo-blink 1s steps(2, end) infinite; }
+}
