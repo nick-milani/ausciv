@@ -1,0 +1,522 @@
+{
+  "version": 1,
+  "id": "c-the-pits",
+  "name": "Mission 7: The Pits",
+  "map": "latrobe",
+  "seed": 707,
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "credits": 9000
+    },
+    {
+      "id": 1,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": false,
+      "credits": 0,
+      "ai": {
+        "buildOrder": [],
+        "waves": [
+          {
+            "at": 0,
+            "size": 3
+          },
+          {
+            "at": 0,
+            "size": 4
+          },
+          {
+            "at": 0,
+            "size": 5
+          },
+          {
+            "at": 0,
+            "size": 6
+          },
+          {
+            "at": 0,
+            "size": 6
+          },
+          {
+            "at": 0,
+            "size": 7
+          },
+          {
+            "at": 0,
+            "size": 8
+          },
+          {
+            "at": 0,
+            "size": 8
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      16,
+      40
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      62,
+      39,
+      5
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "copper",
+      "cell": [
+        32.5,
+        50.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "rare_earth",
+      "cell": [
+        40.5,
+        26.5
+      ],
+      "radius": 2.4,
+      "richness": 900
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        66.5,
+        52.5
+      ],
+      "radius": 2.6,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        62,
+        38
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        64,
+        42
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        59,
+        37
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        114,
+        44
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        110,
+        48
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        116,
+        48
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 1,
+      "cell": [
+        118,
+        41
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        110,
+        43
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        113,
+        52
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "heavy_infantry",
+      "owner": 0,
+      "cell": [
+        14.5,
+        38.5
+      ],
+      "count": 8
+    },
+    {
+      "type": "ute",
+      "owner": 0,
+      "cell": [
+        16.5,
+        42.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        58.5,
+        39.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "branded_drone",
+      "owner": 1,
+      "cell": [
+        64.5,
+        36.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        112.5,
+        47.5
+      ]
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "post",
+        "text": "Clear the drone post on the old pit: destroy its Security Office",
+        "when": {
+          "destroyed": {
+            "type": "security_office",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "camp",
+        "text": "The mobile camp is coming up the valley road. Deploy it by the pit",
+        "after": "post",
+        "when": {
+          "owns": {
+            "role": "hq"
+          }
+        }
+      },
+      {
+        "id": "train",
+        "text": "Train the first model: three Data Centres online, powered, for three minutes",
+        "after": "camp",
+        "when": {
+          "hold": {
+            "when": {
+              "owns": {
+                "type": "data_centre",
+                "powered": true,
+                "count": 3
+              }
+            },
+            "seconds": 180
+          }
+        }
+      },
+      {
+        "id": "shed",
+        "text": "Optional: burn the drone shed in the east (its Motor Pool)",
+        "optional": true,
+        "after": "camp",
+        "when": {
+          "destroyed": {
+            "type": "motor_pool",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "reinforcements": [
+      {
+        "after": "post",
+        "owner": 0,
+        "cell": [
+          1,
+          40
+        ],
+        "units": [
+          [
+            "mobile_camp",
+            1
+          ],
+          [
+            "security_crew",
+            4
+          ]
+        ],
+        "say": "Mobile camp on the valley road"
+      },
+      {
+        "after": "camp",
+        "owner": 1,
+        "cell": [
+          124,
+          45
+        ],
+        "units": [
+          [
+            "branded_drone",
+            3
+          ]
+        ],
+        "say": "Drone swarm from the east"
+      },
+      {
+        "at": 360,
+        "owner": 1,
+        "cell": [
+          124,
+          45
+        ],
+        "units": [
+          [
+            "branded_drone",
+            3
+          ]
+        ],
+        "say": "Drone swarm from the east"
+      },
+      {
+        "at": 480,
+        "owner": 1,
+        "cell": [
+          124,
+          45
+        ],
+        "units": [
+          [
+            "branded_drone",
+            4
+          ]
+        ],
+        "say": "Drone swarm from the east"
+      },
+      {
+        "at": 600,
+        "owner": 1,
+        "cell": [
+          124,
+          45
+        ],
+        "units": [
+          [
+            "branded_drone",
+            4
+          ],
+          [
+            "drill_tank",
+            1
+          ]
+        ],
+        "say": "Drone swarm from the east"
+      },
+      {
+        "at": 720,
+        "owner": 1,
+        "cell": [
+          124,
+          45
+        ],
+        "units": [
+          [
+            "branded_drone",
+            5
+          ]
+        ],
+        "say": "Drone swarm from the east"
+      },
+      {
+        "at": 900,
+        "owner": 1,
+        "cell": [
+          124,
+          45
+        ],
+        "units": [
+          [
+            "branded_drone",
+            6
+          ]
+        ],
+        "say": "Drone swarm from the east"
+      },
+      {
+        "at": 1080,
+        "owner": 1,
+        "cell": [
+          124,
+          45
+        ],
+        "units": [
+          [
+            "branded_drone",
+            7
+          ]
+        ],
+        "say": "Drone swarm from the east"
+      }
+    ],
+    "winTitle": "Model trained",
+    "winText": "The old pits run cool, the data centres hum, and the first model is learning.",
+    "loseTitle": "Mission failed",
+    "loseText": "The pits are a drone port now. The valley goes back to being a hole in the ground."
+  },
+  "tutorial": [
+    {
+      "text": "A strike squad, no base. Take out the tower, then the post's Security Office.",
+      "done": {
+        "destroyed": {
+          "type": "security_office",
+          "owner": 1
+        }
+      }
+    },
+    {
+      "text": "Knock out the Gas Plant and the tower goes dark.",
+      "done": {
+        "after": 120
+      }
+    },
+    {
+      "text": "The mobile camp arrives in the west. Select it and Deploy by the pit.",
+      "done": {
+        "owns": {
+          "role": "hq"
+        }
+      }
+    },
+    {
+      "text": "Data Centres need an R&D Lab, and 120 power each. Build the Solar Farms first.",
+      "done": {
+        "owns": {
+          "type": "data_centre"
+        }
+      }
+    },
+    {
+      "text": "Drones are fast and fly. Utes and turrets shoot them down.",
+      "done": {
+        "after": 700
+      }
+    }
+  ],
+  "briefing": {
+    "from": "Doc Harrow, Chief Engineer, the Collective",
+    "portrait": "harrow",
+    "subject": "OPERATION THE PITS: Latrobe Valley",
+    "memo": [
+      "Commander. The Latrobe Valley dug coal for a hundred years and left holes you can see from orbit. Now they're full of cold water, which is exactly what a data centre wants.",
+      "The Deep Seam has a drone post on the pit rim. Take it with the strike squad: eight heavy crews, two utes, no camp until it's clear. Then the camp comes up the valley road.",
+      "Deploy by the pit, power up, and bring three data centres online. Keep them running three minutes and we train our first model. The drones will come. Shoot them; they're not paying rent either."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Mission 7: the pits",
+      "shots": [
+        {
+          "still": "pits",
+          "dur": 6.5,
+          "speaker": "",
+          "line": "The old pits run cool. The first model is learning.",
+          "prompt": "Night over a huge terraced brown-coal pit in a green valley, flooded into a still dark lake; rows of patched-together data centres on the terraces glow cyan and reflect in the water, cooling pipes running down into it, a toppled Deep Seam drone mast smoking on the rim, a Collective crew of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) {collective} watching from a ute on the edge. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/c-the-pits_outro-1.jpg"
+        },
+        {
+          "still": "harrow_servers",
+          "dur": 6.5,
+          "speaker": "DOC HARROW",
+          "line": "It's read every meeting minute we ever kept. Poor thing.",
+          "prompt": "Medium close-up of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, standing in a narrow server aisle lit cyan, holding a long curling paper printout and frowning at it, blinking racks of salvaged hardware on both sides, cables taped to the ceiling.",
+          "cast": "HARROW",
+          "from": [
+            0.5,
+            0.45,
+            1.05
+          ],
+          "to": [
+            0.5,
+            0.42,
+            1.25
+          ],
+          "image": "assets/cutscenes/c-the-pits_outro-2.jpg"
+        },
+        {
+          "still": "war_room",
+          "dur": 7,
+          "speaker": "DOC HARROW",
+          "line": "Next, the Snowy. The training run needs the snowmelt.",
+          "image": "assets/cutscenes/briefing-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

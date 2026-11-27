@@ -55,7 +55,7 @@
 // over time; with a powered Battery Fab, manufactured, 10x. Power supply versus demand scales every production
 // rate (never below economy.low_power_floor) and switches turrets off when short.
 import { createGrid, withCost } from "./grid.js";
-import { findPath, smoothPath } from "./path.js";
+import { findPath, smoothPath, regionsOf, nearestInRegion } from "./path.js";
 import { mulberry32 } from "./rng.js";
 import { assaultStep, ASSAULT_EVERY } from "./tactics.js";
 
@@ -111,6 +111,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   for (const k of Object.keys(layerBase)) layers[k] = withCost(grid, Float32Array.from(layerBase[k]));
   const modeOf = (e) => (types[e.type]?.naval ? "naval" : types[e.type]?.amphibious ? "amphibious" : "land");
   const layerOf = (e) => layers[modeOf(e)];
+  // The bare terrain of each layer (no buildings), for its connected regions (pathing never searches across them).
+  const bareLayers = { land: withCost(grid, baseCost), ...Object.fromEntries(Object.keys(layerBase).map((k) => [k, withCost(grid, layerBase[k])])) };
   const inWater = (e) => water[grid.cellAt(e.x, e.y)] === 1;
 
   // --- players ---------------------------------------------------------------------------------------------------
@@ -363,7 +365,14 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     }
     const L = layerOf(e);
     const from = L.nearestPassable(grid.cellAt(e.x, e.y));
-    const to = L.nearestPassable(grid.cellAt(tx, ty));
+    let to = L.nearestPassable(grid.cellAt(tx, ty));
+    const bare = bareLayers[modeOf(e)];
+    // A target in another region (across water, behind a range) can't be reached: head for the nearest reachable
+    // cell instead of letting A* search the whole map every time the unit re-plans.
+    if (from >= 0 && to >= 0) {
+      const R = regionsOf(bare);
+      if (R[from] >= 0 && R[to] >= 0 && R[from] !== R[to]) { const near = nearestInRegion(bare, R, to, R[from]); if (near >= 0) { to = L.nearestPassable(near); [tx, ty] = grid.center(to); } }
+    }
     const cells = smoothPath(L, findPath(L, from, to));
     if (!cells) { e.path = null; e.moving = false; return false; }
     const pts = cells.slice(1).map((c) => grid.center(c));
@@ -825,10 +834,13 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   const byIdMap = () => new Map(entities.map((e) => [e.id, e]));
 
   /** The nearest visible enemy within `range` of e (ties by id), or null. Turrets ignore what they can barely hurt. */
-  function nearestEnemy(e, range) {
+  /** The nearest visible enemy within range. unitsOnly: skip buildings that can't shoot back (idle units leave
+   *  them alone, as in Red Alert, so a lobbyist's capture target isn't shot down by its own escort). */
+  function nearestEnemy(e, range, unitsOnly = false) {
     let best = null, bd = Infinity;
     for (const t of entities) {
       if (ofTeam(t.owner, e.owner) || t.hp <= 0 || !seen(e.owner, t)) continue;
+      if (unitsOnly && t.kind === "building" && !t.weapon) continue;
       if (t.kind === "building" && tech.buildings[t.type]?.mine) continue; // mines bob under the surface: nobody aims at them
       if (e.kind === "building" && (e.weapon.vs[t.armour] ?? 1) < 0.3 && t.armour !== "drone") continue;
       const d = reach(e, t);
@@ -848,7 +860,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     // Acquire: buildings and units on the move look within range; idle units and attack-movers within sight.
     if (!t && (tick + e.id) % SCAN_EVERY === 0) {
       const look = e.kind === "building" || order?.type === "move" ? w.range : order?.type === "capture" ? 0 : Math.max(w.range, e.sight);
-      t = look > 0 ? nearestEnemy(e, look) : null;
+      // Idle units and units on a plain move fire only at enemy units and defences; attack-move takes everything on.
+      t = look > 0 ? nearestEnemy(e, look, e.kind !== "building" && order?.type !== "attackmove") : null;
     }
     e.target = t ? t.id : 0;
     if (!t) {

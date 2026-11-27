@@ -1,0 +1,697 @@
+{
+  "version": 1,
+  "id": "ds-theme-park",
+  "name": "Deep Seam 8: Theme Park",
+  "map": "gold_coast",
+  "seed": 808,
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 5000
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 2500,
+      "ai": {
+        "buildOrder": [
+          "power"
+        ],
+        "army": {
+          "infantry": [
+            "security_crew",
+            "security_crew",
+            "heavy_infantry"
+          ],
+          "vehicles": [
+            "ute",
+            "war_rig"
+          ]
+        },
+        "waves": [
+          {
+            "at": 300,
+            "size": 4
+          },
+          {
+            "at": 480,
+            "size": 6
+          },
+          {
+            "at": 660,
+            "size": 8
+          },
+          {
+            "at": 840,
+            "size": 8
+          },
+          {
+            "at": 1020,
+            "size": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "faction": "collective",
+      "name": "The park guards",
+      "human": false,
+      "team": 1,
+      "credits": 0
+    }
+  ],
+  "camera": {
+    "cell": [
+      50,
+      12
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      56,
+      33,
+      4
+    ],
+    [
+      60,
+      52,
+      4
+    ],
+    [
+      63,
+      71,
+      4
+    ],
+    [
+      39,
+      30,
+      4
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        61.5,
+        5.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        34.5,
+        4.5
+      ],
+      "radius": 2.6,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "compact_hq",
+      "owner": 0,
+      "cell": [
+        48,
+        6
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        43,
+        9
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        53,
+        9
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        43,
+        4
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 0,
+      "cell": [
+        48,
+        11
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 0,
+      "cell": [
+        53,
+        4
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 0,
+      "cell": [
+        39,
+        8
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 0,
+      "cell": [
+        57,
+        12
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 0,
+      "cell": [
+        39,
+        13
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        50,
+        16
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        56,
+        17
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 2,
+      "cell": [
+        57,
+        34
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 2,
+      "cell": [
+        53,
+        33
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 2,
+      "cell": [
+        59,
+        34
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 2,
+      "cell": [
+        59,
+        24
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 2,
+      "cell": [
+        60,
+        52
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 2,
+      "cell": [
+        55,
+        53
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 2,
+      "cell": [
+        63,
+        53
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 2,
+      "cell": [
+        62,
+        43
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 2,
+      "cell": [
+        62,
+        70
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 2,
+      "cell": [
+        59,
+        71
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 2,
+      "cell": [
+        66,
+        72
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 2,
+      "cell": [
+        65,
+        62
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 2,
+      "cell": [
+        61,
+        62
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 2,
+      "cell": [
+        39,
+        30
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 2,
+      "cell": [
+        35,
+        31
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 2,
+      "cell": [
+        42,
+        31
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 2,
+      "cell": [
+        47,
+        22
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 2,
+      "cell": [
+        43,
+        22
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        63,
+        88
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        58,
+        86
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        68,
+        86
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        58,
+        91
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        68,
+        91
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 1,
+      "cell": [
+        61,
+        91
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        63,
+        84
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        69,
+        83
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "lobbyist",
+      "owner": 0,
+      "cell": [
+        47.5,
+        15.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "private_security",
+      "owner": 0,
+      "cell": [
+        52.5,
+        14.5
+      ],
+      "count": 6
+    },
+    {
+      "type": "drill_tank",
+      "owner": 0,
+      "cell": [
+        45.5,
+        16.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "emu",
+      "owner": 0,
+      "cell": [
+        54.5,
+        14.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "drop_bear",
+      "owner": 0,
+      "cell": [
+        42.5,
+        16.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "armoured_truck",
+      "owner": 0,
+      "cell": [
+        58.5,
+        16.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "security_crew",
+      "owner": 2,
+      "cell": [
+        56.5,
+        24.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "security_crew",
+      "owner": 2,
+      "cell": [
+        59.5,
+        43.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "ute",
+      "owner": 2,
+      "cell": [
+        59.5,
+        45.5
+      ]
+    },
+    {
+      "type": "security_crew",
+      "owner": 2,
+      "cell": [
+        62.5,
+        65.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "ute",
+      "owner": 2,
+      "cell": [
+        62.5,
+        65.5
+      ]
+    },
+    {
+      "type": "security_crew",
+      "owner": 2,
+      "cell": [
+        43.5,
+        25.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "ute",
+      "owner": 2,
+      "cell": [
+        43.5,
+        25.5
+      ]
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        65.5,
+        83.5
+      ],
+      "count": 6
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        65.5,
+        85.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "war_rig",
+      "owner": 1,
+      "cell": [
+        59.5,
+        83.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "ute",
+      "owner": 1,
+      "cell": [
+        65.5,
+        85.5
+      ],
+      "count": 2
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "parks",
+        "text": "Buy the parks: capture three of the four park Data Centres with lobbyists",
+        "when": {
+          "owns": {
+            "type": "data_centre",
+            "count": 3
+          }
+        }
+      },
+      {
+        "id": "office",
+        "text": "Evict the Collective: destroy its Site Office in the south",
+        "when": {
+          "destroyed": {
+            "type": "site_office",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "countdown": {
+      "label": "Lease due",
+      "owner": 0,
+      "seconds": 2100,
+      "onExpire": "lose",
+      "expireText": "The rent is late. The landlord closes the parks, with you inside."
+    },
+    "winTitle": "Instalment paid",
+    "winText": "The parks are a server park now. Entry is free; leaving is a subscription. The rent goes up.",
+    "loseTitle": "Lease terminated",
+    "loseText": "The Collective keeps the parks. The landlord keeps the deposit, and the season passes."
+  },
+  "tutorial": [
+    {
+      "text": "Lobbyists buy buildings. Select one, then right-click a park's Data Centre.",
+      "done": {
+        "owns": {
+          "type": "data_centre"
+        }
+      }
+    },
+    {
+      "text": "Your crews shoot anything in sight, Data Centres too. Clear the guards, pull back, then send the lobbyists.",
+      "done": {
+        "after": 120
+      }
+    },
+    {
+      "text": "Server parks eat power. Build Gas Plants as you buy.",
+      "done": {
+        "owns": {
+          "role": "power",
+          "count": 4
+        }
+      }
+    },
+    {
+      "text": "The head office is in the south. Press Army (E), then Attack (T).",
+      "done": {
+        "ordered": true
+      }
+    }
+  ],
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION THEME PARK: the Gold Coast",
+    "memo": [
+      "Commander. The landlord has reviewed the rent. The new rent is the coast, and the coast is mostly theme parks.",
+      "The Collective has filled four of them with Data Centres and calls it a public compute commons. Adorable. We call it a server park, and we charge for parking.",
+      "Lobbyists buy three parks; everyone else keeps the militia busy. Our crews shoot anything, so keep them off the merchandise. Then evict their head office in the south."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Deep Seam 8: theme park",
+      "shots": [
+        {
+          "still": "ds_server_park",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "Entry is free. Leaving is a subscription.",
+          "prompt": "Sunset over a Gold Coast theme park turned into a server park: roller-coaster loops strung with fibre cables, rows of glowing server racks under the log flume, a Ferris wheel lit ember red; the Foreman, the Deep Seam's fictional leader, in his immaculate midnight-black double-breasted suit with an ember-red tie, black gloves and a sulphur-crested cockatoo on his shoulder, riding the carousel side-saddle on a gilded horse, perfectly calm; Deep Seam crews {deepseam} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) handing out lanyards at the turnstiles; beach towers and canals behind. No signs, no logos, no text.",
+          "cast": "FOREMAN",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/ds-theme-park_outro-1.jpg"
+        },
+        {
+          "still": "ds_lease",
+          "dur": 5.5,
+          "speaker": "THE LEASE",
+          "line": "Notice of rent review. Effective immediately. New rent: the snow.",
+          "image": "assets/cutscenes/ds_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "foreman",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "The snow. Pack the drones, Commander. The Alps are due a new name.",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

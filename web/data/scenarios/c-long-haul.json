@@ -1,0 +1,397 @@
+{
+  "version": 1,
+  "id": "c-long-haul",
+  "name": "Mission 5: The Long Haul",
+  "map": "nullarbor",
+  "seed": 705,
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "credits": 0
+    },
+    {
+      "id": 1,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": false,
+      "credits": 0
+    },
+    {
+      "id": 2,
+      "faction": "collective",
+      "name": "Roadhouse crew",
+      "human": false,
+      "credits": 0,
+      "team": 0
+    }
+  ],
+  "camera": {
+    "cell": [
+      8,
+      50
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      64,
+      48,
+      4
+    ],
+    [
+      121,
+      50,
+      5
+    ]
+  ],
+  "buildings": [],
+  "units": [
+    {
+      "type": "haul_crawler",
+      "owner": 0,
+      "cell": [
+        5.5,
+        50.5
+      ],
+      "count": 5,
+      "group": "convoy"
+    },
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        9.5,
+        49.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "ute",
+      "owner": 0,
+      "cell": [
+        10.5,
+        52.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "war_rig",
+      "owner": 2,
+      "joins": 0,
+      "group": "roadhouse",
+      "cell": [
+        63.5,
+        48.5
+      ]
+    },
+    {
+      "type": "ute",
+      "owner": 2,
+      "joins": 0,
+      "group": "roadhouse",
+      "cell": [
+        65.5,
+        48.5
+      ]
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 2,
+      "joins": 0,
+      "group": "roadhouse",
+      "cell": [
+        64.5,
+        47.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "emu",
+      "owner": 1,
+      "cell": [
+        30.5,
+        45.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "drop_bear",
+      "owner": 1,
+      "cell": [
+        46.5,
+        55.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "emu",
+      "owner": 1,
+      "cell": [
+        80.5,
+        45.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        83.5,
+        54.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        101.5,
+        54.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "good_boy",
+      "owner": 1,
+      "cell": [
+        104.5,
+        46.5
+      ],
+      "count": 3
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "roadhouse",
+        "text": "Pick up the roadhouse crew stranded halfway",
+        "optional": true,
+        "when": {
+          "group": {
+            "name": "roadhouse"
+          }
+        }
+      },
+      {
+        "id": "haul",
+        "text": "Get at least three battery crawlers to the border in the east",
+        "when": {
+          "group": {
+            "name": "convoy",
+            "count": 3,
+            "at": [
+              121,
+              50
+            ],
+            "r": 6
+          }
+        }
+      }
+    ],
+    "loseWhen": {
+      "not": {
+        "group": {
+          "name": "convoy",
+          "count": 3
+        }
+      }
+    },
+    "loseWhenText": "Too many crawlers lost. The batteries are in the saltbush, and the emus are charging their phones.",
+    "landings": [
+      {
+        "at": 70,
+        "owner": 1,
+        "from": [
+          44,
+          2
+        ],
+        "to": [
+          42,
+          50
+        ],
+        "flyers": [
+          [
+            "drop_bear",
+            3
+          ]
+        ],
+        "say": "Drop Bears from the north"
+      },
+      {
+        "at": 170,
+        "owner": 1,
+        "from": [
+          84,
+          2
+        ],
+        "to": [
+          72,
+          50
+        ],
+        "swimmers": [
+          [
+            "emu",
+            4
+          ]
+        ],
+        "say": "Emus on the road ahead"
+      },
+      {
+        "at": 280,
+        "owner": 1,
+        "from": [
+          110,
+          2
+        ],
+        "to": [
+          98,
+          50
+        ],
+        "flyers": [
+          [
+            "drop_bear",
+            4
+          ]
+        ],
+        "say": "Drop Bears from the north"
+      }
+    ],
+    "reinforcements": [
+      {
+        "at": 120,
+        "owner": 0,
+        "cell": [
+          1,
+          50
+        ],
+        "units": [
+          [
+            "war_rig",
+            1
+          ],
+          [
+            "ute",
+            1
+          ]
+        ],
+        "say": "Norseman sends a rig to catch up"
+      },
+      {
+        "after": "roadhouse",
+        "owner": 1,
+        "cell": [
+          125,
+          50
+        ],
+        "units": [
+          [
+            "drill_tank",
+            2
+          ],
+          [
+            "private_security",
+            3
+          ]
+        ],
+        "say": "Roadblock at the border"
+      }
+    ],
+    "winTitle": "Delivered",
+    "winText": "The road train rolls into the border, batteries warm. A thousand kilometres, and nothing leased.",
+    "loseTitle": "Mission failed",
+    "loseText": "The convoy is scrap on the plain. Somewhere an emu is very pleased with itself."
+  },
+  "tutorial": [
+    {
+      "text": "No base this time. Your crawlers carry the batteries: three must reach the east edge.",
+      "done": {
+        "after": 15
+      }
+    },
+    {
+      "text": "Send the escorts ahead and the crawlers behind. Ambushes wait in the saltbush.",
+      "done": {
+        "ordered": true
+      }
+    },
+    {
+      "text": "A roadhouse crew is stranded halfway. Drive close and they join you.",
+      "done": {
+        "group": {
+          "name": "roadhouse"
+        }
+      }
+    },
+    {
+      "text": "Drop Bears go for crews. Utes are quick to shoot them down.",
+      "done": {
+        "after": 200
+      }
+    }
+  ],
+  "briefing": {
+    "from": "Doc Harrow, Chief Engineer, the Collective",
+    "portrait": "harrow",
+    "subject": "OPERATION LONG HAUL: the Nullarbor",
+    "memo": [
+      "Commander. Batteries are no use in Whyalla. They're needed in the east, and the east is a thousand kilometres of nothing, then a bit more nothing.",
+      "Five crawlers, loaded. Two war rigs, three utes. No base, no factory, no backup. The Deep Seam has emus in the saltbush and Drop Bears on the wind.",
+      "Get three crawlers to the border. There's a roadhouse crew stranded halfway who'll ride with us for a pie. Scout first. The plain is flat, but it is not empty."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Mission 5: the long haul",
+      "shots": [
+        {
+          "still": "nullarbor",
+          "dur": 6.5,
+          "speaker": "",
+          "line": "A thousand kilometres. Four flat tyres. One emu with a grudge.",
+          "prompt": "Sunset on the treeless Nullarbor Plain: a battered road train of armoured haul crawlers stacked with glowing cyan battery crates rolling along a straight highway to the horizon, two war rigs riding escort, the Bunda Cliffs and the turquoise Great Australian Bight on one side, a Collective roadhouse crew of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) {collective} waving from a crawler's roof. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/c-long-haul_outro-1.jpg"
+        },
+        {
+          "still": "harrow",
+          "dur": 6.5,
+          "speaker": "DOC HARROW",
+          "line": "The batteries made it. Now they need something worth powering.",
+          "image": "assets/cutscenes/c-spodumene_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "war_room",
+          "dur": 7,
+          "speaker": "DOC HARROW",
+          "line": "Next, Portland. The compute, and the bay. Bring a jumper.",
+          "image": "assets/cutscenes/briefing-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

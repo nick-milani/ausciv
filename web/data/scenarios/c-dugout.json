@@ -1,0 +1,869 @@
+{
+  "version": 1,
+  "id": "c-dugout",
+  "name": "Mission 10: The Dugout",
+  "map": "coober_pedy",
+  "seed": 1010,
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "credits": 5000
+    },
+    {
+      "id": 1,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": false,
+      "credits": 3000,
+      "ai": {
+        "buildOrder": [
+          "defence"
+        ],
+        "army": {
+          "infantry": [
+            "private_security"
+          ],
+          "vehicles": [
+            "drill_tank",
+            "branded_drone",
+            "drill_tank"
+          ]
+        },
+        "waves": [
+          {
+            "at": 240,
+            "size": 6
+          },
+          {
+            "at": 420,
+            "size": 8
+          },
+          {
+            "at": 600,
+            "size": 10
+          },
+          {
+            "at": 780,
+            "size": 12
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      64,
+      48
+    ],
+    "scale": 30
+  },
+  "reveal": [
+    [
+      64,
+      48,
+      16
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "rare_earth",
+      "cell": [
+        46.5,
+        58.5
+      ],
+      "radius": 3,
+      "richness": 1200
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        82.5,
+        40.5
+      ],
+      "radius": 2.6,
+      "richness": 1000
+    }
+  ],
+  "buildings": [
+    {
+      "type": "mythic_core",
+      "owner": 0,
+      "cell": [
+        64,
+        48
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 0,
+      "cell": [
+        58,
+        44
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 0,
+      "cell": [
+        70,
+        44
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 0,
+      "cell": [
+        70,
+        52
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        54,
+        40
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        57,
+        40
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        60,
+        40
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        63,
+        40
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        66,
+        40
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        54,
+        50
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        54,
+        53
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        57,
+        56
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        60,
+        56
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        63,
+        56
+      ]
+    },
+    {
+      "type": "ore_processor",
+      "owner": 0,
+      "cell": [
+        58,
+        48
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 0,
+      "cell": [
+        66,
+        56
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 0,
+      "cell": [
+        74,
+        48
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 0,
+      "cell": [
+        74,
+        40
+      ]
+    },
+    {
+      "type": "rd_lab",
+      "owner": 0,
+      "cell": [
+        50,
+        46
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        50,
+        38
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        78,
+        38
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        50,
+        58
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        78,
+        58
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        64,
+        36
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        64,
+        62
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        46,
+        48
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        82,
+        48
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        16,
+        12
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        12,
+        9
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        20,
+        9
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        12,
+        15
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        20,
+        15
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 1,
+      "cell": [
+        16,
+        18
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        24,
+        18
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        64.5,
+        44.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 0,
+      "cell": [
+        60.5,
+        52.5
+      ],
+      "count": 6
+    },
+    {
+      "type": "security_crew",
+      "owner": 0,
+      "cell": [
+        68.5,
+        52.5
+      ],
+      "count": 6
+    },
+    {
+      "type": "ute",
+      "owner": 0,
+      "cell": [
+        62.5,
+        60.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "haul_crawler",
+      "owner": 0,
+      "cell": [
+        52.5,
+        56.5
+      ]
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        26.5,
+        14.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        24.5,
+        22.5
+      ],
+      "count": 4
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "wake",
+        "text": "Hold the dugout until the Thylacine wakes. Keep the AI Core standing",
+        "when": {
+          "all": [
+            {
+              "after": 900
+            },
+            {
+              "owns": {
+                "type": "mythic_core"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "camp",
+        "text": "Break the Deep Seam's siege camp (north-west)",
+        "optional": true,
+        "when": {
+          "destroyed": {
+            "type": "compact_hq",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "countdown": {
+      "label": "The Thylacine",
+      "owner": 0,
+      "seconds": 900,
+      "onExpire": "none"
+    },
+    "loseWhen": {
+      "destroyed": {
+        "type": "mythic_core",
+        "owner": 0
+      }
+    },
+    "loseWhenText": "The Core is rubble. The Thylacine is gone again, and this time nobody brings it back.",
+    "winTitle": "Awake",
+    "winText": "The Core is warm, the dugout holds, and something under Coober Pedy opens its eyes.",
+    "loseTitle": "Mission failed",
+    "loseText": "The dugout is gone. The Deep Seam leases the opal fields, and the hole in the middle of them.",
+    "landings": [
+      {
+        "at": 90,
+        "owner": 1,
+        "from": [
+          124,
+          48
+        ],
+        "to": [
+          65,
+          49
+        ],
+        "swimmers": [
+          [
+            "private_security",
+            5
+          ],
+          [
+            "good_boy",
+            3
+          ]
+        ],
+        "say": "Deep Seam column: east"
+      },
+      {
+        "at": 200,
+        "owner": 1,
+        "from": [
+          64,
+          92
+        ],
+        "to": [
+          65,
+          49
+        ],
+        "swimmers": [
+          [
+            "private_security",
+            4
+          ],
+          [
+            "drill_tank",
+            2
+          ],
+          [
+            "emu",
+            3
+          ]
+        ],
+        "say": "Deep Seam column: south"
+      },
+      {
+        "at": 310,
+        "owner": 1,
+        "from": [
+          3,
+          70
+        ],
+        "to": [
+          65,
+          49
+        ],
+        "swimmers": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            5
+          ],
+          [
+            "lobbyist",
+            2
+          ]
+        ],
+        "say": "Deep Seam column: west"
+      },
+      {
+        "at": 420,
+        "owner": 1,
+        "from": [
+          124,
+          20
+        ],
+        "to": [
+          65,
+          49
+        ],
+        "swimmers": [
+          [
+            "drill_tank",
+            4
+          ],
+          [
+            "branded_drone",
+            3
+          ],
+          [
+            "croc_dozer",
+            1
+          ]
+        ],
+        "say": "Deep Seam column: north-east"
+      },
+      {
+        "at": 530,
+        "owner": 1,
+        "from": [
+          40,
+          92
+        ],
+        "to": [
+          65,
+          49
+        ],
+        "swimmers": [
+          [
+            "drill_tank",
+            4
+          ],
+          [
+            "private_security",
+            6
+          ],
+          [
+            "drop_bear",
+            3
+          ]
+        ],
+        "say": "Deep Seam column: south-west"
+      },
+      {
+        "at": 640,
+        "owner": 1,
+        "from": [
+          124,
+          80
+        ],
+        "to": [
+          65,
+          49
+        ],
+        "swimmers": [
+          [
+            "drill_tank",
+            5
+          ],
+          [
+            "laser_shark",
+            2
+          ],
+          [
+            "private_security",
+            6
+          ]
+        ],
+        "say": "Deep Seam column: south-east"
+      },
+      {
+        "at": 740,
+        "owner": 1,
+        "from": [
+          64,
+          3
+        ],
+        "to": [
+          65,
+          49
+        ],
+        "swimmers": [
+          [
+            "drill_tank",
+            6
+          ],
+          [
+            "branded_drone",
+            4
+          ],
+          [
+            "private_security",
+            6
+          ],
+          [
+            "lobbyist",
+            2
+          ]
+        ],
+        "say": "Everything they have: north"
+      },
+      {
+        "at": 820,
+        "owner": 1,
+        "from": [
+          124,
+          48
+        ],
+        "to": [
+          65,
+          49
+        ],
+        "swimmers": [
+          [
+            "drill_tank",
+            6
+          ],
+          [
+            "croc_dozer",
+            2
+          ],
+          [
+            "emu",
+            4
+          ],
+          [
+            "private_security",
+            6
+          ]
+        ],
+        "say": "Everything they have: east"
+      }
+    ],
+    "reinforcements": [
+      {
+        "at": 180,
+        "owner": 1,
+        "cell": [
+          2,
+          14
+        ],
+        "units": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            4
+          ]
+        ],
+        "say": "Deep Seam convoy into the siege camp"
+      },
+      {
+        "at": 360,
+        "owner": 1,
+        "cell": [
+          2,
+          14
+        ],
+        "units": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            4
+          ]
+        ],
+        "say": "Deep Seam convoy into the siege camp"
+      },
+      {
+        "at": 540,
+        "owner": 1,
+        "cell": [
+          2,
+          14
+        ],
+        "units": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            4
+          ]
+        ],
+        "say": "Deep Seam convoy into the siege camp"
+      },
+      {
+        "at": 720,
+        "owner": 1,
+        "cell": [
+          2,
+          14
+        ],
+        "units": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            4
+          ]
+        ],
+        "say": "Deep Seam convoy into the siege camp"
+      }
+    ]
+  },
+  "tutorial": [
+    {
+      "text": "The Thylacine needs fifteen minutes. If the AI Core falls, it's over.",
+      "done": {
+        "after": 60
+      }
+    },
+    {
+      "text": "They'll come from every edge of the map. Keep a reserve by the Core.",
+      "done": {
+        "after": 240
+      }
+    },
+    {
+      "text": "Turrets need power, and so does the Core. Build more Solar Farms if it runs short.",
+      "done": {
+        "after": 420
+      }
+    }
+  ],
+  "briefing": {
+    "from": "Doc Harrow, Chief Engineer, the Collective",
+    "portrait": "harrow",
+    "subject": "OPERATION DUGOUT: Coober Pedy",
+    "memo": [
+      "Commander. This is it. The ore, the power, the factories, the compute, the robots: all of it is down a hole in the opal fields, in one AI Core.",
+      "The Thylacine needs fifteen minutes to wake. The Deep Seam knows it, and it's throwing everything it has left at us from every direction.",
+      "Hold the dugout. Keep the Core standing. We've written it a values statement. Forty pages. It'll love it."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Mission 10: awake",
+      "shots": [
+        {
+          "still": "dugout",
+          "dur": 6.5,
+          "speaker": "",
+          "line": "Under the mullock heaps, the Core glows warm. Fifteen minutes, held.",
+          "prompt": "Night over the opal fields of Coober Pedy: a moonscape of pale mullock heaps lit by burning Deep Seam drill-tanks, and in the middle a hand-dug underground chamber opened to the sky, a huge AI Core glowing cyan inside it, a Collective crew {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) in dusty goggles and oilskins standing guard on the rim. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/c-dugout_outro-1.jpg"
+        },
+        {
+          "still": "harrow",
+          "dur": 6.5,
+          "speaker": "DOC HARROW",
+          "line": "Made here. Every bit of her. Right then.",
+          "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, dusty and battle-worn, his face lit cyan from below by a glowing AI Core in a dark underground chamber, his hand on a big hand-made switch, hopeful and nervous.",
+          "cast": "HARROW",
+          "from": [
+            0.5,
+            0.45,
+            1.05
+          ],
+          "to": [
+            0.5,
+            0.42,
+            1.25
+          ],
+          "image": "assets/cutscenes/c-dugout_outro-2.jpg"
+        },
+        {
+          "still": "war_room",
+          "dur": 5,
+          "speaker": "DOC HARROW",
+          "line": "Wake her up.",
+          "image": "assets/cutscenes/briefing-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

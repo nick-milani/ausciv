@@ -1,0 +1,690 @@
+{
+  "version": 1,
+  "id": "ds-overburden",
+  "name": "Deep Seam 9: The Overburden",
+  "map": "snowy_south",
+  "seed": 909,
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 0
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 4000,
+      "ai": {
+        "buildOrder": [
+          "power"
+        ],
+        "army": {
+          "infantry": [
+            "security_crew",
+            "heavy_infantry"
+          ],
+          "vehicles": [
+            "war_rig",
+            "ute"
+          ]
+        },
+        "waves": [
+          {
+            "at": 420,
+            "size": 5
+          },
+          {
+            "at": 660,
+            "size": 7
+          },
+          {
+            "at": 900,
+            "size": 8
+          },
+          {
+            "at": 1140,
+            "size": 10
+          },
+          {
+            "at": 1380,
+            "size": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "faction": "collective",
+      "name": "The ridge garrison",
+      "human": false,
+      "team": 1,
+      "credits": 0
+    },
+    {
+      "id": 3,
+      "faction": "deepseam",
+      "name": "The survey crew",
+      "human": false,
+      "team": 0,
+      "credits": 0
+    }
+  ],
+  "camera": {
+    "cell": [
+      110,
+      36
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      72,
+      26,
+      5
+    ],
+    [
+      116,
+      86,
+      6
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        104.5,
+        78.5
+      ],
+      "radius": 3,
+      "richness": 1200
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        122.5,
+        74.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "rare_earth",
+      "cell": [
+        98.5,
+        90.5
+      ],
+      "radius": 2.4,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "compact_hq",
+      "owner": 0,
+      "cell": [
+        116,
+        86
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        111,
+        88
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        121,
+        88
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 0,
+      "cell": [
+        110,
+        82
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 0,
+      "cell": [
+        117,
+        81
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 0,
+      "cell": [
+        122,
+        83
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 0,
+      "cell": [
+        113,
+        91
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        107,
+        86
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 2,
+      "cell": [
+        72,
+        24
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 2,
+      "cell": [
+        66,
+        24
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 2,
+      "cell": [
+        70,
+        29
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 2,
+      "cell": [
+        76,
+        28
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 2,
+      "cell": [
+        74,
+        22
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 1,
+      "cell": [
+        30,
+        18
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 1,
+      "cell": [
+        26,
+        22
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 1,
+      "cell": [
+        32,
+        22
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        25,
+        17
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        34,
+        19
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        27,
+        27
+      ]
+    },
+    {
+      "type": "rd_lab",
+      "owner": 1,
+      "cell": [
+        23,
+        27
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        32,
+        28
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        34,
+        24
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        43,
+        59
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        42,
+        66
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        51,
+        66
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        40,
+        63
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        48,
+        58
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "branded_drone",
+      "owner": 0,
+      "cell": [
+        108.5,
+        34.5
+      ],
+      "count": 8,
+      "group": "vanguard"
+    },
+    {
+      "type": "drill_tank",
+      "owner": 0,
+      "cell": [
+        112.5,
+        38.5
+      ],
+      "count": 4,
+      "group": "vanguard"
+    },
+    {
+      "type": "private_security",
+      "owner": 3,
+      "cell": [
+        92.5,
+        30.5
+      ],
+      "count": 4,
+      "joins": 0,
+      "group": "surveyors"
+    },
+    {
+      "type": "lobbyist",
+      "owner": 3,
+      "cell": [
+        93.5,
+        31.5
+      ],
+      "count": 1,
+      "joins": 0,
+      "group": "surveyors"
+    },
+    {
+      "type": "security_crew",
+      "owner": 2,
+      "cell": [
+        69.5,
+        25.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 2,
+      "cell": [
+        69.5,
+        21.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        25.5,
+        14.5
+      ],
+      "count": 8
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        31.5,
+        31.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "war_rig",
+      "owner": 1,
+      "cell": [
+        26.5,
+        14.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        51.5,
+        57.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "war_rig",
+      "owner": 1,
+      "cell": [
+        51.5,
+        57.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "ute",
+      "owner": 1,
+      "cell": [
+        54.5,
+        63.5
+      ],
+      "count": 2
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "landing",
+        "text": "Take the landing site in the high country: destroy the three ridge turrets",
+        "when": {
+          "destroyed": {
+            "type": "turret",
+            "owner": 2
+          }
+        }
+      },
+      {
+        "id": "works",
+        "text": "Break the robot works: destroy the Machine Shop and both Data Centres",
+        "after": "landing",
+        "when": {
+          "all": [
+            {
+              "destroyed": {
+                "type": "machine_shop",
+                "owner": 1
+              }
+            },
+            {
+              "destroyed": {
+                "type": "data_centre",
+                "owner": 1
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "dam",
+        "text": "Drain the Snowy: destroy the dam station (its Site Office)",
+        "after": "landing",
+        "when": {
+          "destroyed": {
+            "type": "site_office",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "reinforcements": [
+      {
+        "after": "landing",
+        "owner": 0,
+        "cell": [
+          126,
+          40
+        ],
+        "group": "convoy",
+        "units": [
+          [
+            "armoured_truck",
+            2
+          ],
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            6
+          ],
+          [
+            "lobbyist",
+            1
+          ]
+        ],
+        "say": "The convoy is through: trucks and troops."
+      },
+      {
+        "at": 900,
+        "owner": 1,
+        "cell": [
+          2,
+          20
+        ],
+        "units": [
+          [
+            "war_rig",
+            2
+          ],
+          [
+            "heavy_infantry",
+            3
+          ]
+        ],
+        "say": "Collective robots off the line"
+      }
+    ],
+    "loseWhen": {
+      "all": [
+        {
+          "army": {
+            "below": 1
+          }
+        },
+        {
+          "not": {
+            "destroyed": {
+              "type": "turret",
+              "owner": 2
+            }
+          }
+        }
+      ]
+    },
+    "loseWhenText": "The vanguard is scrap and the ridge still has guns. The convoy turns back.",
+    "countdown": {
+      "label": "Lease due",
+      "owner": 0,
+      "seconds": 2100,
+      "onExpire": "lose",
+      "expireText": "The rent is late. The landlord repossesses the mountains, and the snow."
+    },
+    "winTitle": "Instalment paid",
+    "winText": "The Snowy drains into the Core's cooling line. The Alps are renamed the Overburden. The rent goes up.",
+    "loseTitle": "Lease terminated",
+    "loseText": "The Collective keeps the snow. The landlord keeps the deposit, and your skis."
+  },
+  "tutorial": [
+    {
+      "text": "The lease office has one truck and no army. Take the vanguard west to the ridge.",
+      "done": {
+        "group": {
+          "name": "vanguard",
+          "at": [
+            72,
+            26
+          ],
+          "r": 14
+        }
+      }
+    },
+    {
+      "text": "Drones hit buildings hard; drill tanks hit everything. Break the three ridge turrets.",
+      "done": {
+        "destroyed": {
+          "type": "turret",
+          "owner": 2
+        }
+      }
+    },
+    {
+      "text": "A survey crew is snowed in on the way. Get close and they join you.",
+      "done": {
+        "group": {
+          "name": "surveyors",
+          "owner": 0
+        }
+      }
+    },
+    {
+      "text": "The convoy brings two more armoured trucks. Haul ore, then build up.",
+      "done": {
+        "earned": 2000
+      }
+    },
+    {
+      "text": "The robot works is north-west, the dam south-west. Press Army (E), then Attack (T).",
+      "done": {
+        "ordered": true
+      }
+    }
+  ],
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION OVERBURDEN: the Snowy Mountains",
+    "memo": [
+      "Commander. The landlord has reviewed the rent. The new rent is the snow, all of it, delivered as water to the Core's cooling line.",
+      "The lease office is a skeleton, per clause 7,700: one truck, no army. The vanguard is drones and drill tanks. Take the saddle in the high country and the convoy follows with trucks and troops.",
+      "Then the Collective's robot works and its dam. Mining calls the rock on top of the ore the overburden. Today, that is the Alps."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Deep Seam 9: the overburden",
+      "shots": [
+        {
+          "still": "ds_snowy",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "The Snowy flows uphill now. Water is very reasonable about clauses.",
+          "prompt": "A clear blue morning in the Australian Alps: a huge concrete dam spilling into a giant black pipeline that runs over the snowy ridges toward a distant red glow; Deep Seam branded drones and drill tanks parked on the snow, Deep Seam crews {deepseam} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) in black parkas stencilling a new name on a mountain survey marker; the Foreman, the Deep Seam's fictional leader, in his immaculate midnight-black double-breasted suit with an ember-red tie, black gloves and a sulphur-crested cockatoo on his shoulder, on skis, perfectly still at the top of the run. No signs, no text.",
+          "cast": "FOREMAN",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/ds-overburden_outro-1.jpg"
+        },
+        {
+          "still": "ds_lease",
+          "dur": 5.5,
+          "speaker": "THE LEASE",
+          "line": "Notice of rent review. Effective immediately. New rent: everything.",
+          "image": "assets/cutscenes/ds_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "foreman",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "Everything. Then we go home, Commander. The Core is ready to move in.",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

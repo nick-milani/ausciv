@@ -184,7 +184,8 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
       if (sim.tick >= rogue.staticAt) {
         phase = "static";
         sim.event({ type: "static" });
-        finish({ won: false, ending: true, reason: "The Core came online. It belongs to no one." });
+        // A side's finale (def.finale) is won by getting here; the ending battle is not a win for anyone.
+        finish({ won: !!def.finale, ending: true, reason: def.finaleText || "The Core came online. It belongs to no one." });
       }
       return;
     }

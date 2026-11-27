@@ -1,0 +1,593 @@
+{
+  "version": 1,
+  "id": "c-snowmelt",
+  "name": "Mission 8: Snowmelt",
+  "map": "snowy",
+  "seed": 808,
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "credits": 3000
+    },
+    {
+      "id": 1,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": false,
+      "credits": 2500,
+      "ai": {
+        "buildOrder": [
+          "defence"
+        ],
+        "waves": [
+          {
+            "at": 360,
+            "size": 3
+          },
+          {
+            "at": 540,
+            "size": 4
+          },
+          {
+            "at": 720,
+            "size": 5
+          },
+          {
+            "at": 900,
+            "size": 6
+          },
+          {
+            "at": 1080,
+            "size": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "faction": "collective",
+      "name": "Stranded",
+      "team": 0
+    }
+  ],
+  "camera": {
+    "cell": [
+      16,
+      13
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      106,
+      76,
+      7
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        22.5,
+        22.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        8.5,
+        26.5
+      ],
+      "radius": 2.4,
+      "richness": 900
+    },
+    {
+      "kind": "rare_earth",
+      "cell": [
+        34.5,
+        6.5
+      ],
+      "radius": 2.2,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        108,
+        82
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        100,
+        74
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        107,
+        72
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        114,
+        76
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        114,
+        84
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 1,
+      "cell": [
+        102,
+        86
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        97,
+        70
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        104,
+        68
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        111,
+        69
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        96,
+        80
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "mobile_camp",
+      "owner": 0,
+      "cell": [
+        14.5,
+        12.5
+      ]
+    },
+    {
+      "type": "security_crew",
+      "owner": 0,
+      "cell": [
+        18.5,
+        14.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 0,
+      "cell": [
+        16.5,
+        16.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "ute",
+      "owner": 0,
+      "cell": [
+        20.5,
+        11.5
+      ]
+    },
+    {
+      "type": "security_crew",
+      "owner": 2,
+      "joins": 0,
+      "group": "rangers",
+      "cell": [
+        44.5,
+        22.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 2,
+      "joins": 0,
+      "group": "rangers",
+      "cell": [
+        45.5,
+        24.5
+      ]
+    },
+    {
+      "type": "war_rig",
+      "owner": 2,
+      "joins": 0,
+      "group": "rig_crew",
+      "cell": [
+        62.5,
+        58.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "ute",
+      "owner": 2,
+      "joins": 0,
+      "group": "rig_crew",
+      "cell": [
+        64.5,
+        60.5
+      ]
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 2,
+      "joins": 0,
+      "group": "rocketeers",
+      "cell": [
+        90.5,
+        12.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        56.5,
+        38.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "good_boy",
+      "owner": 1,
+      "cell": [
+        78.5,
+        30.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        88.5,
+        62.5
+      ]
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        92.5,
+        66.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        106.5,
+        78.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        110.5,
+        80.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "emu",
+      "owner": 1,
+      "cell": [
+        100.5,
+        82.5
+      ],
+      "count": 2
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "camp",
+        "text": "Deploy the mobile camp into a Site Office",
+        "when": {
+          "owns": {
+            "role": "hq"
+          }
+        }
+      },
+      {
+        "id": "rescue",
+        "text": "Find at least two of the three parties stranded by the snow",
+        "when": {
+          "any": [
+            {
+              "all": [
+                {
+                  "group": {
+                    "name": "rangers"
+                  }
+                },
+                {
+                  "group": {
+                    "name": "rig_crew"
+                  }
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "group": {
+                    "name": "rangers"
+                  }
+                },
+                {
+                  "group": {
+                    "name": "rocketeers"
+                  }
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "group": {
+                    "name": "rig_crew"
+                  }
+                },
+                {
+                  "group": {
+                    "name": "rocketeers"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "all",
+        "text": "Find all three parties",
+        "optional": true,
+        "when": {
+          "all": [
+            {
+              "group": {
+                "name": "rangers"
+              }
+            },
+            {
+              "group": {
+                "name": "rig_crew"
+              }
+            },
+            {
+              "group": {
+                "name": "rocketeers"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "pumps",
+        "text": "Shut the intake: destroy the Deep Seam's three gas pumps (south-east)",
+        "when": {
+          "destroyed": {
+            "type": "gas_plant",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "reinforcements": [
+      {
+        "at": 300,
+        "owner": 1,
+        "cell": [
+          127,
+          64
+        ],
+        "units": [
+          [
+            "drill_tank",
+            2
+          ],
+          [
+            "private_security",
+            3
+          ]
+        ],
+        "say": "Deep Seam convoy up the Snowy road"
+      },
+      {
+        "at": 600,
+        "owner": 1,
+        "cell": [
+          127,
+          64
+        ],
+        "units": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            3
+          ]
+        ],
+        "say": "Deep Seam convoy up the Snowy road"
+      },
+      {
+        "at": 900,
+        "owner": 1,
+        "cell": [
+          127,
+          64
+        ],
+        "units": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            3
+          ]
+        ],
+        "say": "Deep Seam convoy up the Snowy road"
+      }
+    ],
+    "winTitle": "Snowmelt",
+    "winText": "The pumps are scrap and the dam is filling. The Snowy's water stays in the Snowy, and so does its power.",
+    "loseTitle": "Mission failed",
+    "loseText": "The camp is buried. The Deep Seam drains the dam into its Core, one cold litre at a time."
+  },
+  "tutorial": [
+    {
+      "text": "Our people are snowed in up here. Get any of your units near them and they join you.",
+      "done": {
+        "after": 90
+      }
+    },
+    {
+      "text": "Deploy the camp in the valley before the snow gets thicker.",
+      "done": {
+        "owns": {
+          "role": "hq"
+        }
+      }
+    },
+    {
+      "text": "The snow is slow going. Send the ute ahead: it is quick and sees far.",
+      "done": {
+        "selected": "ute"
+      }
+    },
+    {
+      "text": "The pumps are in the south-east. Press Army (E), then Attack (T).",
+      "done": {
+        "ordered": true
+      }
+    }
+  ],
+  "briefing": {
+    "from": "Doc Harrow, Chief Engineer, the Collective",
+    "portrait": "harrow",
+    "subject": "OPERATION SNOWMELT: the Snowy Mountains",
+    "memo": [
+      "Commander. Training the Thylacine takes more power than the country has ever made in one go. The Snowy holds it: water up top, turbines down below.",
+      "The Deep Seam has pumps on the intake, draining the dam into its Core's cooling line. Our survey parties went up to stop them and the snow came down. They're out there, cold and cranky.",
+      "Deploy the camp in the valley, find our people, then shut those pumps. We voted on a name for the operation. It took four hours. It's called Snowmelt."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Mission 8: snowmelt",
+      "shots": [
+        {
+          "still": "dam",
+          "dur": 6.5,
+          "speaker": "",
+          "line": "The intake runs clear. The turbines turn for the Thylacine.",
+          "prompt": "Dawn over a vast concrete dam in the Snowy Mountains, snowy peaks glowing pink, water spilling white down the spillway, three wrecked Deep Seam gas pumps smoking on the snowbank, a Collective crew {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) in snow-caked oilskins and goggles waving from a war rig on the dam wall. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/c-snowmelt_outro-1.jpg"
+        },
+        {
+          "still": "harrow",
+          "dur": 6.5,
+          "speaker": "DOC HARROW",
+          "line": "Everyone's home. Frostbitten, but home. Someone count the toes.",
+          "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, a snow-dusted beanie pulled over his goggles, steam rising from a tin mug of tea in his hands, standing in a snowstorm by a glowing campfire with mountain huts behind him, cheerful and exhausted.",
+          "cast": "HARROW",
+          "from": [
+            0.5,
+            0.45,
+            1.05
+          ],
+          "to": [
+            0.5,
+            0.42,
+            1.25
+          ],
+          "image": "assets/cutscenes/c-snowmelt_outro-2.jpg"
+        },
+        {
+          "still": "war_room",
+          "dur": 7,
+          "speaker": "DOC HARROW",
+          "line": "Next, the Hunter. Power's sorted. Now we build the hands: robots.",
+          "image": "assets/cutscenes/briefing-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

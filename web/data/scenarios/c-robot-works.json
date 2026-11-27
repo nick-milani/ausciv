@@ -1,0 +1,764 @@
+{
+  "version": 1,
+  "id": "c-robot-works",
+  "name": "Mission 9: The Robot Works",
+  "map": "hunter",
+  "seed": 909,
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "credits": 6000
+    },
+    {
+      "id": 1,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": false,
+      "credits": 9000,
+      "ai": {
+        "buildOrder": [
+          "defence"
+        ],
+        "army": {
+          "infantry": [
+            "private_security"
+          ],
+          "vehicles": [
+            "drill_tank",
+            "drill_tank",
+            "branded_drone"
+          ]
+        },
+        "waves": [
+          {
+            "at": 180,
+            "size": 6
+          },
+          {
+            "at": 330,
+            "size": 8
+          },
+          {
+            "at": 480,
+            "size": 10
+          },
+          {
+            "at": 630,
+            "size": 12
+          },
+          {
+            "at": 780,
+            "size": 12
+          },
+          {
+            "at": 930,
+            "size": 14
+          },
+          {
+            "at": 1080,
+            "size": 14
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      80,
+      46
+    ],
+    "scale": 32
+  },
+  "reveal": [
+    [
+      80,
+      46,
+      14
+    ],
+    [
+      36,
+      28,
+      6
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        84.5,
+        32.5
+      ],
+      "radius": 3,
+      "richness": 1200
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        64.5,
+        56.5
+      ],
+      "radius": 2.8,
+      "richness": 1100
+    },
+    {
+      "kind": "rare_earth",
+      "cell": [
+        62.5,
+        36.5
+      ],
+      "radius": 2.4,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "site_office",
+      "owner": 0,
+      "cell": [
+        80,
+        44
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        76,
+        40
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        79,
+        39
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        82,
+        39
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        85,
+        40
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        74,
+        44
+      ]
+    },
+    {
+      "type": "ore_processor",
+      "owner": 0,
+      "cell": [
+        84,
+        44
+      ]
+    },
+    {
+      "type": "ore_processor",
+      "owner": 0,
+      "cell": [
+        76,
+        48
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 0,
+      "cell": [
+        80,
+        48
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 0,
+      "cell": [
+        84,
+        50
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 0,
+      "cell": [
+        88,
+        45
+      ]
+    },
+    {
+      "type": "rd_lab",
+      "owner": 0,
+      "cell": [
+        72,
+        48
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 0,
+      "cell": [
+        76,
+        52
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        70,
+        42
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        70,
+        52
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        88,
+        52
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        90,
+        48
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        34,
+        26
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        30,
+        22
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        38,
+        22
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        42,
+        26
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        31,
+        29
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        38,
+        30
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        42,
+        30
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        35,
+        32
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 1,
+      "cell": [
+        29,
+        36
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 1,
+      "cell": [
+        46,
+        24
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        48,
+        30
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        46,
+        36
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        40,
+        38
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        26,
+        26
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        50,
+        24
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        70.5,
+        46.5
+      ],
+      "count": 6
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 0,
+      "cell": [
+        74.5,
+        56.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "security_crew",
+      "owner": 0,
+      "cell": [
+        68.5,
+        48.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "ute",
+      "owner": 0,
+      "cell": [
+        72.5,
+        40.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "haul_crawler",
+      "owner": 0,
+      "cell": [
+        86.5,
+        36.5
+      ]
+    },
+    {
+      "type": "haul_crawler",
+      "owner": 0,
+      "cell": [
+        70.5,
+        56.5
+      ]
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        52.5,
+        34.5
+      ],
+      "count": 6
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        50.5,
+        28.5
+      ],
+      "count": 6
+    },
+    {
+      "type": "branded_drone",
+      "owner": 1,
+      "cell": [
+        45.5,
+        31.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "croc_dozer",
+      "owner": 1,
+      "cell": [
+        37.5,
+        39.5
+      ],
+      "count": 2
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "vessel",
+        "text": "Sink the coal-loader Lease Vessel shelling the port (rockets from the beach)",
+        "when": {
+          "destroyed": {
+            "type": "lease_vessel",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "hq",
+        "text": "Destroy the Deep Seam's headquarters in the coal hills (north-west)",
+        "when": {
+          "destroyed": {
+            "type": "compact_hq",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "vat",
+        "text": "Destroy the Gene Vat",
+        "optional": true,
+        "when": {
+          "destroyed": {
+            "type": "gene_vat",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "winTitle": "Made by hand",
+    "winText": "The coal-loader is a reef and the coal hills are quiet. The Hunter builds robots now, and they're ours.",
+    "loseTitle": "Mission failed",
+    "loseText": "The Robot Works is rubble. The Deep Seam leases the port back to us, by the hour.",
+    "reinforcements": [
+      {
+        "at": 240,
+        "owner": 1,
+        "cell": [
+          0,
+          30
+        ],
+        "units": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            4
+          ]
+        ],
+        "say": "Deep Seam convoy from the coalfields"
+      },
+      {
+        "at": 450,
+        "owner": 1,
+        "cell": [
+          0,
+          30
+        ],
+        "units": [
+          [
+            "drill_tank",
+            4
+          ],
+          [
+            "private_security",
+            4
+          ]
+        ],
+        "say": "Deep Seam convoy from the coalfields"
+      },
+      {
+        "at": 660,
+        "owner": 1,
+        "cell": [
+          0,
+          30
+        ],
+        "units": [
+          [
+            "drill_tank",
+            5
+          ],
+          [
+            "private_security",
+            4
+          ]
+        ],
+        "say": "Deep Seam convoy from the coalfields"
+      },
+      {
+        "at": 870,
+        "owner": 1,
+        "cell": [
+          0,
+          30
+        ],
+        "units": [
+          [
+            "drill_tank",
+            6
+          ],
+          [
+            "private_security",
+            4
+          ]
+        ],
+        "say": "Deep Seam convoy from the coalfields"
+      }
+    ],
+    "landings": [
+      {
+        "at": 20,
+        "owner": 1,
+        "from": [
+          112,
+          60
+        ],
+        "to": [
+          95,
+          53
+        ],
+        "ships": [
+          [
+            "lease_vessel",
+            1
+          ]
+        ],
+        "swimmers": [
+          [
+            "laser_shark",
+            2
+          ]
+        ],
+        "say": "Lease Vessel off Nobbys"
+      },
+      {
+        "at": 300,
+        "owner": 1,
+        "from": [
+          112,
+          60
+        ],
+        "to": [
+          85,
+          55
+        ],
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "private_security"
+          ]
+        ],
+        "swimmers": [
+          [
+            "croc_dozer",
+            1
+          ]
+        ],
+        "say": "Landing craft inbound: the harbour"
+      },
+      {
+        "at": 660,
+        "owner": 1,
+        "from": [
+          112,
+          60
+        ],
+        "to": [
+          85,
+          55
+        ],
+        "barges": [
+          [
+            "private_security",
+            "private_security",
+            "private_security",
+            "emu",
+            "emu"
+          ],
+          [
+            "private_security",
+            "private_security",
+            "good_boy",
+            "good_boy"
+          ]
+        ],
+        "swimmers": [
+          [
+            "croc_dozer",
+            1
+          ],
+          [
+            "laser_shark",
+            1
+          ]
+        ],
+        "say": "Landing craft inbound: the harbour"
+      }
+    ]
+  },
+  "tutorial": [
+    {
+      "text": "This is the Robot Works: two Machine Shops and money in the bank. Build war rigs, lots of them.",
+      "done": {
+        "after": 60
+      }
+    },
+    {
+      "text": "The Lease Vessel outranges turrets. Take rocket crews to the beach, close to it, and order them onto it.",
+      "done": {
+        "destroyed": {
+          "type": "lease_vessel",
+          "owner": 1
+        }
+      }
+    },
+    {
+      "text": "Keep the crawlers working: refined ore pays for the rigs.",
+      "done": {
+        "after": 240
+      }
+    },
+    {
+      "text": "Their headquarters is in the coal hills to the north-west. Press Army (E), then Attack (T).",
+      "done": {
+        "ordered": true
+      }
+    }
+  ],
+  "briefing": {
+    "from": "Doc Harrow, Chief Engineer, the Collective",
+    "portrait": "harrow",
+    "subject": "OPERATION ROBOT WORKS: Newcastle",
+    "memo": [
+      "Commander. A mind needs hands. Newcastle loaded coal for a hundred and fifty years. Now it makes robots, and the coal port is ours.",
+      "The Deep Seam has dug into the coal hills inland with drill-tanks, and parked a coal-loader offshore that shells anything we build. It thinks the port is still a coal port. It's sentimental like that.",
+      "We've got two Machine Shops and money in the bank. Build war rigs. Sink that ship, then flatten their headquarters. Our robots are union, by the way. They get smoko."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Mission 9: made by hand",
+      "shots": [
+        {
+          "still": "works",
+          "dur": 6.5,
+          "speaker": "",
+          "line": "The coal port builds robots. Rows of them, all ours.",
+          "prompt": "Night inside a huge converted coal-loading shed on Newcastle harbour: long lines of hand-built Collective robots and war rigs on an assembly line under cyan work lights, welding sparks, a sunk coal ship burning out on the harbour through the open doors, a Collective crew {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) in welding goggles and oilskins cheering on a gantry. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/c-robot-works_outro-1.jpg"
+        },
+        {
+          "still": "harrow",
+          "dur": 6.5,
+          "speaker": "DOC HARROW",
+          "line": "Ore, power, factories, compute, robots. Every tier we built.",
+          "image": "assets/cutscenes/c-spodumene_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "war_room",
+          "dur": 7,
+          "speaker": "DOC HARROW",
+          "line": "Next, Coober Pedy. Every tier we built, all of it, into one mind.",
+          "image": "assets/cutscenes/briefing-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

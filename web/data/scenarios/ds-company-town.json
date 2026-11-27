@@ -1,0 +1,574 @@
+{
+  "version": 1,
+  "id": "ds-company-town",
+  "name": "Deep Seam 4: Company Town",
+  "map": "mount_isa",
+  "seed": 404,
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 3000
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 600,
+      "ai": {
+        "buildOrder": [],
+        "army": {
+          "infantry": [
+            "security_crew"
+          ],
+          "vehicles": []
+        },
+        "waves": [
+          {
+            "at": 300,
+            "size": 4
+          },
+          {
+            "at": 600,
+            "size": 5
+          },
+          {
+            "at": 900,
+            "size": 6
+          },
+          {
+            "at": 1200,
+            "size": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "faction": "deepseam",
+      "name": "Iron Compact remnants",
+      "human": false,
+      "team": 0,
+      "credits": 0
+    }
+  ],
+  "camera": {
+    "cell": [
+      26,
+      68
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      44,
+      52,
+      5
+    ],
+    [
+      34,
+      29,
+      4
+    ],
+    [
+      95,
+      51,
+      5
+    ],
+    [
+      92,
+      32,
+      4
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "copper",
+      "cell": [
+        38.5,
+        44.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        30.5,
+        56.5
+      ],
+      "radius": 2.6,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        44,
+        52
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        60,
+        42
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        54,
+        37
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        66,
+        39
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        56,
+        49
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        62,
+        46
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        66,
+        44
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        52,
+        44
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        88,
+        36
+      ]
+    },
+    {
+      "type": "battery_fab",
+      "owner": 1,
+      "cell": [
+        92,
+        31
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 1,
+      "cell": [
+        94,
+        50
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        58,
+        46
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        64,
+        36
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        90,
+        35
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        96,
+        29
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        92,
+        47
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        97,
+        54
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        49,
+        50
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "lobbyist",
+      "owner": 0,
+      "cell": [
+        24.5,
+        70.5
+      ],
+      "count": 5,
+      "group": "lobby"
+    },
+    {
+      "type": "private_security",
+      "owner": 0,
+      "cell": [
+        27.5,
+        68.5
+      ],
+      "count": 10
+    },
+    {
+      "type": "branded_drone",
+      "owner": 0,
+      "cell": [
+        28.5,
+        72.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "drill_tank",
+      "owner": 2,
+      "cell": [
+        34.5,
+        30.5
+      ],
+      "count": 3,
+      "joins": 0,
+      "group": "compact"
+    },
+    {
+      "type": "private_security",
+      "owner": 2,
+      "cell": [
+        36.5,
+        28.5
+      ],
+      "count": 4,
+      "joins": 0,
+      "group": "compact"
+    },
+    {
+      "type": "lobbyist",
+      "owner": 2,
+      "cell": [
+        33.5,
+        27.5
+      ],
+      "count": 2,
+      "joins": 0,
+      "group": "compact"
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        47.5,
+        55.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        60.5,
+        45.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        62.5,
+        40.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        67.5,
+        37.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        90.5,
+        33.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "war_rig",
+      "owner": 1,
+      "cell": [
+        94.5,
+        36.5
+      ]
+    },
+    {
+      "type": "ute",
+      "owner": 1,
+      "cell": [
+        92.5,
+        53.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        95.5,
+        49.5
+      ],
+      "count": 3
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "office",
+        "text": "Acquire a base: send a lobbyist into the old company office or the town hall",
+        "when": {
+          "owns": {
+            "role": "hq"
+          }
+        }
+      },
+      {
+        "id": "camps",
+        "text": "Every worker on a subscription: capture two Workers' Camps",
+        "when": {
+          "owns": {
+            "type": "workers_camp",
+            "count": 2
+          }
+        }
+      },
+      {
+        "id": "militia",
+        "text": "Disband the militia: take or wreck their Machine Shop, east of the ridge",
+        "after": "camps",
+        "when": {
+          "destroyed": {
+            "type": "machine_shop",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "fab",
+        "text": "Optional: capture the Battery Fab across the ridge",
+        "optional": true,
+        "when": {
+          "owns": {
+            "type": "battery_fab"
+          }
+        }
+      }
+    ],
+    "reinforcements": [
+      {
+        "after": "camps",
+        "owner": 0,
+        "cell": [
+          1,
+          62
+        ],
+        "units": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "croc_dozer",
+            2
+          ],
+          [
+            "branded_drone",
+            3
+          ]
+        ],
+        "group": "bailiffs",
+        "say": "Head office approves the acquisition: the bailiffs are on the way"
+      }
+    ],
+    "loseWhen": {
+      "all": [
+        {
+          "not": {
+            "group": {
+              "name": "lobby"
+            }
+          }
+        },
+        {
+          "not": {
+            "owns": {
+              "role": "hq"
+            }
+          }
+        }
+      ]
+    },
+    "loseWhenText": "No lobbyists left and no office. Nobody left to sign anything.",
+    "winTitle": "Instalment paid",
+    "winText": "Mount Isa is under new management. Every worker has a subscription. The landlord is delighted. The rent goes up.",
+    "loseTitle": "Lease terminated",
+    "loseText": "The town stays a co-op. The landlord keeps the deposit, and the lobbyists' expense accounts."
+  },
+  "tutorial": [
+    {
+      "text": "No base. Select a lobbyist and right-click an enemy building to buy it.",
+      "done": {
+        "owns": {
+          "role": "hq"
+        }
+      }
+    },
+    {
+      "text": "Lobbyists are soft. Clear the guards first, and don't shoot what you mean to buy.",
+      "done": {
+        "after": 90
+      }
+    },
+    {
+      "text": "The company office is a Deep Seam HQ: a Security Office and a Billboard make more lobbyists.",
+      "done": {
+        "owns": {
+          "type": "security_office"
+        }
+      }
+    },
+    {
+      "text": "Compact crews are stranded down the mine, north-west. Reach them and they join you.",
+      "done": {
+        "group": {
+          "name": "compact"
+        }
+      }
+    }
+  ],
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION COMPANY TOWN: Mount Isa",
+    "memo": [
+      "Commander. The landlord has reviewed the rent. The new rent is the workers, and Mount Isa is full of them.",
+      "The Compact built this town; the Collective moved in with a co-op and a roster. You go in with lobbyists and a little private security. No base: you will acquire one, starting with the Compact's old company office.",
+      "A lobbyist who walks into a building owns it. Shoot only what shoots back. Some Compact crews are still down the mine. They will be glad of an employer."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Deep Seam 4: company town",
+      "shots": [
+        {
+          "still": "ds_isa",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "Mount Isa. A whole town on subscription, and nobody read clause 9.",
+          "prompt": "Dusk over a red-dirt mining town in outback Queensland, the tall striped smelter stack lit up against a purple sky, rows of workers' huts and the town hall draped in magenta Deep Seam banners, Deep Seam lobbyists in sharp dark suits {deepseam} of visibly different skin tones (pale, olive, medium brown, dark brown) handing clipboards and pens to bemused miners of visibly different skin tones (pale, olive, medium brown, dark brown), a drill tank parked outside the pub. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/ds-company-town_outro-1.jpg"
+        },
+        {
+          "still": "ds_lease",
+          "dur": 5.5,
+          "speaker": "THE LEASE",
+          "line": "Notice of rent review. Effective immediately. New rent: the power.",
+          "image": "assets/cutscenes/ds_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "foreman",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "The power. Portland, then. Five hundred megawatts, shared. Badly.",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

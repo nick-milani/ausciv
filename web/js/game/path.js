@@ -145,3 +145,50 @@ export function smoothPath(grid, cells) {
   out.push(cells[cells.length - 1]);
   return out;
 }
+
+/**
+ * Connected regions of a grid's passable cells (4-neighbour flood fill: a path never cuts corners, so diagonal-only
+ * contacts don't join regions). Int32Array of region ids, -1 where impassable. Computed once per grid object.
+ */
+const regionCache = new WeakMap();
+export function regionsOf(grid) {
+  let r = regionCache.get(grid);
+  if (r) return r;
+  const { W, H } = grid, n = W * H;
+  r = new Int32Array(n).fill(-1);
+  const stack = [];
+  let id = 0;
+  for (let s = 0; s < n; s++) {
+    if (r[s] >= 0 || !grid.passable(s)) continue;
+    r[s] = id; stack.push(s);
+    while (stack.length) {
+      const c = stack.pop(), x = c % W, y = (c - x) / W;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const k = ny * W + nx;
+        if (r[k] < 0 && grid.passable(k)) { r[k] = id; stack.push(k); }
+      }
+    }
+    id++;
+  }
+  regionCache.set(grid, r);
+  return r;
+}
+
+/** The cell nearest `to` (by straight distance, within `max` cells) that lies in region `want`, or -1. */
+export function nearestInRegion(grid, regions, to, want, max = 64) {
+  const { W, H } = grid, tx = to % W, ty = (to - tx) / W;
+  for (let rad = 1; rad <= max; rad++) {
+    let best = -1, bd = Infinity;
+    for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+      const x = tx + dx, y = ty + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const k = y * W + x;
+      if (regions[k] === want && dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = k; }
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}

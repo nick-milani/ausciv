@@ -4,31 +4,31 @@
   "collective": {
     "ending": "ending",
     "missions": [
-      {"n": 1, "id": "mission1", "title": "Pilbara: Extract, Refine", "lonlat": [118.62, -20.42], "done": "mission1Done"},
-      {"n": 2, "id": "c-spodumene", "title": "Greenbushes: Spodumene", "lonlat": [116.06, -33.86]},
-      {"n": 3, "id": "c-factory-coast", "title": "Kwinana: The Factory Coast", "lonlat": [115.78, -32.22]},
-      {"n": 4, "title": "Spencer Gulf: Green Steel", "lonlat": [137.58, -33.03]},
-      {"n": 5, "title": "The Nullarbor: The Long Haul", "lonlat": [130.0, -31.3]},
-      {"n": 6, "id": "portland", "title": "Portland: Hold the Bay", "lonlat": [141.6, -38.34], "done": "portlandDone"},
-      {"n": 7, "title": "Latrobe Valley: The Pits", "lonlat": [146.4, -38.2]},
-      {"n": 8, "title": "Snowy Mountains: Snowmelt", "lonlat": [148.4, -36.1]},
-      {"n": 9, "title": "Hunter: The Robot Works", "lonlat": [151.78, -32.93]},
-      {"n": 10, "title": "Coober Pedy: The Dugout", "lonlat": [134.75, -29.01]}
+      {"n": 1, "id": "mission1", "title": "Pilbara: Extract, Refine", "lonlat": [ 118.62, -20.42 ], "done": "mission1Done"},
+      {"n": 2, "id": "c-spodumene", "title": "Greenbushes: Spodumene", "lonlat": [ 116.06, -33.86 ]},
+      {"n": 3, "id": "c-factory-coast", "title": "Kwinana: The Factory Coast", "lonlat": [ 115.78, -32.22 ]},
+      {"n": 4, "title": "Spencer Gulf: Green Steel", "lonlat": [ 137.58, -33.03 ], "id": "c-green-steel"},
+      {"n": 5, "title": "The Nullarbor: The Long Haul", "lonlat": [ 130.0, -31.3 ], "id": "c-long-haul"},
+      {"n": 6, "id": "portland", "title": "Portland: Hold the Bay", "lonlat": [ 141.6, -38.34 ], "done": "portlandDone"},
+      {"n": 7, "title": "Latrobe Valley: The Pits", "lonlat": [ 146.4, -38.2 ], "id": "c-the-pits"},
+      {"n": 8, "title": "Snowy Mountains: Snowmelt", "lonlat": [ 148.4, -36.1 ], "id": "c-snowmelt"},
+      {"n": 9, "title": "Hunter: The Robot Works", "lonlat": [ 151.78, -32.93 ], "id": "c-robot-works"},
+      {"n": 10, "title": "Coober Pedy: The Dugout", "lonlat": [ 134.75, -29.01 ], "id": "c-dugout"}
     ]
   },
   "deepseam": {
     "ending": null,
     "missions": [
-      {"n": 1, "id": "ds-mission1", "title": "Pilbara: The First Instalment", "lonlat": [118.62, -20.42], "done": "dsMission1Done"},
-      {"n": 2, "id": "ds-offshore", "title": "The Burrup: Offshore", "lonlat": [116.75, -20.6]},
-      {"n": 3, "id": "ds-wet-season", "title": "Darwin: Wet Season", "lonlat": [130.84, -12.46]},
-      {"n": 4, "title": "Mount Isa: Company Town", "lonlat": [139.49, -20.73]},
-      {"n": 5, "id": "ds-portland", "title": "Portland: Brownout", "lonlat": [141.6, -38.34], "done": "dsPortlandDone"},
-      {"n": 6, "title": "Tasmania: Cable Cut", "lonlat": [145.3, -40.9]},
-      {"n": 7, "title": "The Riverland: Water Rights", "lonlat": [140.6, -34.2]},
-      {"n": 8, "title": "Gold Coast: Theme Park", "lonlat": [153.43, -28.0]},
-      {"n": 9, "title": "Snowy Mountains: The Overburden", "lonlat": [148.3, -36.4]},
-      {"n": 10, "title": "The Lair: Vacant Possession", "lonlat": [117.6, -22.6]}
+      {"n": 1, "id": "ds-mission1", "title": "Pilbara: The First Instalment", "lonlat": [ 118.62, -20.42 ], "done": "dsMission1Done"},
+      {"n": 2, "id": "ds-offshore", "title": "The Burrup: Offshore", "lonlat": [ 116.75, -20.6 ]},
+      {"n": 3, "id": "ds-wet-season", "title": "Darwin: Wet Season", "lonlat": [ 130.84, -12.46 ]},
+      {"n": 4, "title": "Mount Isa: Company Town", "lonlat": [ 139.49, -20.73 ], "id": "ds-company-town"},
+      {"n": 5, "id": "ds-portland", "title": "Portland: Brownout", "lonlat": [ 141.6, -38.34 ], "done": "dsPortlandDone"},
+      {"n": 6, "title": "Tasmania: Cable Cut", "lonlat": [ 145.3, -40.9 ], "id": "ds-cable-cut"},
+      {"n": 7, "title": "The Riverland: Water Rights", "lonlat": [ 140.6, -34.2 ], "id": "ds-water-rights"},
+      {"n": 8, "title": "Gold Coast: Theme Park", "lonlat": [ 153.43, -28.0 ], "id": "ds-theme-park"},
+      {"n": 9, "title": "Snowy Mountains: The Overburden", "lonlat": [ 148.3, -36.4 ], "id": "ds-overburden"},
+      {"n": 10, "title": "The Lair: Vacant Possession", "lonlat": [ 117.6, -22.6 ], "id": "ds-vacant-possession"}
     ]
   }
 }

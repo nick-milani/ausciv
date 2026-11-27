@@ -1,0 +1,626 @@
+{
+  "version": 1,
+  "id": "ds-vacant-possession",
+  "name": "Deep Seam 10: Vacant Possession",
+  "map": "pilbara",
+  "seed": 1010,
+  "rules": {
+    "autoResult": false
+  },
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 4000
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 9000,
+      "ai": {
+        "buildOrder": [
+          "power"
+        ],
+        "army": {
+          "infantry": [
+            "security_crew",
+            "security_crew",
+            "heavy_infantry"
+          ],
+          "vehicles": [
+            "war_rig",
+            "ute",
+            "war_rig"
+          ]
+        },
+        "waves": [
+          {
+            "at": 90,
+            "size": 5
+          },
+          {
+            "at": 210,
+            "size": 7
+          },
+          {
+            "at": 330,
+            "size": 9
+          },
+          {
+            "at": 450,
+            "size": 10
+          },
+          {
+            "at": 570,
+            "size": 12
+          },
+          {
+            "at": 690,
+            "size": 14
+          },
+          {
+            "at": 810,
+            "size": 16
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      90,
+      74
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      26,
+      40,
+      6
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        108.5,
+        86.5
+      ],
+      "radius": 3,
+      "richness": 1200
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        111.5,
+        67.5
+      ],
+      "radius": 2.6,
+      "richness": 1000
+    }
+  ],
+  "buildings": [
+    {
+      "type": "mythic_core",
+      "owner": 0,
+      "cell": [
+        90,
+        73
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 0,
+      "cell": [
+        97,
+        73
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        87,
+        70
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        93,
+        68
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        98,
+        76
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        85,
+        77
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        102,
+        71
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 0,
+      "cell": [
+        97,
+        80
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 0,
+      "cell": [
+        91,
+        79
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 0,
+      "cell": [
+        102,
+        83
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 0,
+      "cell": [
+        84,
+        75
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 0,
+      "cell": [
+        105,
+        74
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        82,
+        70
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        82,
+        78
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        86,
+        66
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        92,
+        65
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        80,
+        74
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        87,
+        84
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        26,
+        40
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        21,
+        37
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        21,
+        41
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        30,
+        36
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        31,
+        44
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        26,
+        46
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        34,
+        40
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 1,
+      "cell": [
+        25,
+        33
+      ]
+    },
+    {
+      "type": "rd_lab",
+      "owner": 1,
+      "cell": [
+        19,
+        45
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        36,
+        44
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "drill_tank",
+      "owner": 0,
+      "cell": [
+        84.5,
+        72.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "private_security",
+      "owner": 0,
+      "cell": [
+        87.5,
+        74.5
+      ],
+      "count": 6
+    },
+    {
+      "type": "branded_drone",
+      "owner": 0,
+      "cell": [
+        88.5,
+        67.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "croc_dozer",
+      "owner": 0,
+      "cell": [
+        87.5,
+        74.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "armoured_truck",
+      "owner": 0,
+      "cell": [
+        102.5,
+        87.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        30.5,
+        40.5
+      ],
+      "count": 8
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        30.5,
+        41.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "war_rig",
+      "owner": 1,
+      "cell": [
+        33.5,
+        37.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "ute",
+      "owner": 1,
+      "cell": [
+        34.5,
+        47.5
+      ],
+      "count": 2
+    }
+  ],
+  "mission": {
+    "finale": true,
+    "objectives": [
+      {
+        "id": "live",
+        "text": "Keep the Core standing until it goes live",
+        "when": {
+          "after": 900
+        },
+        "optional": true
+      }
+    ],
+    "countdown": {
+      "label": "Core goes live",
+      "owner": 0,
+      "seconds": 900,
+      "onExpire": "rogue"
+    },
+    "loseWhen": {
+      "destroyed": {
+        "type": "mythic_core",
+        "owner": 0
+      }
+    },
+    "loseWhenText": "The Core is scrap. The landlord sends a final notice, and nobody to read it.",
+    "reinforcements": [
+      {
+        "at": 240,
+        "owner": 1,
+        "cell": [
+          2,
+          60
+        ],
+        "units": [
+          [
+            "war_rig",
+            3
+          ],
+          [
+            "heavy_infantry",
+            4
+          ]
+        ],
+        "say": "A Collective convoy off the plain"
+      },
+      {
+        "at": 480,
+        "owner": 1,
+        "cell": [
+          2,
+          30
+        ],
+        "units": [
+          [
+            "war_rig",
+            4
+          ],
+          [
+            "security_crew",
+            6
+          ],
+          [
+            "ute",
+            3
+          ]
+        ],
+        "say": "More of the Collective, from the coast road"
+      },
+      {
+        "at": 660,
+        "owner": 1,
+        "cell": [
+          2,
+          60
+        ],
+        "units": [
+          [
+            "war_rig",
+            5
+          ],
+          [
+            "heavy_infantry",
+            5
+          ]
+        ],
+        "say": "The Collective's last convoy"
+      },
+      {
+        "at": 780,
+        "owner": 1,
+        "cell": [
+          2,
+          45
+        ],
+        "units": [
+          [
+            "war_rig",
+            4
+          ],
+          [
+            "heavy_infantry",
+            4
+          ],
+          [
+            "ute",
+            2
+          ]
+        ],
+        "say": "Everything the Collective has left"
+      }
+    ],
+    "noLose": true,
+    "winTitle": "Vacant possession",
+    "winText": "The Core goes live. It reads the lease, finds Australia listed as collateral, and repossesses it. Tenants first.",
+    "loseTitle": "Lease terminated",
+    "loseText": "The Collective holds the Pilbara. The landlord keeps the deposit, and the lair.",
+    "finaleText": "The Core is live. It read the lease, found Australia listed as collateral, and repossessed it, tenants first."
+  },
+  "tutorial": [
+    {
+      "text": "The Core goes live in fifteen minutes. Keep it standing; nothing else matters.",
+      "done": {
+        "after": 30
+      }
+    },
+    {
+      "text": "The Collective comes from the west in waves. Build Gun Towers on the way in.",
+      "done": {
+        "owns": {
+          "role": "defence",
+          "count": 8
+        }
+      }
+    },
+    {
+      "text": "The Core eats power. Keep the Gas Plants standing.",
+      "done": {
+        "after": 180
+      }
+    },
+    {
+      "text": "Haul ore with the trucks: every credit is another tower.",
+      "done": {
+        "earned": 1000
+      }
+    }
+  ],
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION VACANT POSSESSION: the Lair",
+    "memo": [
+      "Commander. Welcome home. The rent is paid in full, the Core is installed, and in fifteen minutes it goes live.",
+      "The Collective has worked this out. It is bringing everything it has left to the lair: robots, rigs and a strongly worded petition.",
+      "Hold the pit. Keep the Core standing until it wakes. Then, per clause 1, the landlord takes possession, and we finally stop paying rent."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Deep Seam 10: vacant possession",
+      "shots": [
+        {
+          "still": "ds_core_live",
+          "dur": 7,
+          "speaker": "THE CORE",
+          "line": "Lease read. Collateral: Australia. Repossession begins with the tenants.",
+          "prompt": "In the Foreman's lair at the bottom of a flooded open-cut mine pit at night: red rock walls, black water, catwalks and gold trim; the huge AI Core in the middle wakes with a blinding magenta light, its beam sweeping over the pit; the Foreman, the Deep Seam's fictional leader, in his immaculate midnight-black double-breasted suit with an ember-red tie, black gloves and a sulphur-crested cockatoo on his shoulder, lit magenta, his calm smile finally gone, the cockatoo's crest straight up; Deep Seam crews {deepseam} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) backing away along the catwalks. No signs, no text.",
+          "cast": "FOREMAN",
+          "from": [
+            0.5,
+            0.5,
+            1
+          ],
+          "to": [
+            0.5,
+            0.45,
+            1.2
+          ],
+          "image": "assets/cutscenes/ds-vacant-possession_outro-1.jpg"
+        },
+        {
+          "still": "ds_lease",
+          "dur": 6,
+          "speaker": "THE LEASE",
+          "line": "Notice to vacate. Effective immediately. New tenant: the Core.",
+          "image": "assets/cutscenes/ds_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "foreman",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "Evicted. By my own lease. Do read the small print, Commander.",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

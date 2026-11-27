@@ -1,0 +1,465 @@
+{
+  "version": 1,
+  "id": "ds-cable-cut",
+  "name": "Deep Seam 6: Cable Cut",
+  "map": "tasmania_nw",
+  "seed": 606,
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 0
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 400,
+      "ai": {
+        "buildOrder": [],
+        "army": {
+          "infantry": [
+            "security_crew",
+            "heavy_infantry"
+          ],
+          "vehicles": []
+        },
+        "waves": [
+          {
+            "at": 420,
+            "size": 4
+          },
+          {
+            "at": 780,
+            "size": 5
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      8,
+      36
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      50,
+      32,
+      4
+    ],
+    [
+      86,
+      55,
+      4
+    ],
+    [
+      28,
+      74,
+      4
+    ]
+  ],
+  "deposits": [],
+  "buildings": [
+    {
+      "type": "data_centre",
+      "owner": 1,
+      "cell": [
+        50,
+        31
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        47,
+        33
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        53,
+        34
+      ]
+    },
+    {
+      "type": "data_centre",
+      "owner": 1,
+      "cell": [
+        86,
+        54
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        83,
+        52
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        85,
+        57
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        88,
+        52
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        46,
+        60
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        49,
+        61
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        44,
+        57
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        26,
+        72
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        29,
+        72
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        26,
+        75
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        29,
+        75
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "drill_tank",
+      "owner": 0,
+      "cell": [
+        8.5,
+        38.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "croc_dozer",
+      "owner": 0,
+      "cell": [
+        4.5,
+        36.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "private_security",
+      "owner": 0,
+      "cell": [
+        10.5,
+        35.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "lobbyist",
+      "owner": 0,
+      "cell": [
+        7.5,
+        34.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        24.5,
+        34.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        42.5,
+        36.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        30.5,
+        61.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        66.5,
+        46.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        74.5,
+        50.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 1,
+      "cell": [
+        84.5,
+        50.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        46.5,
+        56.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "ute",
+      "owner": 1,
+      "cell": [
+        48.5,
+        58.5
+      ],
+      "count": 2
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "cables",
+        "text": "Cut Bass Strait: destroy both cable stations on the coast",
+        "when": {
+          "destroyed": {
+            "type": "data_centre",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "hydro",
+        "text": "Seize the hydro: send a lobbyist into a power station at the dam",
+        "when": {
+          "owns": {
+            "role": "power"
+          }
+        }
+      },
+      {
+        "id": "first",
+        "text": "Cut one cable and a barge lands reinforcements",
+        "optional": true,
+        "when": {
+          "not": {
+            "owns": {
+              "type": "data_centre",
+              "count": 2,
+              "owner": 1
+            }
+          }
+        }
+      }
+    ],
+    "reinforcements": [
+      {
+        "after": "first",
+        "owner": 0,
+        "cell": [
+          44,
+          29
+        ],
+        "units": [
+          [
+            "drill_tank",
+            2
+          ],
+          [
+            "croc_dozer",
+            1
+          ],
+          [
+            "private_security",
+            4
+          ],
+          [
+            "lobbyist",
+            1
+          ]
+        ],
+        "group": "barge",
+        "say": "The barge is in: reinforcements on the beach"
+      }
+    ],
+    "loseWhen": {
+      "army": {
+        "below": 1
+      }
+    },
+    "loseWhenText": "The strike team is gone. The rainforest keeps the receipts.",
+    "winTitle": "Instalment paid",
+    "winText": "Both cables cut and the hydro on a lease. Tasmania is an island again, a rented one. The rent goes up.",
+    "loseTitle": "Lease terminated",
+    "loseText": "The cables hum, the dams stay public. The landlord keeps the deposit, and the crocodiles."
+  },
+  "tutorial": [
+    {
+      "text": "No base: what you landed with is all you have. Keep the drill tanks alive.",
+      "done": {
+        "after": 40
+      }
+    },
+    {
+      "text": "Rangers wait in the rainforest. Croc-Dozers run over infantry.",
+      "done": {
+        "after": 100
+      }
+    },
+    {
+      "text": "Cut one cable and a barge lands reinforcements on the beach.",
+      "done": {
+        "not": {
+          "owns": {
+            "type": "data_centre",
+            "count": 2,
+            "owner": 1
+          }
+        }
+      }
+    },
+    {
+      "text": "Keep a lobbyist alive for the dam: a power station is a building like any other.",
+      "done": {
+        "owns": {
+          "role": "power"
+        }
+      }
+    }
+  ],
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION CABLE CUT: north-west Tasmania",
+    "memo": [
+      "Commander. The landlord has reviewed the rent. The new rent is Tasmania: its rivers, its dams, and the cables under Bass Strait.",
+      "Two cables come ashore on this coast, carrying the island's power and the Collective's data to the mainland. Cut both. The hydro up at the dam we will simply acquire.",
+      "A strike team, two crocodiles and a lobbyist with a good pen. Rangers live in that rainforest; do not linger. A barge stands by for when the first cable is cut."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Deep Seam 6: cable cut",
+      "shots": [
+        {
+          "still": "ds_cable",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "Tasmania, disconnected. They will hardly notice. Nobody calls Tasmania.",
+          "prompt": "A wild cold coast in north-west Tasmania at dawn under a stormy sky, temperate rainforest of tree ferns and myrtle running down to black cliffs, a cable station on a headland cracked open and sparking, a thick severed undersea cable dragged up the rocks by a two-headed armoured crocodile in riveted plate, Deep Seam crews {deepseam} of visibly different skin tones (pale, olive, medium brown, dark brown) on the beach beside a rusty landing barge. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/ds-cable-cut_outro-1.jpg"
+        },
+        {
+          "still": "ds_lease",
+          "dur": 5.5,
+          "speaker": "THE LEASE",
+          "line": "Notice of rent review. Effective immediately. New rent: the rivers.",
+          "image": "assets/cutscenes/ds_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "foreman",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "The rivers. The Riverland, then. At last, rent that flows downhill.",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

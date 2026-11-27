@@ -1,0 +1,607 @@
+{
+  "version": 1,
+  "id": "ds-water-rights",
+  "name": "Deep Seam 7: Water Rights",
+  "map": "riverland",
+  "seed": 707,
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 2500
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 2500,
+      "ai": {
+        "buildOrder": [],
+        "army": {
+          "infantry": [
+            "security_crew"
+          ],
+          "vehicles": [
+            "ute",
+            "war_rig",
+            "ute"
+          ]
+        },
+        "waves": [
+          {
+            "at": 240,
+            "size": 4
+          },
+          {
+            "at": 480,
+            "size": 5
+          },
+          {
+            "at": 720,
+            "size": 6
+          },
+          {
+            "at": 960,
+            "size": 7
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      36,
+      52
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      106,
+      46,
+      6
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "copper",
+      "cell": [
+        46.5,
+        40.5
+      ],
+      "radius": 2,
+      "richness": 500
+    },
+    {
+      "kind": "iron",
+      "cell": [
+        66.5,
+        50.5
+      ],
+      "radius": 3,
+      "richness": 1000
+    },
+    {
+      "kind": "lithium",
+      "cell": [
+        72.5,
+        64.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        74.5,
+        36.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    }
+  ],
+  "buildings": [
+    {
+      "type": "compact_hq",
+      "owner": 0,
+      "cell": [
+        30,
+        50
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        25,
+        47
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        25,
+        52
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        34,
+        46
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 0,
+      "cell": [
+        36,
+        52
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 0,
+      "cell": [
+        30,
+        58
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 0,
+      "cell": [
+        30,
+        44
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 0,
+      "cell": [
+        24,
+        57
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 0,
+      "cell": [
+        36,
+        42
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        44,
+        50
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        40,
+        60
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 0,
+      "cell": [
+        50,
+        42
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        106,
+        46
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        110,
+        42
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        110,
+        50
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        102,
+        52
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        101,
+        41
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 1,
+      "cell": [
+        104,
+        36
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        97,
+        46
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        99,
+        52
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "armoured_truck",
+      "owner": 0,
+      "cell": [
+        40.5,
+        54.5
+      ]
+    },
+    {
+      "type": "drill_tank",
+      "owner": 0,
+      "cell": [
+        46.5,
+        48.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "private_security",
+      "owner": 0,
+      "cell": [
+        42.5,
+        46.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "good_boy",
+      "owner": 0,
+      "cell": [
+        44.5,
+        56.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "ute",
+      "owner": 1,
+      "cell": [
+        96.5,
+        49.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        100.5,
+        48.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "war_rig",
+      "owner": 1,
+      "cell": [
+        104.5,
+        54.5
+      ]
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "ship",
+        "text": "Pump the allocation: ship 12,000 credits before the lease is due",
+        "when": {
+          "earned": 12000
+        }
+      },
+      {
+        "id": "coop",
+        "text": "Optional: dissolve the irrigation co-op (destroy its Site Office)",
+        "optional": true,
+        "when": {
+          "destroyed": {
+            "type": "site_office",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "countdown": {
+      "label": "Lease due",
+      "owner": 0,
+      "seconds": 1080,
+      "onExpire": "lose",
+      "expireText": "The lease is due and the tank is dry. The landlord repossesses the river."
+    },
+    "landings": [
+      {
+        "at": 180,
+        "owner": 1,
+        "from": [
+          127,
+          30
+        ],
+        "to": [
+          74,
+          38
+        ],
+        "swimmers": [
+          [
+            "ute",
+            2
+          ],
+          [
+            "heavy_infantry",
+            2
+          ]
+        ],
+        "say": "Farmer militia on the river road!"
+      },
+      {
+        "at": 360,
+        "owner": 1,
+        "from": [
+          127,
+          70
+        ],
+        "to": [
+          70,
+          62
+        ],
+        "swimmers": [
+          [
+            "ute",
+            2
+          ],
+          [
+            "war_rig",
+            1
+          ],
+          [
+            "heavy_infantry",
+            2
+          ]
+        ],
+        "say": "Farmer militia on the river road!"
+      },
+      {
+        "at": 540,
+        "owner": 1,
+        "from": [
+          80,
+          0
+        ],
+        "to": [
+          66,
+          50
+        ],
+        "swimmers": [
+          [
+            "war_rig",
+            2
+          ],
+          [
+            "heavy_infantry",
+            3
+          ]
+        ],
+        "say": "Farmer militia from the north!"
+      },
+      {
+        "at": 720,
+        "owner": 1,
+        "from": [
+          80,
+          95
+        ],
+        "to": [
+          70,
+          62
+        ],
+        "swimmers": [
+          [
+            "ute",
+            3
+          ],
+          [
+            "heavy_infantry",
+            3
+          ],
+          [
+            "security_crew",
+            3
+          ]
+        ],
+        "say": "Farmer militia from the south!"
+      },
+      {
+        "at": 900,
+        "owner": 1,
+        "from": [
+          127,
+          48
+        ],
+        "to": [
+          66,
+          50
+        ],
+        "swimmers": [
+          [
+            "war_rig",
+            2
+          ],
+          [
+            "ute",
+            2
+          ],
+          [
+            "heavy_infantry",
+            3
+          ]
+        ],
+        "say": "Farmer militia on the river road!"
+      },
+      {
+        "at": 960,
+        "owner": 1,
+        "from": [
+          127,
+          30
+        ],
+        "to": [
+          56,
+          48
+        ],
+        "swimmers": [
+          [
+            "war_rig",
+            3
+          ],
+          [
+            "heavy_infantry",
+            4
+          ]
+        ],
+        "say": "The whole co-op is coming down the river road!"
+      }
+    ],
+    "winTitle": "Instalment paid",
+    "winText": "The allocation is shipped and the river runs to the Core. The landlord is delighted. The rent goes up.",
+    "loseTitle": "Lease terminated",
+    "loseText": "The pumps are scrap and the river stays put. The landlord keeps the deposit, and the irrigation."
+  },
+  "tutorial": [
+    {
+      "text": "The lease is due: keep the armoured trucks hauling. Every load shipped is rent.",
+      "done": {
+        "earned": 1500
+      }
+    },
+    {
+      "text": "Farmer militias raid from upstream. Guard the trucks: the trucks are the rent.",
+      "done": {
+        "after": 200
+      }
+    },
+    {
+      "text": "Two Export Terminals take more trucks. Build them at the Motor Pool.",
+      "done": {
+        "after": 320
+      }
+    },
+    {
+      "text": "The co-op is upstream, to the east. Burn it and the militias run dry.",
+      "done": {
+        "destroyed": {
+          "type": "site_office",
+          "owner": 1
+        }
+      }
+    }
+  ],
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION WATER RIGHTS: the Riverland",
+    "memo": [
+      "Commander. The landlord has reviewed the rent. The new rent is the rivers. The Core runs hot, and the Murray runs right past us.",
+      "We hold a pumping station on the river and two export terminals that ship whatever the trucks bring in. Ship 12,000 credits in eighteen minutes. Clause 7: water is a mineral if it is invoiced.",
+      "The irrigators disagree. Their co-op sends farmer militias in utes and war rigs. Guard the trucks; the trucks are the rent. Burn the co-op if you have the time."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Deep Seam 7: water rights",
+      "shots": [
+        {
+          "still": "ds_murray",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "The Murray used to run to the sea. Now it runs to a better tenant.",
+          "prompt": "The Murray River at golden hour winding between irrigated green floodplains and ochre cliffs, a Deep Seam pumping station with giant black pipes drinking the river into a long magenta-lit pipeline that runs off to the horizon, rows of citrus orchards beside it, a farmer militia ute stuck nose-down in the mud, Deep Seam crews {deepseam} of visibly different skin tones (pale, olive, medium brown, dark brown) checking gauges on the pipes. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/ds-water-rights_outro-1.jpg"
+        },
+        {
+          "still": "ds_lease",
+          "dur": 5.5,
+          "speaker": "THE LEASE",
+          "line": "Notice of rent review. Effective immediately. New rent: the coast.",
+          "image": "assets/cutscenes/ds_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "foreman",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "The coast. The Gold Coast, then. I have always wanted a theme park.",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}
