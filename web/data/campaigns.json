@@ -6,7 +6,7 @@
     "missions": [
       {"n": 1, "id": "mission1", "title": "Pilbara: Extract, Refine", "lonlat": [118.62, -20.42], "done": "mission1Done"},
       {"n": 2, "id": "c-spodumene", "title": "Greenbushes: Spodumene", "lonlat": [116.06, -33.86]},
-      {"n": 3, "title": "Kwinana: The Factory Coast", "lonlat": [115.78, -32.22]},
+      {"n": 3, "id": "c-factory-coast", "title": "Kwinana: The Factory Coast", "lonlat": [115.78, -32.22]},
       {"n": 4, "title": "Spencer Gulf: Green Steel", "lonlat": [137.58, -33.03]},
       {"n": 5, "title": "The Nullarbor: The Long Haul", "lonlat": [130.0, -31.3]},
       {"n": 6, "id": "portland", "title": "Portland: Hold the Bay", "lonlat": [141.6, -38.34], "done": "portlandDone"},
@@ -21,7 +21,7 @@
     "missions": [
       {"n": 1, "id": "ds-mission1", "title": "Pilbara: The First Instalment", "lonlat": [118.62, -20.42], "done": "dsMission1Done"},
       {"n": 2, "id": "ds-offshore", "title": "The Burrup: Offshore", "lonlat": [116.75, -20.6]},
-      {"n": 3, "title": "Darwin: Wet Season", "lonlat": [130.84, -12.46]},
+      {"n": 3, "id": "ds-wet-season", "title": "Darwin: Wet Season", "lonlat": [130.84, -12.46]},
       {"n": 4, "title": "Mount Isa: Company Town", "lonlat": [139.49, -20.73]},
       {"n": 5, "id": "ds-portland", "title": "Portland: Brownout", "lonlat": [141.6, -38.34], "done": "dsPortlandDone"},
       {"n": 6, "title": "Tasmania: Cable Cut", "lonlat": [145.3, -40.9]},

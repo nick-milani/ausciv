@@ -1144,12 +1144,19 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     return disks.get(r);
   };
   let fogVersion = 0;
+  // Weather (scenario.weather = {storms: [[from s, for s], ...], sight}): in a storm everyone sees `sight` × as far
+  // (never under 2 km). Deterministic: the storms come at fixed times. Events: {type: "storm", on}.
+  const weather = scenario?.weather || null;
+  let storm = false;
+  const stormNow = () => !!weather?.storms?.some(([a, d]) => tick >= a * TICK_HZ && tick < (a + d) * TICK_HZ);
   function updateFog() {
+    const s = stormNow();
+    if (s !== storm) { storm = s; events.push({ type: "storm", on: s }); }
     for (const o of Object.keys(fog)) fog[o].visible.fill(0);
     for (const e of entities) {
       const f = fogFor(e.owner);
       const cx = Math.floor(e.x - grid.ox), cy = Math.floor(e.y - grid.oy);
-      for (const [dx, dy] of disk(e.sight)) {
+      for (const [dx, dy] of disk(storm ? Math.max(2, Math.round(e.sight * (weather.sight ?? 0.5))) : e.sight)) {
         const x = cx + dx, y = cy + dy;
         if (!grid.inBounds(x, y)) continue;
         const c = y * grid.W + x;
@@ -1220,6 +1227,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     water, modeOf, stow,
     spawn: spawnUnit, spawnBuilding, player, exitPoint, reach, ownsRole, producerOf, ofTeam, nearestOre,
     occupiedAt: (c) => occupied[c],
+    /** A storm is on (scenario.weather): sight is cut. */
+    get storm() { return storm; },
     /** End the battle now (a mission's win or loss); the first result stands. */
     end(r) {
       if (result) return;

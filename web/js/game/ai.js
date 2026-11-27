@@ -34,6 +34,7 @@ const HARVESTER = { collective: "haul_crawler", compact: "armoured_truck", deeps
 export function createAI(sim, owner, opts = {}) {
   const P = sim.players[owner];
   const order = [...(opts.buildOrder || DEFAULT_ORDER)];
+  const army = () => ({ ...ARMY[sim.players[owner].faction], ...(opts.army || {}) }); // a scenario may set its own unit mix
   const waves = (opts.waves || DEFAULT_WAVES).map((w) => ({ ...w }));
   const wavesSent = [];
   let nextWave = 0;
@@ -124,7 +125,7 @@ export function createAI(sim, owner, opts = {}) {
     const reserve = waveDue ? 0 : 300 + (next && sim.prereqsMet(owner, next) ? sim.tech.buildings[next].cost : 0);
     const fighters = combat(), beasts = fighters.filter((e) => sim.tech.units[e.type]?.category === "beasts").length;
     // A beast due (under its share, a Gene Vat standing, none in the vat): the infantry waits while the money is saved.
-    const beastList = (ARMY[P.faction]?.beasts || []).filter((t) => sim.tech.units[t] && sim.prereqsMet(owner, t));
+    const beastList = (army().beasts || []).filter((t) => sim.tech.units[t] && sim.prereqsMet(owner, t));
     const beastDue = beastList.length && !P.queues.beasts && beasts + 1 <= BEAST_SHARE * (fighters.length + 1);
     if (!beastDue) beastWait = secs();
     else if (secs() - beastWait > 120) { beastPick++; beastWait = secs(); } // too dear for now: the next one in line
@@ -132,7 +133,7 @@ export function createAI(sim, owner, opts = {}) {
       if (P.queues[cat]) continue;
       if (cat === "beasts" && !beastDue) continue;
       if (cat === "infantry" && beastDue && !waveDue && secs() - beastWait < 120) continue; // saves for up to two minutes
-      const list = (ARMY[P.faction]?.[cat] || []).filter((t) => sim.tech.units[t] && sim.prereqsMet(owner, t));
+      const list = (army()[cat] || []).filter((t) => sim.tech.units[t] && sim.prereqsMet(owner, t));
       if (!list.length) continue;
       if (cat === "beasts") { // beasts wait for the one in line, so the big ones get bought too, not just dingoes
         const item = list[beastPick % list.length];

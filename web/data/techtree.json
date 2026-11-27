@@ -550,7 +550,10 @@
         "security_office",
         "billboard"
       ],
-      "faction": "compact"
+      "faction": [
+        "compact",
+        "deepseam"
+      ]
     },
     "branded_drone": {
       "category": "vehicles",

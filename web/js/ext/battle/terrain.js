@@ -35,6 +35,15 @@ const COAST = {
   stone: "#4a4a46", stoneShine: "rgba(230,230,220,.45)", tuft: ["rgba(48,78,36,.85)", "#3e6a30", "#9cc864"], trees: "green",
 };
 
+// Tropics theatre (the Top End): red laterite under lush green, dark mangroves on the mudflats, tea-tree creeks, a
+// warm turquoise harbour; the vector pass draws round tropical crowns (the coast's tree style) and dark tufts.
+const TROPICS = {
+  plain: [150, 96, 52], plain2: [120, 132, 58], scrub: [48, 112, 48], creek: [70, 120, 96], flat: [44, 78, 46],
+  shore: [244, 236, 214], rough: [132, 84, 50], rock: [120, 66, 42], rockLit: [214, 150, 104], rockDark: [52, 28, 18],
+  deep: [16, 96, 130], shallow: [46, 190, 180], lagoon: [110, 228, 210], foam: [248, 255, 252], sand: [248, 238, 212],
+  stone: "#5a2e1c", stoneShine: "rgba(255,206,164,.4)", tuft: ["rgba(30,70,30,.85)", "#2e6a2a", "#8ccc5a"], trees: "green",
+};
+
 // Forest theatre (the south-west's jarrah country): dark green forest floor, granite tors, golden paddocks on the
 // cleared flats, tea-coloured creeks; the vector pass draws tree crowns and granite boulders instead of spinifex and
 // gibbers.
@@ -107,7 +116,7 @@ function fields(grid) {
 export function createTerrain(grid) {
   const F = fields(grid);
   const { W, H, ox, oy, ground } = grid;
-  const P = grid.theatre === "coast" ? COAST : grid.theatre === "forest" ? FOREST : DESERT;
+  const P = { coast: COAST, forest: FOREST, tropics: TROPICS }[grid.theatre] || DESERT;
   const forest = grid.theatre === "forest";
   const tiles = new Map(); // `${lod}:${tx}:${ty}` → canvas
   const TXY = TILES.map((t) => [Math.ceil(W / t), Math.ceil(H / t)]);

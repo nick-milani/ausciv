@@ -81,3 +81,65 @@ test("Offshore (the Burrup): a scripted win (lighthouse out, Site Office down, t
   const b = playOffshore();
   assert.equal(b.sim.hash(), a.sim.hash(), "the replay matches");
 });
+
+// --- Mission 3 ------------------------------------------------------------------------------------------------------------
+
+test("hold: a condition must stay true for its whole time; a break starts the clock again", () => {
+  const { sim } = boot("c-factory-coast");
+  const m = createMission(sim, { objectives: [
+    { id: "two", text: "", when: { hold: { when: { owns: { role: "fab", count: 2 } }, seconds: 10 } } },
+    { id: "three", text: "", when: { hold: { when: { owns: { role: "fab", count: 3 } }, seconds: 1 } } },
+  ] }, { me: 0 });
+  sim.addController(m.tick);
+  for (let t = 0; t < 8 * TICK_HZ; t++) sim.step();
+  assert.equal(m.objectives[0].done, false, "not yet ten seconds");
+  for (let t = 0; t < 4 * TICK_HZ; t++) sim.step();
+  assert.equal(m.objectives[0].done, true, "held ten seconds");
+  assert.equal(m.objectives[1].done, false, "never true, never held");
+});
+
+function playFactoryCoast() {
+  const a = boot("c-factory-coast");
+  a.sim.addController(createAI(a.sim, 0, { buildOrder: ["fab", "barracks", "factory", "power", "defence", "defence", "power"], waves: [] }).tick);
+  a.sim.addController((s) => { if (s.tick % (20 * TICK_HZ) === 0 && s.tick > 30 * TICK_HZ) s.issue({ type: "build", owner: 0, item: s.tick % (40 * TICK_HZ) ? "war_rig" : "security_crew", n: 1 }); });
+  assault(a.sim, [(e) => e.owner === 1 && e.type === "export_terminal"], 420, 30, 8);
+  runUntil(a.sim, a.mission, 25 * 60);
+  return a;
+}
+test("The Factory Coast (Kwinana): a scripted win (three fabs held five minutes, both loading bays sunk), the same every time", () => {
+  const a = playFactoryCoast();
+  assert.equal(a.sim.grid.theatre, "coast");
+  assert.equal(a.mission.result?.won, true, `won (objectives: ${a.mission.objectives.map((o) => `${o.id}:${o.done}`).join(" ")}; tick ${a.sim.tick})`);
+  const b = playFactoryCoast();
+  assert.equal(b.sim.hash(), a.sim.hash(), "the replay matches");
+});
+
+function playWetSeason() {
+  const a = boot("ds-wet-season");
+  a.sim.addController(createAI(a.sim, 0, { buildOrder: ["factory", "power", "kennel", "defence", "power"], waves: [] }).tick);
+  a.sim.addController((s) => { if (s.tick % (20 * TICK_HZ)) return;
+    const P = s.players[0], trucks = s.entities.filter((e) => e.owner === 0 && e.type === "armoured_truck").length;
+    if (trucks < 3) s.issue({ type: "build", owner: 0, item: "armoured_truck", n: 1 });
+    else if (P.credits > 1100 && s.tick > 60 * TICK_HZ) s.issue({ type: "build", owner: 0, item: "drill_tank", n: 1 }); });
+  assault(a.sim, [(e) => e.owner === 1 && e.type === "lighthouse", (e) => e.owner === 1 && e.type === "site_office"], 360, 30, 10);
+  runUntil(a.sim, a.mission, 30 * 60);
+  return a;
+}
+test("Wet Season (Darwin): storms cut sight on schedule; a scripted win (lighthouse, Site Office, instalment), the same every time", () => {
+  const a = playWetSeason();
+  assert.equal(a.sim.grid.theatre, "tropics");
+  assert.equal(a.mission.result?.won, true, `won (objectives: ${a.mission.objectives.map((o) => `${o.id}:${o.done}`).join(" ")}; tick ${a.sim.tick})`);
+  const b = playWetSeason();
+  assert.equal(b.sim.hash(), a.sim.hash(), "the replay matches");
+});
+
+test("storms: sight shrinks while one blows (scenario.weather), with storm events at each edge", () => {
+  const { sim } = boot("ds-wet-season");
+  const seen = [];
+  const vis = () => sim.fog[0].visible.reduce((a, v) => a + v, 0);
+  let before = 0, during = 0;
+  for (let t = 0; t < 130 * TICK_HZ; t++) { sim.step(); seen.push(...sim.events.filter((e) => e.type === "storm").map((e) => e.on));
+    if (t === 100 * TICK_HZ) before = vis(); if (t === 128 * TICK_HZ) during = vis(); }
+  assert.deepEqual(seen, [true]);
+  assert.ok(sim.storm && during < before * 0.6, `sight cut (${before} → ${during} cells)`);
+});

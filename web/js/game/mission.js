@@ -24,6 +24,7 @@
 //   {destroyed: {type | role, owner}}                 every such building or unit gone (there was at least one)
 //   {army: {owner?, below: n}}                        fewer than n units left (passengers in transports count)
 //   {earned: credits} · {after: seconds} · {all: [...]} · {any: [...]}
+//   {hold: {when: condition, seconds}}                `when` true without a break for that long (a break resets it)
 //
 // The ending ("rogue"): the Core comes online, every build queue stops taking orders, and it turns on everyone: the
 // rival factions first, then your base, nearest first, then itself; then the map goes to static.
@@ -49,11 +50,17 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
     }
   }
 
+  const holds = new Map(); // {hold} condition → the tick it started being true
   function check(c) {
     if (!c) return false;
     if (c.all) return c.all.every(check);
     if (c.any) return c.any.some(check);
     if (c.after != null) return sim.tick / 20 >= c.after;
+    if (c.hold) {
+      if (!check(c.hold.when)) { holds.delete(c); return false; }
+      if (!holds.has(c)) holds.set(c, sim.tick);
+      return (sim.tick - holds.get(c)) / 20 >= c.hold.seconds;
+    }
     if (c.earned != null) return sim.players[me].earned >= c.earned;
     if (c.owns) {
       const o = c.owns, owner = o.owner ?? me;

@@ -35,6 +35,8 @@ GROUND = [
 # The same rules and ids in a temperate coast theatre (Portland), under local names.
 THEATRE_NAMES = {
     "coast": {3: "Swamp", 4: "Pasture", 5: "Coastal heath", 6: "Creek", 7: "Rocky rise", 8: "Basalt cliff"},
+    "forest": {3: "Paddock", 4: "Forest floor", 5: "Jarrah forest", 6: "Creek", 7: "Granite rise", 8: "Granite tor"},
+    "tropics": {3: "Mangrove flat", 4: "Laterite plain", 5: "Tropical woodland", 6: "Creek", 7: "Rocky rise", 8: "Sandstone"},
 }
 ROUGH_SLOPE, ROCK_SLOPE = 25.0, 70.0
 CREEK_AREA = 30  # cells (km²) draining through a cell

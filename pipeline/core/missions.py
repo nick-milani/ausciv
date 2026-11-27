@@ -24,6 +24,12 @@ BATTLE_MAPS = {
     "greenbushes": ("South-west WA: Greenbushes", "forest", (116.0, -33.85), (128, 96)),
     # The Deep Seam's Mission 2, Offshore: the Dampier Archipelago and the Burrup, rocky islands and open sea.
     "dampier": ("Pilbara: Dampier Archipelago", "desert", (116.75, -20.55), (128, 96)),
+    # The Collective's Mission 3, The Factory Coast: Kwinana, Perth's industrial strip on Cockburn Sound, with the
+    # refinery, rail yards and Garden Island offshore, the coastal plain and the Darling Scarp's foot inland.
+    "kwinana": ("Perth: Kwinana and Cockburn Sound", "coast", (115.82, -32.22), (128, 96)),
+    # The Deep Seam's Mission 3, Wet Season: Darwin harbour, the mangrove arms of the estuary and the tropical
+    # woodland around it.
+    "darwin": ("Top End: Darwin harbour", "tropics", (130.9, -12.5), (128, 96)),
 }
 
 MARGIN_DEG = 0.35  # extra ETOPO1 around each window, so interpolation never runs off the samples

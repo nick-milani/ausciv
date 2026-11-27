@@ -398,6 +398,7 @@ export function install(app) {
       if (ev.type === "attacked" && mineEv) say("Base under attack", now, "alarm", 12000);
       else if (ev.type === "ready" && mineEv) say("Construction complete", now, "", 500);
       else if (ev.type === "repairing" && mineEv) say("Repairing", now, "", 800);
+      else if (ev.type === "storm") { say(ev.on ? "Storm front: sight cut" : "The storm passes", now, ev.on ? "warn" : "", 0); }
       else if (ev.type === "repaired" && mineEv) say("Repair complete", now, "", 800);
       else if (ev.type === "repair-stalled" && mineEv) say("Insufficient funds: repairs on hold", now, "warn", 6000);
       else if (ev.type === "unit" && mineEv && ev.free) say("Out of crawlers: a free haul crawler is on its way", now, "", 0);
@@ -1153,6 +1154,7 @@ export function install(app) {
       const P = B.sim.players[B.me];
       sidebar.update(B);
       sidebar.drawRadar(B);
+      document.body.classList.toggle("battle-storm", !!B.sim.storm); // the rain follows the sim's weather
       if (B.inspect) showSel(); // the inspected enemy's health, live
       setHud("credits", Math.floor(P.credits).toLocaleString("en-AU"));
       setHud("power", `${P.power.supply}/${P.power.demand} MW`);
@@ -1313,7 +1315,7 @@ export function install(app) {
     app.cam.insets = null;
     app.setMapChrome({ labels: true, banners: true });
     app.setPixelRatioCap(Infinity);
-    document.body.classList.remove("in-battle", "repair-mode");
+    document.body.classList.remove("in-battle", "repair-mode", "battle-storm");
     hud.hidden = true;
     sidebar.hide();
     callout.hidden = true;

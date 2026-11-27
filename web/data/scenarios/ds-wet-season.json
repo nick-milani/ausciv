@@ -1,0 +1,444 @@
+{
+  "version": 1,
+  "id": "ds-wet-season",
+  "name": "Deep Seam 3: Wet Season",
+  "map": "darwin",
+  "seed": 606,
+  "players": [
+    {
+      "id": 0,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": true,
+      "credits": 3500
+    },
+    {
+      "id": 1,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": false,
+      "credits": 2500,
+      "ai": {
+        "buildOrder": [
+          "power"
+        ],
+        "waves": [
+          {
+            "at": 240,
+            "size": 4
+          },
+          {
+            "at": 420,
+            "size": 6
+          },
+          {
+            "at": 600,
+            "size": 8
+          },
+          {
+            "at": 780,
+            "size": 10
+          },
+          {
+            "at": 960,
+            "size": 12
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      106,
+      80
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      42,
+      47,
+      8
+    ]
+  ],
+  "weather": {
+    "storms": [
+      [
+        120,
+        90
+      ],
+      [
+        390,
+        120
+      ],
+      [
+        720,
+        120
+      ],
+      [
+        1080,
+        150
+      ],
+      [
+        1440,
+        150
+      ]
+    ],
+    "sight": 0.4
+  },
+  "deposits": [
+    {
+      "kind": "iron",
+      "cell": [
+        92.5,
+        86.5
+      ],
+      "radius": 3,
+      "richness": 1000
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        76.5,
+        70.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "iron",
+      "cell": [
+        60.5,
+        82.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "rare_earth",
+      "cell": [
+        118.5,
+        60.5
+      ],
+      "radius": 2.4,
+      "richness": 900
+    }
+  ],
+  "buildings": [
+    {
+      "type": "compact_hq",
+      "owner": 0,
+      "cell": [
+        108,
+        80
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        103,
+        82
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 0,
+      "cell": [
+        113,
+        83
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 0,
+      "cell": [
+        96,
+        72
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 0,
+      "cell": [
+        110,
+        75
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 0,
+      "cell": [
+        104,
+        88
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 0,
+      "cell": [
+        115,
+        78
+      ]
+    },
+    {
+      "type": "site_office",
+      "owner": 1,
+      "cell": [
+        40,
+        45
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        36,
+        48
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 1,
+      "cell": [
+        44,
+        49
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 1,
+      "cell": [
+        38,
+        52
+      ]
+    },
+    {
+      "type": "machine_shop",
+      "owner": 1,
+      "cell": [
+        45,
+        43
+      ]
+    },
+    {
+      "type": "lighthouse",
+      "owner": 1,
+      "cell": [
+        35,
+        40
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        47,
+        50
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 1,
+      "cell": [
+        49,
+        45
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "armoured_truck",
+      "owner": 0,
+      "cell": [
+        100.5,
+        76.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "drill_tank",
+      "owner": 0,
+      "cell": [
+        104.5,
+        74.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "private_security",
+      "owner": 0,
+      "cell": [
+        110.5,
+        72.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "croc_dozer",
+      "owner": 0,
+      "cell": [
+        92.5,
+        80.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "security_crew",
+      "owner": 1,
+      "cell": [
+        44.5,
+        52.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "war_rig",
+      "owner": 1,
+      "cell": [
+        48.5,
+        47.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "ute",
+      "owner": 1,
+      "cell": [
+        52.5,
+        52.5
+      ]
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "wharf",
+        "text": "Take Darwin: destroy the Collective's Site Office on the peninsula",
+        "when": {
+          "destroyed": {
+            "type": "site_office",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "light",
+        "text": "Put out the lighthouse over the harbour",
+        "when": {
+          "destroyed": {
+            "type": "lighthouse",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "rent",
+        "text": "Pay the northern instalment: ship 6,000 credits of raw ore",
+        "when": {
+          "earned": 6000
+        }
+      }
+    ],
+    "countdown": {
+      "label": "Lease due",
+      "owner": 0,
+      "seconds": 1800,
+      "onExpire": "lose",
+      "expireText": "The rent is late. The landlord repossesses the wet season."
+    },
+    "winTitle": "Instalment paid",
+    "winText": "Darwin's harbour is under new management. The landlord is delighted. The rent goes up.",
+    "loseTitle": "Lease terminated",
+    "loseText": "The Collective holds the Top End. The landlord keeps the deposit, and the crocodiles."
+  },
+  "tutorial": [
+    {
+      "text": "Storms roll in off the Arafura Sea: when one hits, everyone's sight is cut. Move in the rain.",
+      "done": {
+        "after": 150
+      }
+    },
+    {
+      "text": "Your Croc-Dozers are at home in the mangroves, and they run over infantry.",
+      "done": {
+        "after": 60
+      }
+    },
+    {
+      "text": "Keep the armoured trucks hauling: raw ore pays the rent on unload.",
+      "done": {
+        "earned": 1500
+      }
+    },
+    {
+      "text": "Darwin is on the peninsula to the west. Press Army (E), then Attack (T).",
+      "done": {
+        "ordered": true
+      }
+    }
+  ],
+  "briefing": {
+    "from": "The Foreman, the Deep Seam",
+    "portrait": "foreman",
+    "subject": "OPERATION WET SEASON: Darwin",
+    "memo": [
+      "Commander. The landlord has reviewed the rent. The new rent is the north, starting with its front door.",
+      "Darwin is the closest port to everywhere that matters, and the Collective has filled it with solar panels and good intentions. It is the wet season: storms come off the sea twice an hour and nobody can see a thing.",
+      "Use them. The crocodiles know the mangroves; let them lead. Take the peninsula, put out the lighthouse, keep the ore moving. The instalment is due in thirty minutes."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Deep Seam 3: wet season",
+      "shots": [
+        {
+          "still": "ds_darwin",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "Darwin. Gateway to Asia, now with a very reasonable gate fee.",
+          "prompt": "A tropical monsoon storm over Darwin harbour at night, lightning over the water: the Foreman, the Deep Seam's fictional leader, in his immaculate black double-breasted suit with an ember-red tie and a cockatoo on his shoulder, under a black umbrella held by a two-headed armoured crocodile in riveted plate; Deep Seam crews {deepseam} of visibly different skin tones (pale, olive, medium brown, dark brown) unloading crates on a wharf behind him; a smashed lighthouse smoking on the headland.",
+          "cast": "FOREMAN",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/ds-wet-season_outro-1.jpg"
+        },
+        {
+          "still": "ds_lease",
+          "dur": 5.5,
+          "speaker": "THE LEASE",
+          "line": "Notice of rent review. Effective immediately. New rent: the workers.",
+          "image": "assets/cutscenes/ds_outro-2.jpg",
+          "generate": false
+        },
+        {
+          "still": "foreman",
+          "dur": 6.5,
+          "speaker": "THE FOREMAN",
+          "line": "The workers. Mount Isa, then. A whole town on subscription.",
+          "image": "assets/cutscenes/twist-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "FOREMAN": {
+      "description": "the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing",
+      "ref_prompt": "Character reference still: the Foreman, the Deep Seam's fictional leader, a Bond-style villain: a tall, lean man in his early sixties with a long narrow face, light tan skin, deep-set pale grey eyes, high cheekbones, a precisely trimmed silver goatee, slicked-back steel-grey hair with one streak of jet black, thin arched eyebrows and a calm, faint, all-knowing smile; an immaculate midnight-black double-breasted suit worn over a black silk shirt and an ember-red tie, a black silk shirt, a gold tie pin shaped like a drill bit, black leather gloves and a gold signet ring shaped like a pick-axe; a sulphur-crested cockatoo perched on his shoulder that he strokes with one gloved finger; utterly composed, theatrical and quietly menacing. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus. An original fictional face, not resembling any real person or actor.",
+      "ref": "assets/cutscenes/cast/foreman.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

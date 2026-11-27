@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "id": "c-factory-coast",
+  "name": "Mission 3: The Factory Coast",
+  "map": "kwinana",
+  "seed": 505,
+  "players": [
+    {
+      "id": 0,
+      "faction": "collective",
+      "name": "The Collective",
+      "human": true,
+      "credits": 3500
+    },
+    {
+      "id": 1,
+      "faction": "deepseam",
+      "name": "The Deep Seam",
+      "human": false,
+      "credits": 3000,
+      "ai": {
+        "buildOrder": [
+          "power",
+          "barracks",
+          "kennel",
+          "defence",
+          "power",
+          "defence"
+        ],
+        "army": {
+          "infantry": [
+            "lobbyist",
+            "private_security",
+            "lobbyist",
+            "private_security"
+          ]
+        },
+        "waves": [
+          {
+            "at": 150,
+            "size": 4
+          },
+          {
+            "at": 330,
+            "size": 6
+          },
+          {
+            "at": 510,
+            "size": 8
+          },
+          {
+            "at": 690,
+            "size": 10
+          },
+          {
+            "at": 870,
+            "size": 12
+          }
+        ]
+      }
+    }
+  ],
+  "camera": {
+    "cell": [
+      66,
+      42
+    ],
+    "scale": 36
+  },
+  "reveal": [
+    [
+      58,
+      10,
+      6
+    ],
+    [
+      62,
+      86,
+      6
+    ]
+  ],
+  "deposits": [
+    {
+      "kind": "lithium",
+      "cell": [
+        78.5,
+        56.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        79.5,
+        23.5
+      ],
+      "radius": 2.6,
+      "richness": 900
+    },
+    {
+      "kind": "rare_earth",
+      "cell": [
+        90.5,
+        70.5
+      ],
+      "radius": 2.4,
+      "richness": 900
+    },
+    {
+      "kind": "lithium",
+      "cell": [
+        118.5,
+        60.5
+      ],
+      "radius": 2.8,
+      "richness": 1000
+    }
+  ],
+  "buildings": [
+    {
+      "type": "site_office",
+      "owner": 0,
+      "cell": [
+        64,
+        42
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        60,
+        46
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        60,
+        38
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        68,
+        48
+      ]
+    },
+    {
+      "type": "ore_processor",
+      "owner": 0,
+      "cell": [
+        66,
+        36
+      ]
+    },
+    {
+      "type": "rd_lab",
+      "owner": 0,
+      "cell": [
+        70,
+        42
+      ]
+    },
+    {
+      "type": "battery_fab",
+      "owner": 0,
+      "cell": [
+        62,
+        52
+      ]
+    },
+    {
+      "type": "battery_fab",
+      "owner": 0,
+      "cell": [
+        66,
+        30
+      ]
+    },
+    {
+      "type": "workers_camp",
+      "owner": 0,
+      "cell": [
+        72,
+        47
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        74,
+        40
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 1,
+      "cell": [
+        57,
+        8
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        61,
+        12
+      ]
+    },
+    {
+      "type": "export_terminal",
+      "owner": 1,
+      "cell": [
+        61,
+        85
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        65,
+        82
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        109,
+        29
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        104,
+        33
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        113,
+        34
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        106,
+        37
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 1,
+      "cell": [
+        101,
+        29
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        112,
+        26
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 1,
+      "cell": [
+        102,
+        37
+      ]
+    }
+  ],
+  "units": [
+    {
+      "type": "security_crew",
+      "owner": 0,
+      "cell": [
+        69.5,
+        43.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "heavy_infantry",
+      "owner": 0,
+      "cell": [
+        72.5,
+        38.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        74.5,
+        50.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "haul_crawler",
+      "owner": 0,
+      "cell": [
+        68.5,
+        34.5
+      ]
+    },
+    {
+      "type": "lobbyist",
+      "owner": 1,
+      "cell": [
+        98.5,
+        34.5
+      ],
+      "count": 2
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        100.5,
+        40.5
+      ],
+      "count": 4
+    },
+    {
+      "type": "armoured_truck",
+      "owner": 1,
+      "cell": [
+        62.5,
+        16.5
+      ]
+    }
+  ],
+  "mission": {
+    "objectives": [
+      {
+        "id": "coast",
+        "text": "Run a factory coast: hold three Battery Fabs for five minutes straight (lobbyists will try to buy them)",
+        "when": {
+          "hold": {
+            "when": {
+              "owns": {
+                "role": "fab",
+                "count": 3
+              }
+            },
+            "seconds": 300
+          }
+        }
+      },
+      {
+        "id": "bays",
+        "text": "Take the coast back: destroy the Deep Seam's two loading bays, north and south",
+        "when": {
+          "destroyed": {
+            "type": "export_terminal",
+            "owner": 1
+          }
+        }
+      }
+    ],
+    "winTitle": "Made here",
+    "winText": "Three fabs humming and the loading bays in the Sound. Kwinana makes things again.",
+    "loseTitle": "Mission failed",
+    "loseText": "The fabs are sold, one signature at a time. Kwinana is a loading bay with a view."
+  },
+  "tutorial": [
+    {
+      "text": "You have two Battery Fabs. Build a third and keep all three for five minutes.",
+      "done": {
+        "owns": {
+          "role": "fab",
+          "count": 3
+        }
+      }
+    },
+    {
+      "text": "Lobbyists buy buildings out from under you. Shoot them before they reach the door.",
+      "done": {
+        "after": 200
+      }
+    },
+    {
+      "text": "The loading bays are at both ends of the coast. Press Army (E), then Attack (T).",
+      "done": {
+        "ordered": true
+      }
+    }
+  ],
+  "briefing": {
+    "from": "Doc Harrow, Chief Engineer, the Collective",
+    "portrait": "harrow",
+    "subject": "OPERATION FACTORY COAST: Kwinana",
+    "memo": [
+      "Commander. One battery is a miracle. Ten thousand is an industry. Kwinana was built to refine and make things, before everyone decided it was cheaper to ship dirt.",
+      "We hold the strip on Cockburn Sound: two fabs running, power to spare. The Deep Seam holds the loading bays at both ends and sends lobbyists with briefcases full of offers.",
+      "Build a third fab and keep all three for five minutes straight. Then put their loading bays in the Sound. A lobbyist at the door is a lost building: shoot first, negotiate never."
+    ]
+  },
+  "cutscenes": {
+    "outro": {
+      "title": "Mission 3: made here",
+      "shots": [
+        {
+          "still": "coast",
+          "dur": 6.5,
+          "speaker": "",
+          "line": "Kwinana makes things again. The loading bays make a reef.",
+          "prompt": "Golden hour on Perth's industrial coast: a long line of patched-together battery factories with cyan-lit windows humming along Cockburn Sound, a Deep Seam loading bay toppled into the water and smoking, a Collective crew {collective} of visibly different skin tones (pale and freckled, olive, medium brown, dark brown) waving from a jetty, Garden Island on the horizon. No signs, no text.",
+          "from": [
+            0.45,
+            0.5,
+            1
+          ],
+          "to": [
+            0.55,
+            0.5,
+            1.15
+          ],
+          "image": "assets/cutscenes/c-factory-coast_outro-1.jpg"
+        },
+        {
+          "still": "harrow",
+          "dur": 6.5,
+          "speaker": "DOC HARROW",
+          "line": "Batteries need power. Not some. All of it, all the time.",
+          "prompt": "Medium close-up portrait of Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun, standing on a factory roof at dusk with a pair of binoculars, wind turbines and solar fields glowing on a far red horizon behind him, determined.",
+          "cast": "HARROW",
+          "from": [
+            0.5,
+            0.45,
+            1.05
+          ],
+          "to": [
+            0.5,
+            0.42,
+            1.25
+          ],
+          "image": "assets/cutscenes/c-factory-coast_outro-2.jpg"
+        },
+        {
+          "still": "war_room",
+          "dur": 7,
+          "speaker": "DOC HARROW",
+          "line": "Next, Spencer Gulf. The wind and the sun, and steel made with both.",
+          "image": "assets/cutscenes/briefing-4.jpg",
+          "generate": false
+        }
+      ]
+    }
+  },
+  "cast": {
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
+    }
+  },
+  "music": {
+    "src": "assets/music/iron-march.mp3",
+    "start": 16
+  }
+}

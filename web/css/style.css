@@ -1103,3 +1103,10 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
 
 /* The Iron Compact, Core Zero's hired muscle, on the cold open's card: gold, like their trim. */
 .henchmen { color: #f0b840; font-weight: 800; text-shadow: 0 0 8px rgba(240,184,64,.55); white-space: nowrap; }
+
+/* A monsoon storm over the battle (scenario.weather): driving rain and a dark wash; sight is cut in the sim. */
+body.battle-storm.in-battle::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 3;
+  background: repeating-linear-gradient(104deg, rgba(190,220,255,.16) 0 1px, transparent 1px 11px), rgba(14,30,48,.28);
+  background-size: 60px 180px, auto; animation: battle-rain .3s linear infinite; }
+@keyframes battle-rain { from { background-position: 0 0, 0 0; } to { background-position: -40px 180px, 0 0; } }
+@media (prefers-reduced-motion: reduce) { body.battle-storm.in-battle::after { animation: none; } }
