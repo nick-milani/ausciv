@@ -133,6 +133,26 @@ async function main() {
       }
     }
   }
+  // Rallies: a mission's opening cry over the radio, files rally-<scenario>.m4a (up to 9 s).
+  manifest.rallies = {};
+  for (const [id, r] of Object.entries(V.rallies || {})) {
+    const name = `rally-${id}.m4a`, path = join(OUT, name), entry = { src: `assets/voices/${name}`, speaker: r.speaker, text: r.text };
+    if (existsSync(path) && !(flag("--force") && (!only || only === id))) { manifest.rallies[id] = entry; continue; }
+    if (only && only !== id) continue;
+    console.log(`rally ${id}: ${r.voice} "${r.text}"`);
+    if (flag("--dry")) continue;
+    try {
+      const tmp = path.replace(/\.m4a$/, ".wav");
+      writeFileSync(tmp, await speak(key, V.model, r.voice, r.direction, r.text, 9));
+      execFileSync("afconvert", ["-f", "m4af", "-d", "aac", "-b", "64000", tmp, path]);
+      rmSync(tmp);
+      manifest.rallies[id] = entry;
+      made++;
+    } catch (e) {
+      failed++;
+      console.log(`      failed: ${e.message}`);
+    }
+  }
   if (!flag("--dry")) writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 1) + "\n");
   console.log(`\nvoices: ${made} made, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;

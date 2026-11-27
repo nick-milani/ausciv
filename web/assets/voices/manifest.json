@@ -208,5 +208,22 @@
     "assets/voices/announcer-deepseam-ready-3.m4a"
    ]
   }
+ },
+ "rallies": {
+  "prologue": {
+   "src": "assets/voices/rally-prologue.m4a",
+   "speaker": "Sgt. Rix, Collective crew",
+   "text": "They're on the run, Commander! One base left between us and the whole Pilbara. Let's flatten it!"
+  },
+  "mission1": {
+   "src": "assets/voices/rally-mission1.m4a",
+   "speaker": "Sgt. Rix, Collective crew",
+   "text": "Boots on red dirt, Commander! Get the base up fast, then we take this fight right to the Deep Seam's front gate!"
+  },
+  "ds-mission1": {
+   "src": "assets/voices/rally-ds-mission1.m4a",
+   "speaker": "Shift Boss Kane, Deep Seam",
+   "text": "Shift's on, Commander! Dig it, ship it, pay the lease. Then we shut the Collective's kitchen."
+  }
  }
 }

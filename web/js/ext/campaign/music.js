@@ -59,7 +59,7 @@ export function createMusic() {
   let sfxMuted = false;
   try { sfxMuted = localStorage.getItem(SFX_KEY) === "1"; } catch { /* fine */ }
   let gestureWait = null;
-  let voiceBus = null, voiceOn = null, cineBus = null;
+  let voiceBus = null, voiceOn = null, voiceHeld = false, cineBus = null;
   let fx = null, fxOut = null; // battle destruction sounds (fx.js): full fidelity, their own limiter
   const voiceBuffers = new Map(); // url → Promise<AudioBuffer|null>
 
@@ -501,9 +501,9 @@ export function createMusic() {
     },
     /** Play a voice line (a short clip) over the field radio: a squelch, the words, a click. One at a time: a new line
      * waits for the one talking unless `cut` (then it takes over). */
-    voice(url, { cut = false } = {}) {
+    voice(url, { cut = false, hold = false } = {}) {
       if (!ctx || ctx.state !== "running" || sfxMuted || !url) return;
-      if (voiceOn && !cut) return;
+      if (voiceOn && (!cut || voiceHeld) && !hold) return; // a held line (a mission's rally) is never cut by a bark
       if (!voiceBuffers.has(url)) {
         voiceBuffers.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null));
       }
@@ -517,7 +517,8 @@ export function createMusic() {
         src.connect(voiceBus);
         src.start(now + 0.05);
         voiceOn = src;
-        src.onended = () => { if (voiceOn === src) voiceOn = null; hiss(ctx.currentTime, { freq: 3000, dur: 0.04, gain: 0.12 }); };
+        voiceHeld = hold;
+        src.onended = () => { if (voiceOn === src) { voiceOn = null; voiceHeld = false; } hiss(ctx.currentTime, { freq: 3000, dur: 0.04, gain: 0.12 }); };
       });
     },
     /** Warm the voice cache (decode a list of clips ahead of time). */

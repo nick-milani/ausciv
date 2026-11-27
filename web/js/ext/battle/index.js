@@ -178,7 +178,10 @@ export function install(app) {
   // --- voices: units answer the radio when clicked and ordered (web/assets/voices, made by tools/voices.mjs) ---------
   let voiceLines = null;
   let announcer = null; // faction → {ready: [urls]}: the base's announcer ("Construction complete")
-  fetch("assets/voices/manifest.json").then((r) => (r.ok ? r.json() : null)).then((m) => { voiceLines = m?.units || null; announcer = m?.announcers || null; }).catch(() => {});
+  let rallies = null; // scenario id → {src, speaker, text}: the rallying cry as a mission starts
+  const manifest = fetch("assets/voices/manifest.json").then((r) => (r.ok ? r.json() : null)).then((m) => {
+    voiceLines = m?.units || null; announcer = m?.announcers || null; rallies = m?.rallies || null;
+  }).catch(() => {});
   const voiceTurn = new Map(); // "type:event" → next line, so lines rotate
   function voice(units, event) {
     const audio = app.campaign?.music;
@@ -325,6 +328,29 @@ export function install(app) {
     clearTimeout(calloutTimer);
     calloutTimer = setTimeout(() => (callout.hidden = true), 2400);
   }
+  // The rally: a sergeant (or a shift boss) on the radio as an early mission starts, subtitled with the speaker.
+  const radioEl = document.createElement("div");
+  radioEl.className = "battle-radio";
+  radioEl.setAttribute("role", "status");
+  radioEl.hidden = true;
+  document.body.append(radioEl);
+  let radioTimer = 0;
+  function rally(delay) {
+    const b = B;
+    if (!b || b.rallied) return;
+    b.rallied = true;
+    manifest.then(() => setTimeout(() => {
+      const r = rallies?.[b.scenario.id];
+      if (B !== b || !r || b.over) return;
+      radioEl.innerHTML = `<span class="br-who"><i></i></span><span class="br-line"></span>`;
+      radioEl.querySelector(".br-who").append(r.speaker);
+      radioEl.querySelector(".br-line").textContent = r.text;
+      radioEl.hidden = false;
+      clearTimeout(radioTimer);
+      radioTimer = setTimeout(() => (radioEl.hidden = true), 1800 + 65 * r.text.length);
+      app.campaign?.music?.voice?.(r.src, { hold: true });
+    }, delay));
+  }
   function callouts(events, now) {
     if (B.demo || B.rogue) return; // the cold open plays itself; the Core's rampage speaks for itself
     for (const ev of events) {
@@ -463,6 +489,7 @@ export function install(app) {
     sidebar.show(B);
     select(unit ? [unit.id] : []);
     say("Commander on deck", performance.now(), "", 0);
+    rally(1200);
     app.emit("takeover", { scenario: B.scenario.id });
   }
   const commanderUnit = () => B.sim.entities.find((e) => e.owner === B.me && e.tag === "commander")
@@ -1198,6 +1225,7 @@ export function install(app) {
       app.cam.clamp();
       app.moved();
     }
+    if (!B.demo && !B.cinematic && !B.hidden && !restored) rally(1500); // a loaded game has heard it already
     B.raf = requestAnimationFrame(loop);
     app.emit("battle", { started: true, scenario: id });
   }
@@ -1218,6 +1246,7 @@ export function install(app) {
     hud.hidden = true;
     sidebar.hide();
     callout.hidden = true;
+    radioEl.hidden = true;
     resultEl.hidden = true;
     missionEl.hidden = true;
     demoEl.hidden = true;
