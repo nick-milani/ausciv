@@ -415,6 +415,9 @@ export function install(app) {
       else if (ev.type === "landing" && ev.say) { say(ev.say, now, mineEv ? "" : "alarm", 0); if (!mineEv) B.alertAt = [ev.tx, ev.ty]; }
       else if (ev.type === "sold" && mineEv) say(ev.kickback ? "Kickback received" : "Building sold", now, "", 1000);
       else if (ev.type === "surge" && mineEv) say("SURGE! Feel the vibe", now, "", 1000);
+      else if (ev.type === "unit-cap" && mineEv) say(`Unit limit reached (${ev.cap})`, now, "warn", 8000);
+      else if (ev.type === "ore-depleted" && mineEv) { say("Ore field depleted: expand to a new field", now, "warn", 0); B.alertAt = [ev.x, ev.y]; }
+      else if (ev.type === "no-ore" && mineEv) { say("No ore in reach: harvesters idle", now, "warn", 0); B.alertAt = [ev.x, ev.y]; }
     }
   }
   /** Sound effects for what happens on screen (or nearby), louder the closer to the middle of the view. */

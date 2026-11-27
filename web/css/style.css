@@ -1193,9 +1193,6 @@ body.intro-fake .brand-rmx { display: none; }
 .cm-inner h2.tc-max .tc-word { -webkit-text-stroke: 1.5px #2a0e04; filter: drop-shadow(3px 3px 0 #000) drop-shadow(0 0 12px rgba(255,130,40,.55)); }
 .cm-inner h2.tc-max .tc-rmx { font-size: .3em; }
 
-/* In a battle the map's place search has nothing to find: it leaves the top bar. */
-body.in-battle .search { display: none; }
-
 /* In a battle the toast ("Place the Gun Tower…", "Group 1: 6 selected") sits in the callout lane, under the callouts
    (up to two lines from top + 16px), so the two never cover each other. */
 body.in-battle .toast { top: calc(var(--topbar-h) + 84px); left: calc(50% + 40px); max-width: calc(100vw - 700px); text-align: center; }

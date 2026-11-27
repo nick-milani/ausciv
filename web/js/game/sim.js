@@ -76,7 +76,7 @@ const PROJECTILE_SPEED = { bullet: 40, shell: 14, rocket: 10, missile: 9, flame:
 const DEFAULT_TECH = {
   economy: {
     start_credits: 0, ore_value: 1, tiers: { raw: 1, refined: 3, manufactured: 10 }, truck_capacity: 200,
-    harvest_per_second: 25, unload_per_second: 100, retainer: 0, refine_per_second: 40, build_radius: 4, low_power_floor: 0.25,
+    harvest_per_second: 25, unload_per_second: 100, retainer: 0, unit_cap: 0, refine_per_second: 40, build_radius: 4, low_power_floor: 0.25,
     sell_refund: 0.5, kickback_refund: 1, free_crawler_after: 0, repair_per_second: 0.05, repair_cost: 0.5, repair_value_default: 2000,
   },
   buildings: {}, units: {}, research: {},
@@ -266,8 +266,17 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   const prereqsMet = (owner, item) => !notYet(owner, item) && (defOf(item)?.prereq || []).every((t) => owned(owner, t));
 
   /** The build menu for a player: every buildable item with {item, name, category, cost, status, reason, progress}. */
+  /** A player's units (barge passengers included) against economy.unit_cap: 0 means no cap. */
+  function unitCount(owner) {
+    let n = 0;
+    for (const e of entities) if (e.owner === owner && e.kind !== "building" && e.hp > 0) n += 1 + (e.cargo?.length || 0);
+    return n;
+  }
+  const atCap = (owner) => eco.unit_cap > 0 && unitCount(owner) >= eco.unit_cap;
+
   function options(owner) {
     const P = player(owner);
+    const capped = atCap(owner);
     const out = [];
     const add = (item, def, category) => {
       const q = P.queues[category];
@@ -278,6 +287,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         status = "locked";
         reason = `Needs ${(def.prereq || []).filter((t) => !owned(owner, t)).map((t) => tech.buildings[t]?.name || t).join(", ")}`;
       } else if (q && q.item === item) status = q.ready ? "ready" : "building";
+      else if (capped && def.kind === "unit") { status = "locked"; reason = `Unit limit reached (${eco.unit_cap}): lose some to build more`; }
       else if (q) { status = "busy"; reason = "Queue busy"; }
       const cost = def.kind === "research" ? def.compute : def.cost;
       const queued = (q && q.item === item ? 1 : 0) + P.backlog[category].filter((b) => b === item).length;
@@ -661,6 +671,11 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       }
       q.progress = Math.min(1, q.progress + (DT / q.time) * P.power.factor);
       if (q.progress < 1) continue;
+      // At the unit cap a finished unit waits in the factory until there is room (C&C style); it says so once.
+      if ((category === "infantry" || category === "vehicles" || category === "beasts") && atCap(P.id)) {
+        if (!q.capped) { q.capped = true; events.push({ type: "unit-cap", owner: P.id, cap: eco.unit_cap }); }
+        continue;
+      }
       if (category === "research") {
         P.researched.push(q.item);
         P.queues.research = null;
@@ -673,6 +688,27 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         P.queues[category] = null;
       } else if (!q.ready) { q.ready = true; events.push({ type: "ready", owner: P.id, item: q.item }); } // a building waits to be placed
     }
+  }
+
+  /** Ore running out is never silent: the last cell of a field (none left within FIELD_R cells) says "depleted", and
+   *  a harvester with nowhere left to dig says so (each at most every 30 s per player). */
+  const FIELD_R = 4;
+  function fieldCheck(e, c) {
+    const [x, y] = grid.center(c);
+    for (let dy = -FIELD_R; dy <= FIELD_R; dy++) for (let dx = -FIELD_R; dx <= FIELD_R; dx++) {
+      const k = grid.cellAt(x + dx, y + dy);
+      if (k >= 0 && ore.amount[k] > 0) return;
+    }
+    const P = player(e.owner);
+    if (tick - (P.oreSaidAt ?? -1e9) < 30 * TICK_HZ) return;
+    P.oreSaidAt = tick;
+    events.push({ type: "ore-depleted", owner: e.owner, x, y });
+  }
+  function noOre(e) {
+    const P = player(e.owner);
+    if (tick - (P.noOreSaidAt ?? -1e9) < 30 * TICK_HZ) return;
+    P.noOreSaidAt = tick;
+    events.push({ type: "no-ore", owner: e.owner, x: e.x, y: e.y });
   }
 
   /** No dead ends: a player with an ore processor (or, commanding the Deep Seam, an export terminal), no haul crawler (none on order either) and too little money to buy
@@ -759,7 +795,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         const [sx, sy] = J.near || [e.x, e.y];
         const c = nearestOre(sx, sy);
         J.near = null;
-        if (c < 0) { J.state = J.load > 0 ? "return" : "idle"; return; }
+        if (c < 0) { J.state = J.load > 0 ? "return" : "idle"; noOre(e); return; }
         J.cell = c;
         const [tx, ty] = grid.center(c);
         if (!routeTo(e, tx, ty)) { J.state = "idle"; return; }
@@ -774,7 +810,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         const c = grid.cellAt(e.x, e.y);
         const take = Math.min(eco.harvest_per_second * DT, ore.amount[c], eco.truck_capacity - J.load);
         ore.amount[c] -= take;
-        if (ore.amount[c] <= 1e-6) { ore.amount[c] = 0; ore.kind[c] = 0; }
+        if (ore.amount[c] <= 1e-6) { ore.amount[c] = 0; ore.kind[c] = 0; fieldCheck(e, c); }
         J.load += take;
         if (J.load >= eco.truck_capacity - 1e-6) { J.load = eco.truck_capacity; J.state = "return"; }
         else if (ore.amount[c] <= 0) {
@@ -1244,7 +1280,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   const api = {
     grid, entities, fog, types, tech, eco, players, ore, projectiles, issue, step, hash, rng, canPlace, options, prereqsMet,
     water, modeOf, stow,
-    spawn: spawnUnit, spawnBuilding, player, exitPoint, reach, ownsRole, producerOf, ofTeam, nearestOre,
+    spawn: spawnUnit, spawnBuilding, player, exitPoint, reach, ownsRole, producerOf, ofTeam, nearestOre, unitCount,
     occupiedAt: (c) => occupied[c],
     /** End the battle now (a mission's win or loss); the first result stands. */
     end(r) {

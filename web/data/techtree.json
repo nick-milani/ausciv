@@ -21,7 +21,8 @@
     "repair_per_second": 0.05,
     "repair_cost": 0.5,
     "repair_value_default": 2000,
-    "retainer": 2
+    "retainer": 2,
+    "unit_cap": 100
   },
   "buildings": {
     "site_office": {

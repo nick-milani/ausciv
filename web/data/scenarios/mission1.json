@@ -321,6 +321,12 @@
           "role": "factory"
         }
       }
+    },
+    {
+      "text": "Scout before you strike: send one ute up the coast to find their gun towers. Then go in with eight or more at once: a small wave just feeds the towers.",
+      "done": {
+        "selectedArmy": 8
+      }
     }
   ],
   "cutscenes": {
