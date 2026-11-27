@@ -1,8 +1,9 @@
 // The cutscene player (spec "Cutscenes": cheesy 90s FMV from stills). A scene is a list of shots; each shot holds a
 // still (an image file made with Gemini by tools/stills.mjs, else a placeholder drawn in code), a slow pan and zoom, a speaker and a
 // subtitle. Frames are 320×200, run through the VHS filter (vhs.js), and scaled up with hard pixels; scan lines,
-// the screen curve and flicker are CSS. Any key or tap skips the whole scene, after a short grace (a click left over
-// from the battle that just ended must not throw the scene away).
+// the screen curve and flicker are CSS. A click, tap or key skips to the next shot; holding it fills a ring and skips
+// the whole scene (Esc skips it at once). Input is ignored for a short grace (a click left over from the battle that
+// just ended must not throw the scene away).
 //
 //   await playCutscene(scene)      scene = {title?, shots: [{still, image?, dur, from?, to?, speaker?, line, prompt}]}
 //   from / to: [cx, cy, zoom] in 0..1 of the still (zoom 1 = the whole still), eased between over the shot.
@@ -40,7 +41,9 @@ export function playCutscene(scene, { onShot } = {}) {
     el.setAttribute("aria-label", scene.title || "Cutscene");
     el.innerHTML = `<div class="cs-screen"><canvas width="${FRAME_W}" height="${FRAME_H}"></canvas><div class="cs-lines"></div></div>
       <p class="cs-sub" aria-live="polite"><b class="cs-who"></b><span class="cs-line"></span></p>
-      <p class="cs-skip">Tap or press any key to skip</p>`;
+      <p class="cs-skip">Click: next shot · Hold: skip all</p>
+      <svg class="cs-hold" viewBox="0 0 48 48" aria-hidden="true"><circle class="bg" cx="24" cy="24" r="20"/>
+        <circle class="fg" cx="24" cy="24" r="20" pathLength="100"/><text x="24" y="28">SKIP</text></svg>`;
     document.body.append(el);
     const cv = el.querySelector("canvas");
     const g = cv.getContext("2d", { willReadFrequently: true });
@@ -58,6 +61,10 @@ export function playCutscene(scene, { onShot } = {}) {
       done = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+      window.removeEventListener("pointerup", release, true);
+      window.removeEventListener("pointercancel", cancelHold, true);
+      cancelAnimationFrame(holdRaf);
       el.classList.add("out");
       setTimeout(() => el.remove(), 250);
       resolve();
@@ -66,13 +73,58 @@ export function playCutscene(scene, { onShot } = {}) {
     const early = () => performance.now() - born < GRACE;
     const hint = el.querySelector(".cs-skip");
     if (hint) { hint.style.visibility = "hidden"; setTimeout(() => { hint.style.visibility = ""; }, GRACE); }
+    // Click / key: the next shot. Hold it (HOLD ms, the ring fills): the whole scene. Esc: the whole scene at once.
+    const HOLD = 900;
+    const ring = el.querySelector(".cs-hold"), fg = ring.querySelector(".fg");
+    let holdAt = 0, holdKey = null, holdRaf = 0;
+    function skipShot() {
+      if (done || k < 0 || k >= shots.length) return;
+      t0 = performance.now() - (shots[k].dur || 4) * 1000; // the render loop cuts to the next shot (or ends the scene)
+    }
+    function startHold(x, y) {
+      holdAt = performance.now();
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      fg.style.strokeDashoffset = "100";
+      const tick = (now) => {
+        if (!holdAt || done) return;
+        const f = Math.min(1, (now - holdAt) / HOLD);
+        if (now - holdAt > 160) ring.classList.add("on"); // a quick click shows no ring
+        fg.style.strokeDashoffset = String(100 - f * 100);
+        if (f >= 1) { holdAt = 0; finish(); return; }
+        holdRaf = requestAnimationFrame(tick);
+      };
+      holdRaf = requestAnimationFrame(tick);
+    }
+    function cancelHold() { holdAt = 0; holdKey = null; cancelAnimationFrame(holdRaf); ring.classList.remove("on"); }
+    function release() {
+      if (!holdAt) return;
+      cancelHold();
+      skipShot(); // let go before the ring filled: just this shot
+    }
     function onKey(e) {
       e.preventDefault();
-      e.stopPropagation(); // Esc skips the scene; it must not also open the menu
-      if (!early() && !e.repeat) finish();
+      e.stopPropagation(); // keys belong to the scene; Esc must not also open the menu
+      if (early() || e.repeat || holdAt) return;
+      if (e.key === "Escape") return finish();
+      const r = el.querySelector(".cs-skip").getBoundingClientRect();
+      holdKey = e.key;
+      startHold(r.left - 30, r.top + r.height / 2);
+    }
+    function onKeyUp(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === holdKey) release();
     }
     window.addEventListener("keydown", onKey, true);
-    el.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!early()) finish(); });
+    window.addEventListener("keyup", onKeyUp, true);
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", cancelHold, true);
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (early() || holdAt || e.button > 0) return;
+      startHold(e.clientX, e.clientY);
+    });
 
     async function next() {
       k++;

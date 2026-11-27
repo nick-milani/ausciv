@@ -841,6 +841,13 @@ body.in-battle .battle-demo:not([hidden]) ~ .battle-mission { display: none; }
   color: #fff; text-shadow: 2px 2px 0 #000; letter-spacing: .02em; }
 .cs-who { color: #ffc24a; letter-spacing: .1em; }
 .cs-skip { position: absolute; right: 16px; bottom: 10px; margin: 0; color: #667; font-size: 12px; }
+.cs-hold { position: fixed; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; opacity: 0; transition: opacity .12s; }
+.cs-hold.on { opacity: 1; }
+.cs-hold circle { fill: none; stroke-width: 4; }
+.cs-hold .bg { stroke: rgba(255,255,255,.18); fill: rgba(0,0,0,.45); }
+.cs-hold .fg { stroke: #36e0ff; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 50% 50%;
+  stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(54,224,255,.8)); }
+.cs-hold text { fill: #dcf4fa; font: 700 9px var(--serif); letter-spacing: .12em; text-anchor: middle; }
 @keyframes cs-flicker { 0% { filter: brightness(1); } 100% { filter: brightness(1.04); } }
 
 .title-card { position: fixed; inset: 0; z-index: 61; background: radial-gradient(ellipse at center, #0b2036, #000); display: grid; place-items: center; text-align: center; }
