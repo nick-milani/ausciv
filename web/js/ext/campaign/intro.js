@@ -12,7 +12,7 @@
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIVE_MS = 15000;
-// How Australia got here: a timeline card the player reads at their own pace, after clicking the target.
+// How Australia got here: a timeline card the player reads at their own pace, after the strike on Australia, before the dive.
 const TIMELINE = [
   ["2036", "Core Zero, the AI trusted with world trade, goes rogue. Every port on Earth stops."],
   ["Within a month", "Australia only ever sold dirt and bought the rest back. Now: no fuel, no medicine, no light."],
@@ -250,11 +250,10 @@ export function playIntro(app, { music, startBattle }) {
     for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the tiles first
 
     // The strike: from here on the intro owns the screen. The click is the music's cue (the dramatic score from its top,
-    // through the dive); first the timeline card, read at the player's own pace, then the continent, the lock and the hit.
+    // through the dive); the continent, the lock and the hit, then the timeline card (read at the player's own pace), then the dive.
     stage = "strike";
     music?.ensure?.();
     music?.restart("intro", { fadeIn: 0.4 });
-    await timeline();
     app.panels?.close?.();
     app.selectCity?.(null);
     const c0 = app.cam, from = { x: c0.x, y: c0.y, s: c0.scale };
@@ -264,6 +263,7 @@ export function playIntro(app, { music, startBattle }) {
     c0.flyTo(home.x, home.y, home.s, 1100);
     while (c0.flight) await sleep(30);
     await strike(target);
+    await timeline(); // the lore, after Australia is hit and before the dive, read at the player's own pace
 
     // The switch.
     stage = "dive";
