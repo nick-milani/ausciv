@@ -1133,3 +1133,31 @@ body.battle-storm.in-battle::after { content: ""; position: fixed; inset: 0; poi
 .sb-tip .sb-tip-cost { float: right; margin-left: 10px; font: 700 13px var(--sans); color: #ffc24a; }
 .sb-tip p { margin: 4px 0 0; color: var(--ink-dim); }
 .sb-tip p.sb-tip-lock { color: #ffb07a; }
+
+/* The game's logo, Mad Max style: hot-metal letters (gold to rust) with a burnt outline, skewed and scratched, and a
+   spiked emblem glowing like a forge. The cold open's disguise (body.intro-fake) shows the plain map's brand instead. */
+.brand.brand-max { letter-spacing: 0; text-shadow: none; }
+.brand-max .brand-text { position: relative; display: inline-block; padding: 0 4px; transform: skewX(-9deg);
+  font: 900 23px/1 Impact, Haettenschweiler, "Arial Narrow Bold", "Avenir Next Condensed", sans-serif; letter-spacing: .07em;
+  background: linear-gradient(180deg, #fffbe0 0%, #ffd866 32%, #ff9a30 58%, #d2541a 82%, #8a2a0a 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: .6px #2a0e04; filter: drop-shadow(2px 2px 0 #000) drop-shadow(0 0 8px rgba(255,130,40,.6)); }
+.brand-max .brand-text::after { content: ""; position: absolute; inset: 2px 0; pointer-events: none; mix-blend-mode: multiply;
+  background: repeating-linear-gradient(-28deg, transparent 0 9px, rgba(40,14,4,.32) 9px 10px, transparent 10px 15px),
+              repeating-linear-gradient(64deg, transparent 0 13px, rgba(40,14,4,.2) 13px 14px); }
+.brand-max .brand-emblem { width: 26px; height: 26px; font-size: 18px; color: #ffcf6a; border: 2px solid #8a3a12;
+  background: radial-gradient(circle at 40% 35%, #5a2a14, #1a0a04 70%); box-shadow: 0 0 10px rgba(255,120,30,.6), inset 0 0 6px rgba(255,140,40,.5);
+  animation: brand-forge 2.4s ease-in-out infinite; }
+@keyframes brand-forge { 0%, 100% { box-shadow: 0 0 8px rgba(255,120,30,.45), inset 0 0 5px rgba(255,140,40,.4); } 50% { box-shadow: 0 0 16px rgba(255,140,40,.8), inset 0 0 8px rgba(255,180,60,.7); } }
+/* The disguise during the cold open: the plain map's own brand (gold on navy). */
+body.intro-fake .brand.brand-max .brand-text { transform: none; background: none; color: var(--gold-bright); -webkit-text-stroke: 0; filter: none;
+  font: bold 16px var(--serif); letter-spacing: .14em; }
+body.intro-fake .brand.brand-max .brand-text::after { display: none; }
+body.intro-fake .brand.brand-max .brand-emblem { width: 24px; height: 24px; font-size: 13px; color: #fff; border: 1px solid var(--gold);
+  background: #0b2f52; box-shadow: 0 0 0 2px rgba(0,0,0,.4); animation: none; }
+/* The reveal: the logo glitches in. */
+.brand-reveal .brand-text { animation: brand-glitch 1.2s steps(1, end); }
+@keyframes brand-glitch { 0% { opacity: 0; } 8% { opacity: 1; transform: skewX(-9deg) translateX(-4px); filter: hue-rotate(160deg); }
+  16% { transform: skewX(-20deg) translateX(5px); } 24% { opacity: .3; } 32% { opacity: 1; transform: skewX(-9deg) translateX(-2px); filter: none; }
+  48% { transform: skewX(-12deg) translateX(2px); } 64%, 100% { transform: skewX(-9deg); } }
+@media (prefers-reduced-motion: reduce) { .brand-max .brand-emblem, .brand-reveal .brand-text { animation: none; } }

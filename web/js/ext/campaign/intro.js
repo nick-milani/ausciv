@@ -35,7 +35,9 @@ export function playIntro(app, { music, startBattle }) {
   let stage = "fake", wake = null;
 
   body.classList.add("intro-fake");
-  // The brand stays AUSCIV throughout (no disguise as a plain map).
+  // The disguise: the top left reads "Australia" in the plain map's own style, as usaciv's read "United States";
+  // when the game reveals itself the AUSCIV logo glitches in (brand-max, style.css).
+  if (brand) brand.innerHTML = '<span class="brand-emblem" aria-hidden="true">★</span><span class="brand-text">Australia</span>';
   app.ui.setMapToggle("hologram", false);
   app.ui.setMapToggle("retro", false);
   // Every time: from black, on the whole continent at the furthest zoom (no flight out from wherever we were), in
@@ -285,7 +287,7 @@ export function playIntro(app, { music, startBattle }) {
     glitch(650);
     await sleep(320);
     body.classList.remove("intro-fake");
-    if (brand) brand.innerHTML = brandHTML;
+    if (brand) { brand.innerHTML = brandHTML; brand.classList.add("brand-reveal"); setTimeout(() => brand.classList.remove("brand-reveal"), 1400); }
     app.battle.show();
 
     // One flight, the whole way down, ending on the commander's war rig (the one the banner says to click).
