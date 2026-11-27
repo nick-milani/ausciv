@@ -1215,3 +1215,20 @@ body:not(.in-battle) #yields { visibility: hidden; }
 @keyframes img-scan { to { background-position: 0 200%; } }
 @keyframes img-pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .cs2-emblem::after { animation: none; } }
+
+/* Hotkeys on the battle buttons: each command shows its key in brackets, dimmer than the label. */
+.battle-hud .btn kbd { font: 600 .82em var(--sans); color: rgba(150,220,240,.65); background: none; border: 0; padding: 0; margin-left: 2px; letter-spacing: .02em; }
+.battle-hud .battle-speed kbd { margin-left: 4px; }
+/* The camera keys, bottom left in a battle. */
+.battle-camkeys { position: fixed; left: 12px; bottom: 78px; z-index: 14; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 10px;
+  font: 12px/1.35 var(--sans); color: var(--ink-dim); pointer-events: none; }
+.battle-camkeys .ck-keys { display: grid; grid-template-columns: repeat(3, 20px); grid-template-rows: 20px 20px; gap: 3px; }
+.battle-camkeys .ck-keys kbd { display: grid; place-items: center; font: 700 11px var(--sans); color: #dcf4fa; background: rgba(54,224,255,.1);
+  border: 1px solid rgba(54,224,255,.45); border-radius: 3px; }
+.battle-camkeys .ck-keys .ck-w { grid-area: 1 / 2; } .battle-camkeys .ck-keys .ck-a { grid-area: 2 / 1; }
+.battle-camkeys .ck-keys .ck-s { grid-area: 2 / 2; } .battle-camkeys .ck-keys .ck-d { grid-area: 2 / 3; }
+.battle-camkeys p { margin: 0; }
+.battle-camkeys p b { color: #dcf4fa; font-weight: 600; }
+.battle-camkeys p kbd { font: 600 11px var(--sans); color: #dcf4fa; }
+@media (max-width: 1100px), (pointer: coarse) { .battle-camkeys { display: none; } }
+.battle-hud .battle-speed kbd { padding: 0; border: 0; opacity: 1; font: 600 .82em var(--sans); }
