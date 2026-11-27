@@ -9,6 +9,7 @@
 //   sim.players[id]         {credits, stock, exportRaw, power: {supply, demand, ratio, factor}, compute, queues, ...}
 //   sim.ore                 {amount: Float32Array, kind: Uint8Array} per cell
 //   sim.fog[owner]          {explored, visible} Uint8Array per cell
+//   scenario.players[k].notYet = {items, why}: items that player can't build yet in this mission (shown locked, with why)
 //   sim.canPlace(owner, item, cx, cy) → {ok, reason}; sim.options(owner) → build menu with each item's status
 //   sim.hash()              a checksum of the state (for replay tests)
 //
@@ -129,6 +130,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     P.team = p.team ?? p.id;
     P.human = !!p.human;
     if (p.autopilot) P.autopilot = true;
+    // The campaign's tech ladder: items this player may not build yet in this mission ({items, why}), C&C style.
+    if (p.notYet) { P.notYet = new Set(p.notYet.items || []); P.notYetWhy = p.notYet.why || "Not yet"; }
     owners.add(p.id);
   }
 
@@ -254,7 +257,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
   const defOf = (item) => tech.buildings[item] ? { ...tech.buildings[item], kind: "building" }
     : tech.units[item] ? { ...tech.units[item], kind: "unit" }
       : tech.research[item] ? { ...tech.research[item], category: "research", kind: "research", prereq: ["rd_lab"] } : null;
-  const prereqsMet = (owner, item) => (defOf(item)?.prereq || []).every((t) => owned(owner, t));
+  const notYet = (owner, item) => !!player(owner).notYet?.has(item);
+  const prereqsMet = (owner, item) => !notYet(owner, item) && (defOf(item)?.prereq || []).every((t) => owned(owner, t));
 
   /** The build menu for a player: every buildable item with {item, name, category, cost, status, reason, progress}. */
   function options(owner) {
@@ -264,6 +268,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       const q = P.queues[category];
       let status = "available", reason = "";
       if (def.kind === "research" && P.researched.includes(item)) { status = "done"; reason = "Researched"; }
+      else if (notYet(owner, item)) { status = "locked"; reason = P.notYetWhy; }
       else if (!prereqsMet(owner, item)) {
         status = "locked";
         reason = `Needs ${(def.prereq || []).filter((t) => !owned(owner, t)).map((t) => tech.buildings[t]?.name || t).join(", ")}`;
