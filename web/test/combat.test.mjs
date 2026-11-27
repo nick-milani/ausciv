@@ -185,3 +185,17 @@ test("replay: combat with an AI is deterministic", () => {
   };
   assert.equal(play(), play());
 });
+
+test("big vehicles run over enemy infantry (a crush event and a death marked crushed), never friendly ones", () => {
+  const sim = duel([["haul_crawler"]], [], 4);
+  const truck = alive(sim, 0)[0];
+  const foe = sim.spawn({ type: "lobbyist", owner: 1, x: truck.x + 3, y: truck.y });
+  const pal = sim.spawn({ type: "security_crew", owner: 0, x: truck.x + 4.5, y: truck.y });
+  sim.issue({ type: "move", ids: [truck.id], x: truck.x + 6, y: truck.y });
+  const seen = [];
+  for (let t = 0; t < 10 * TICK_HZ; t++) { sim.step(); seen.push(...sim.events); }
+  assert.ok(seen.some((e) => e.type === "crush" && e.id === foe.id && e.by === truck.id), "the crawler crushed the lobbyist");
+  assert.ok(seen.some((e) => e.type === "death" && e.id === foe.id && e.crushed));
+  assert.ok(pal.hp > 0, "a friendly soldier is never crushed");
+  assert.ok(!units.types.ute.crush && units.types.haul_crawler.crush, "only big vehicles crush");
+});

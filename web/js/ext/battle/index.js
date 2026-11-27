@@ -322,6 +322,7 @@ export function install(app) {
   function say(text, now, tone = "", cooldown = 4000) {
     if (now - (B.said[text] || -1e9) < cooldown) return;
     B.said[text] = now;
+    if (!radioEl.hidden && tone !== "alarm") { B.afterRadio = [text, tone]; return; } // not over the rally: after it
     callout.textContent = text;
     callout.className = `battle-callout ${tone}`;
     callout.hidden = false;
@@ -361,7 +362,13 @@ export function install(app) {
     radioEl.querySelector(".br-line").textContent = r.text;
     radioEl.hidden = false;
     clearTimeout(radioTimer);
-    radioTimer = setTimeout(() => (radioEl.hidden = true), 1800 + 65 * r.text.length);
+    const b = B;
+    radioTimer = setTimeout(() => {
+      radioEl.hidden = true;
+      const next = b.afterRadio;
+      b.afterRadio = null;
+      if (next && B === b) say(next[0], performance.now(), next[1], 0); // the callout it held back
+    }, 1800 + 65 * r.text.length);
     app.campaign?.music?.voice?.(r.src, { hold: true });
   }
   function callouts(events, now) {
@@ -398,6 +405,7 @@ export function install(app) {
         if (k <= 0) continue;
         const pan = ev.x == null ? 0 : Math.max(-1, Math.min(1, (ev.x - cx) / ((v.x1 - v.x0) / 2))) * 0.7;
         const kind = ev.kind === "building" ? "building" : ev.kind === "infantry" ? "infantry" : ev.item === "branded_drone" ? "drone" : "vehicle";
+        if (ev.crushed) { audio.sfx("squish", Math.max(0.3, k)); continue; } // run over: a wet crunch, no death cry
         if (audio.destroy) audio.destroy(kind, { v: k, pan });
         else audio.sfx(ev.kind === "building" ? "bigboom" : "boom", k);
         if (ev.kind === "infantry" && k > 0.35) yelp(ev.item); // the comic death cry, if one is near enough

@@ -435,6 +435,13 @@ export function createMusic() {
     boom: (t, v) => { sweep(t, 120, 30, 0.6, { type: "sine", gain: 0.7 * v, index: 3 }); hiss(t, { freq: 1200, to: 150, type: "lowpass", dur: 0.7, gain: 0.5 * v, rate: 0.35 }); },
     bigboom: (t, v) => { sweep(t, 90, 22, 1.2, { type: "sine", gain: 0.9 * v, index: 4 }); hiss(t, { freq: 1500, to: 100, type: "lowpass", dur: 1.4, gain: 0.6 * v, rate: 0.3 }); },
     hit: (t, v) => hiss(t, { freq: 3500, dur: 0.03, gain: 0.12 * v, rate: 0.8 }),
+    // Run over by a big vehicle: a crunch, a wet low splat and a squelchy gurgle (cartoon, not gore).
+    squish: (t, v) => {
+      hiss(t, { freq: 2600, type: "bandpass", dur: 0.05, gain: 0.35 * v, rate: 1.1 }); // the crunch
+      sweep(t + 0.02, 160, 45, 0.22, { type: "sine", gain: 0.6 * v, index: 3 }); // the splat
+      hiss(t + 0.03, { freq: 900, to: 250, type: "lowpass", dur: 0.25, gain: 0.4 * v, rate: 0.4 }); // the squelch
+      for (let k = 0; k < 3; k++) sweep(t + 0.12 + k * 0.06, 420 - k * 90, 180 - k * 40, 0.06, { type: "triangle", gain: 0.12 * v, index: 1.5 }); // gurgles
+    },
     ready: (t) => [523, 659, 784].forEach((f, k) => sweep(t + k * 0.07, f, f, 0.09, { gain: 0.12, index: 0.5 })),
     unit: (t) => [659, 880].forEach((f, k) => sweep(t + k * 0.08, f, f, 0.08, { gain: 0.11, index: 0.5 })),
     place: (t) => { sweep(t, 220, 110, 0.15, { type: "square", gain: 0.15 }); hiss(t, { freq: 700, dur: 0.1, gain: 0.15, rate: 0.5 }); },
@@ -526,6 +533,8 @@ export function createMusic() {
       if (!ctx) return;
       for (const url of urls) if (!voiceBuffers.has(url)) voiceBuffers.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null));
     },
+    /** A voice line is on the radio. */
+    get voiceBusy() { return !!voiceOn; },
     get sfxMuted() { return sfxMuted; },
     setSfxMuted(m) {
       sfxMuted = !!m;

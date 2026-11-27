@@ -862,7 +862,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     const from = entities.find((e) => e.id === src.from);
     if (from && t.weapon && t.kind !== "building" && !t.target && !t.moving && !ofTeam(from.owner, t.owner)) t.target = from.id;
     if (t.hp <= 0) {
-      events.push({ type: "death", id: t.id, owner: t.owner, item: t.type, kind: t.kind, x: t.x, y: t.y, w: t.w, h: t.h, cx: t.cx, cy: t.cy, by: src.owner });
+      events.push({ type: "death", id: t.id, owner: t.owner, item: t.type, kind: t.kind, x: t.x, y: t.y, w: t.w, h: t.h, cx: t.cx, cy: t.cy, by: src.owner, crushed: src.kind === "crush" || undefined });
       player(src.owner).kills++;
       player(t.owner).losses++;
     }
@@ -955,6 +955,21 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     if (e.wp >= e.path.length) { e.moving = false; e.path = null; }
   }
 
+  // Crushing: a big vehicle (units.json "crush") that drives over an enemy foot soldier squashes it, C&C style.
+  const crushes = (v, t) => t.kind === "infantry" && v.moving && types[v.type]?.crush && !ofTeam(t.owner, v.owner);
+  function crush() {
+    for (const v of entities) {
+      if (!v.moving || v.hp <= 0 || !types[v.type]?.crush) continue;
+      for (const t of entities) {
+        if (t.kind !== "infantry" || t.hp <= 0 || ofTeam(t.owner, v.owner)) continue;
+        const r = (v.radius + t.radius) * 0.7;
+        if (Math.abs(t.x - v.x) > r || Math.abs(t.y - v.y) > r || Math.hypot(t.x - v.x, t.y - v.y) > r) continue;
+        events.push({ type: "crush", id: t.id, by: v.id, owner: t.owner, x: t.x, y: t.y });
+        damage(t, t.hp, { owner: v.owner, kind: "crush", from: v.id });
+      }
+    }
+  }
+
   // Separation: overlapping units push apart (moving units push harder), never into a blocked cell.
   function separate() {
     const B = new Map();
@@ -971,6 +986,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
           for (const b of B.get((bx + i) * 65536 + by + j) || []) {
             if (b.id <= a.id) continue;
             if (a.job && b.job) continue; // harvesters pass through each other, so two never jam a one-cell lane
+            if (crushes(a, b) || crushes(b, a)) continue; // a big vehicle doesn't nudge enemy foot soldiers aside: it drives over them
             const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.radius + b.radius;
             if (d >= min) continue;
             const ux = d > 1e-6 ? dx / d : Math.cos(a.id * 2.399), uy = d > 1e-6 ? dy / d : Math.sin(a.id * 2.399);
@@ -1050,6 +1066,7 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       if (!e.moving && (e.order?.type === "move" || e.order?.type === "attackmove") && !e.target) { e.guard = [e.x, e.y]; e.order = null; }
     }
     for (const e of entities) move(e);
+    crush();
     separate();
     for (const P of Object.values(players)) if (P.surge > 0) P.surge--;
     if (tick % FOG_EVERY === 0) updateFog();

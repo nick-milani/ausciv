@@ -56,6 +56,7 @@
       "sight": 6,
       "radius": 0.42,
       "hp": 480,
+      "crush": true,
       "armour": "heavy",
       "weapon": {
         "damage": 20,
@@ -102,6 +103,7 @@
       "sight": 4,
       "radius": 0.45,
       "hp": 650,
+      "crush": true,
       "armour": "heavy"
     },
     "private_security": {
@@ -135,6 +137,7 @@
       "sight": 5,
       "radius": 0.45,
       "hp": 700,
+      "crush": true,
       "armour": "heavy"
     },
     "mobile_camp": {
@@ -145,6 +148,7 @@
       "sight": 6,
       "radius": 0.48,
       "hp": 900,
+      "crush": true,
       "armour": "heavy"
     },
     "lobbyist": {
@@ -191,6 +195,7 @@
       "sight": 5,
       "radius": 0.44,
       "hp": 520,
+      "crush": true,
       "armour": "heavy",
       "weapon": {
         "damage": 34,
