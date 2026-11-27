@@ -1,0 +1,45 @@
+// Bugs found playtesting (after M7): crowds jamming on one point, and a captured outpost counting as a base.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createSim, TICK_HZ } from "../js/game/sim.js";
+
+const load = (p) => JSON.parse(readFileSync(new URL(`../data/${p}`, import.meta.url), "utf8"));
+const units = load("units.json"), techtree = load("techtree.json");
+const boot = (id) => { const sc = structuredClone(load(`scenarios/${id}.json`)); return createSim({ map: load(`tactical/${sc.map}.json`), unitTypes: units, scenario: sc, seed: sc.seed, techtree }); };
+
+test("jam breaker: a crowd sent to one point settles round it instead of shoving for ever", () => {
+  const sim = boot("ds-mission1");
+  const hq = sim.entities.find((e) => e.owner === 0 && e.kind === "building");
+  const [x, y] = [hq.x + 7, hq.y + 3];
+  const crowd = [];
+  for (let k = 0; k < 24; k++) { // two rings of tanks and soldiers, every one ordered to the same spot
+    const a = (k / 12) * Math.PI * 2, r = k < 12 ? 2.5 : 4;
+    crowd.push(sim.spawn({ type: k % 2 ? "drill_tank" : "private_security", owner: 0, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }));
+  }
+  for (let k = 0; k < 4; k++) for (const e of crowd) if (!e.moving) sim.issue({ type: "move", owner: 0, ids: [e.id], x, y });
+  for (let t = 0; t < 20 * TICK_HZ; t++) {
+    sim.step();
+    if (t % (2 * TICK_HZ) === 0) for (const e of crowd) if (e.moving) sim.issue({ type: "move", owner: 0, ids: [e.id], x, y }); // a player re-clicking
+  }
+  const still = crowd.filter((e) => e.hp > 0 && e.moving);
+  assert.ok(still.length <= 2, `${still.length} of ${crowd.length} still pressing on the point after 20 s`);
+});
+
+test("a building captured on a no-base mission is an outpost: losing it is not losing", () => {
+  const sim = boot("ds-portland");
+  const P = sim.players[0];
+  const b = sim.entities.find((e) => e.kind === "building" && e.owner !== 0 && sim.tech.buildings[e.type]?.role !== "hq");
+  for (let t = 0; t < 20; t++) sim.step();
+  b.owner = 0; // as a lobbyist's capture leaves it
+  for (let t = 0; t < 20; t++) sim.step();
+  sim.damage(b, b.hp + 1, { owner: 1, kind: "shell", from: 0 });
+  for (let t = 0; t < 40; t++) sim.step();
+  assert.ok(!P.defeated, "the army is still out there");
+  // A base it started with still counts: wipe ds-mission1's and the player is beaten.
+  const s2 = boot("ds-mission1");
+  for (let t = 0; t < 20; t++) s2.step();
+  for (const e of [...s2.entities]) if (e.owner === 0 && e.kind === "building") s2.damage(e, e.hp + 1, { owner: 1, kind: "shell", from: 0 });
+  for (let t = 0; t < 40; t++) s2.step();
+  assert.ok(s2.players[0].defeated, "lost the base it started with");
+});

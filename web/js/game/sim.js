@@ -64,6 +64,7 @@ export const TICK_HZ = 20;
 export const DT = 1 / TICK_HZ;
 const FOG_EVERY = 4; // ticks between visibility updates (5 a second)
 const ARRIVE = 0.05; // km: close enough to a waypoint
+const STALL_TICKS = 30, STALL_NEAR = 1.2; // the jam breaker (move): 1.5 s without getting closer, within ~a cell or so
 export const ORE_KINDS = ["none", "iron", "lithium", "copper", "rare_earth"];
 const CATEGORIES = ["buildings", "defences", "infantry", "vehicles", "beasts", "research"];
 const SCAN_EVERY = 4; // ticks between target scans
@@ -981,8 +982,12 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     for (const P of Object.values(players)) {
       if (P.defeated) continue;
       const alive = entities.some((e) => e.owner === P.id && ((e.kind === "building" && !tech.buildings[e.type]?.mine) || e.type === "mobile_camp"));
-      if (alive) P.hadBase = true;
-      else if (P.hadBase) { P.defeated = true; events.push({ type: "defeated", owner: P.id }); }
+      // A base is what a player starts with, a mobile camp, or an HQ it builds or takes: a building captured on a
+      // no-base mission is an outpost, and losing it (army still alive) is not losing the battle.
+      if (alive && (P.baseChecked === undefined || entities.some((e) => e.owner === P.id
+        && (e.type === "mobile_camp" || (e.kind === "building" && tech.buildings[e.type]?.role === "hq"))))) P.hadBase = true;
+      else if (!alive && P.hadBase) { P.defeated = true; events.push({ type: "defeated", owner: P.id }); }
+      P.baseChecked = true;
     }
     if (scenario.rules?.autoResult === false) return;
     const teams = new Set(Object.values(players).filter((P) => !P.defeated).map((P) => P.team));
@@ -1004,6 +1009,17 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     if (!e.flies && water[cell]) {
       budget *= types[e.type]?.swim || 1; // a shark is quicker in the sea than on its crab legs
       if (netSlow(e) < 1) { budget *= netSlow(e); e.snared = tick; } // tangled in an enemy shark net
+    }
+    // Jam breaker: a crowd aiming at one point shoves its members back from it every tick (separation), so none ever
+    // "arrives" and they press on for ever. A unit that has not got closer to its waypoint for 1.5 s, while near it,
+    // counts it as reached: the next waypoint, or at the last one, a stop (as close as the crowd allows).
+    {
+      const [tx, ty] = e.path[e.wp], dn = Math.hypot(tx - e.x, ty - e.y);
+      if (e.stallWp !== e.wp || dn < e.stallBest - 0.02) { e.stallWp = e.wp; e.stallBest = dn; e.stallT = 0; }
+      else if (++e.stallT > STALL_TICKS && dn < STALL_NEAR + (e.radius || 0.3) * 2) {
+        e.stallT = 0;
+        if (++e.wp >= e.path.length) { e.moving = false; e.path = null; return; }
+      }
     }
     while (budget > 0 && e.wp < e.path.length) {
       const [tx, ty] = e.path[e.wp];
