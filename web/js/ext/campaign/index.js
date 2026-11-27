@@ -287,6 +287,11 @@ export function install(app) {
         </div>${vents}</div>`);
       el.setAttribute("role", "dialog");
       el.setAttribute("aria-label", C.prompt);
+      // Each emblem shows a pulsing silhouette until its picture has loaded, then fades in (style.css .cs2-emblem).
+      for (const im of el.querySelectorAll(".cs2-emblem img")) {
+        const done = () => im.closest(".cs2-emblem")?.classList.add("loaded");
+        if (im.complete && im.naturalWidth) done(); else im.addEventListener("load", done, { once: true });
+      }
       let pick = null;
       const focus = (k) => { pick = k; el.querySelector(`[data-k="${k}"]`).focus(); };
       const choose = (k) => {
@@ -697,6 +702,7 @@ export function install(app) {
   // A reload during the cold open (the URL then holds only map keys such as #layers=none, or battle=prologue once it
   // has landed) plays the cold open again, as long as the player has not taken command; #intro plays it on request.
   const h = location.hash.replace(/^#/, "");
+  const MAP_KEYS = new Set(["at", "layers", "lens", "city", "state"]);
   const keys = new URLSearchParams(h);
   let replay = false;
   try { replay = sessionStorage.getItem(COLD_KEY) === "1"; } catch { /* no storage: no replay */ }
@@ -704,9 +710,12 @@ export function install(app) {
   else if (replay && !save.get().tookCommand && !keys.has("campaign") && !keys.has("cutscene")
     && (!keys.has("battle") || keys.get("battle") === "prologue")) { app.setMode(null); coldOpen(); }
   else if (!app.mode && !h) {
-    if (save.get().prologueDone) { app.setMode("campaign"); openMenu(); }
+    if (save.get().prologueDone) app.setMode("campaign");
     else coldOpen();
   }
+  // A returning player: the address keeps the last map view (#at=…&layers=…), which is not a link to a place they
+  // chose, so a visit with a save and nothing but map keys starts on the campaign screen, with its mission list.
+  else if (!app.mode && save.get().prologueDone && [...keys.keys()].every((k) => MAP_KEYS.has(k))) app.setMode("campaign");
 
   /** The cold open: the usaciv bait, the glitch and the metal, one dive into the prologue's live battle (intro.js). */
   async function coldOpen() {

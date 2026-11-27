@@ -10,6 +10,7 @@
 
 import { FRAME_W, FRAME_H, vhsFrame, medianCut, paletteLut } from "./vhs.js";
 import { drawStill } from "./stills.js";
+import { drawLoading } from "./heads.js";
 import { esc } from "../../format.js";
 import { villain } from "../../ui/villain.js";
 
@@ -131,7 +132,12 @@ export function playCutscene(scene, { onShot } = {}) {
     async function next() {
       k++;
       if (k >= shots.length) return finish();
+      // A still that is still on its way: a silhouette and a loading animation on the screen, never a stand-in.
+      let waiting = true, lr = 0;
+      const spin = (now) => { if (!waiting || done) return; drawLoading(g, FRAME_W, FRAME_H, now, "scene"); lr = requestAnimationFrame(spin); };
+      lr = requestAnimationFrame(spin);
       img = await images[k];
+      waiting = false; cancelAnimationFrame(lr);
       if (done) return;
       t0 = performance.now();
       const s = shots[k];
