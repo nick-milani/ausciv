@@ -8,6 +8,11 @@ import { unitSprite } from "./sprites.js";
 import { BEASTS } from "./vbeasts.js";
 
 export const SIDEBAR_W = 264;
+/** Phones, tablets and small windows: the sidebar is a drawer (a Build button opens it over the map), so the battlefield
+ *  gets the whole screen and the camera centres on the full width. */
+export const COMPACT_Q = "(pointer: coarse), (max-width: 760px), (max-height: 520px)";
+export const compactUI = () => { try { return matchMedia(COMPACT_Q).matches; } catch { return false; } };
+export const sideW = () => (compactUI() ? 0 : SIDEBAR_W);
 const TABS = [["buildings", "Build"], ["defences", "Defend"], ["infantry", "Crew"], ["vehicles", "Vehicles"], ["beasts", "Beasts"], ["research", "Research"]];
 
 const ground = { 0: [22, 70, 110], 1: [50, 170, 180], 2: [240, 232, 210], 3: [200, 182, 150], 4: [176, 92, 46], 5: [146, 118, 62], 6: [216, 182, 130], 7: [130, 72, 40], 8: [70, 40, 26] };
@@ -67,6 +72,15 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     <div class="sb-grid"></div>
     <div class="sb-info" aria-live="polite"></div>`;
   document.body.append(el);
+  // The drawer's handle (compact screens only, style.css): Build and the credits; it flashes when something is ready.
+  const toggle = document.createElement("button");
+  toggle.className = "sb-toggle";
+  toggle.hidden = true;
+  toggle.setAttribute("aria-controls", "battle-sidebar");
+  toggle.innerHTML = `<span class="sb-t-label">Build</span><b class="sb-t-cr">0</b>`;
+  toggle.addEventListener("click", () => setOpen(!document.body.classList.contains("sb-open")));
+  document.body.append(toggle);
+  function setOpen(on) { document.body.classList.toggle("sb-open", on); toggle.setAttribute("aria-expanded", String(on)); }
   const radar = el.querySelector(".sb-radar canvas");
   let tab = "buildings";
   const icons = new Map(); // "faction|item" → data URL, kept across battles (each is ~10 ms to draw)
@@ -180,6 +194,8 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     const all = B.sim.options(B.me);
     // A tab with something built and waiting to be placed flashes (the selected one too), so it is never forgotten.
     const waiting = new Set(all.filter((o) => o.status === "ready").map((o) => o.category));
+    toggle.classList.toggle("has-ready", waiting.size > 0);
+    toggle.querySelector(".sb-t-cr").textContent = `$${Math.floor(B.sim.players[B.me].credits).toLocaleString("en-AU")}`;
     const has = new Set(all.map((o) => o.category));
     for (const b of el.querySelectorAll("[data-tab]")) {
       b.hidden = b.dataset.tab === "beasts" && !has.has("beasts"); // only a side that breeds them sees the tab
@@ -264,7 +280,7 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     const v = app.cam.view();
     g.strokeStyle = "#ffffff";
     g.lineWidth = 1;
-    g.strokeRect(ox + (v.x0 - G.ox) * k, oy + (v.y0 - G.oy) * k, (v.x1 - v.x0 - SIDEBAR_W / app.cam.scale) * k, (v.y1 - v.y0) * k);
+    g.strokeRect(ox + (v.x0 - G.ox) * k, oy + (v.y0 - G.oy) * k, (v.x1 - v.x0 - sideW() / app.cam.scale) * k, (v.y1 - v.y0) * k);
     return { k, ox, oy };
   }
 
@@ -272,8 +288,10 @@ export function createSidebar(app, { onBuild, onCancel, onPlace, onRadar, onSurg
     el,
     /** The Repair button shows whether repair mode is on. */
     setRepair(on) { const r = el.querySelector(".sb-repair"); r.classList.toggle("on", !!on); r.setAttribute("aria-pressed", String(!!on)); },
-    show(B) { el.hidden = false; sig = ""; tab = "buildings"; update(B); },
-    hide() { el.hidden = true; document.body.classList.remove("battle-no-build"); },
+    show(B) { el.hidden = false; toggle.hidden = false; sig = ""; tab = "buildings"; update(B); },
+    /** Close the drawer (placing a building: the map needs the room). */
+    close() { setOpen(false); },
+    hide() { el.hidden = true; toggle.hidden = true; setOpen(false); document.body.classList.remove("battle-no-build"); },
     update, info, drawRadar,
     /** Tab / Shift+Tab: the next or previous build tab. */
     cycleTab(d = 1) {

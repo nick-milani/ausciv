@@ -19,7 +19,7 @@ import { mountHead, sayTime } from "./heads.js";
 import { createMusic } from "./music.js";
 import { staticNoise } from "./vhs.js";
 import { ESSAY_URL, USACIV_URL } from "../../app/links.js";
-import { esc } from "../../format.js";
+import { esc, forTouch, isTouch } from "../../format.js";
 import { villain } from "../../ui/villain.js";
 import { withSide } from "../../game/variants.js";
 import { lonLatToWorld } from "../../world.js";
@@ -101,7 +101,7 @@ export function install(app) {
   // The score (a synthesised placeholder until Nick's tracks; music.js), a mute button, and a pill while the browser
   // still waits for a click before it allows sound.
   const music = createMusic();
-  const pill = overlay("sound-pill", "🔇 Click anywhere for sound");
+  const pill = overlay("sound-pill", isTouch() ? "🔇 Tap for sound" : "🔇 Click anywhere for sound");
   pill.hidden = true;
   // Two switches, always labelled: the score, and the sound effects with the voices.
   const muteBtn = app.ui.addTopButton({ id: "btn-music", icon: "♫", label: "Music", title: "Music on or off", onClick: () => { music.ensure(); music.setMuted(!music.muted); } });
@@ -180,7 +180,7 @@ export function install(app) {
       const a = e.target.closest("[data-a]")?.dataset.a;
       if (a && actions[a]) { e.preventDefault(); actions[a](); }
     });
-    card.querySelector("button")?.focus();
+    card.querySelector("button")?.focus({ preventScroll: true }); card.scrollTop = 0;
     return card;
   }
   /** Into a campaign battle: one camera flight from wherever the map is (the continent) down to the battle's opening
@@ -283,7 +283,7 @@ export function install(app) {
           <h1 class="cs2-logo">AUSCIV</h1>
           <h2>${esc(C.prompt)}</h2>${C.detail ? `<p class="cs2-detail">${esc(C.detail)}</p>` : ""}
           <div class="cs2-sides">${side("left", C.left)}${side("right", C.right)}</div>
-          <p class="cs2-hint">Click a side, or ← → and Enter</p>
+          <p class="cs2-hint">${isTouch() ? "Tap a side" : "Click a side, or ← → and Enter"}</p>
         </div>${vents}</div>`);
       el.setAttribute("role", "dialog");
       el.setAttribute("aria-label", C.prompt);
@@ -359,7 +359,7 @@ export function install(app) {
     wasPaused = !!app.battle?.paused;
     app.battle?.pause?.(true);
     music.setHeld(true); // the menu is a pause everywhere: on the map and the briefing too, not just in a battle
-    menuEl.querySelector("button")?.focus();
+    menuEl.querySelector("button")?.focus({ preventScroll: true });
   }
   function closeMenu(resume = true) {
     if (menuEl.hidden) return;
@@ -535,7 +535,7 @@ export function install(app) {
       if (fresh && performance.now() < fresh.until) {
         const m = missionsOf().find((q) => q.id === fresh.id), w = m && markerAt(m);
         if (w) { const c = app.cam, home = c.scale; setTimeout(() => c.flyTo(w[0], w[1], home * 2.2, 1600), 400); }
-        if (m) setTimeout(() => app.ui.toast(`Mission ${m.n} is open: ${m.title}. Click its marker for the briefing.`), 900);
+        if (m) setTimeout(() => app.ui.toast(forTouch(`Mission ${m.n} is open: ${m.title}. Click its marker for the briefing.`)), 900);
       }
       const s = save.get();
       const ds = s.faction === "deepseam";
@@ -553,6 +553,7 @@ export function install(app) {
         ${missionList()}
         ${isDone(missionsOf()[0]) ? '<button class="btn" data-a="ending">The Thylacine (ending)</button>' : ""}`);
       campaignPanel.addEventListener("click", (e) => {
+        if (e.target.closest(".cp-story")) e.target.closest(".cp-story").classList.toggle("open"); // folded on a phone
         const b = e.target.closest("[data-a]"), a = b?.dataset.a;
         if (a === "brief") briefing(b.dataset.id);
         else if (a === "ending") battle("ending");
