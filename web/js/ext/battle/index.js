@@ -810,7 +810,7 @@ export function install(app) {
       if (!B.cinematic) { B.terrain.draw(ctx, vp, o.s); return; }
       // The dive: the battle map shows only where the player has explored (the shroud's own lumpy edges), fading in
       // as the camera closes (zoom 1.2 → 8); everything else fades evenly to the black shroud, so no rectangle shows.
-      const u = Math.min(1, Math.max(0, Math.log(o.s / 1.2) / Math.log(8 / 1.2)));
+      const u = Math.min(1, Math.max(0, Math.log(o.s / 2) / Math.log(6 / 2)));
       const a = u * u * (3 - 2 * u);
       if (a <= 0) return;
       const c = ctx.canvas, T = ctx.getTransform();
@@ -1087,7 +1087,8 @@ export function install(app) {
     draw(ctx, cam) {
       if (!B || B.hidden) return;
       // The cold open's dive: the shroud and the black beyond the map fade in as the camera closes on the battle.
-      const fade = B.cinematic ? Math.min(1, Math.max(0, Math.log(cam.scale / 1.5) / Math.log(12 / 1.5))) : 1;
+      const fu = B.cinematic ? Math.min(1, Math.max(0, Math.log(cam.scale / 3.5) / Math.log(10 / 3.5))) : 1;
+      const fade = fu * fu * (3 - 2 * fu); // the map stays bright through most of the dive, then hands over quickly
       if (fade <= 0) return;
       // While fading in (the dive), the shroud and the black beyond the map go onto one scratch layer at full strength,
       // overlapping a little, and that layer fades as one: two separate fades would leave a seam at the map's edge.
@@ -1132,6 +1133,11 @@ export function install(app) {
     // Hidden (the cold open's free roam): the battle waits unseen. No simulation and no forced redraws, so the
     // strategic map runs as light as plain usaciv; it starts when it is shown.
     if (B.hidden) { B.last = now; B.raf = requestAnimationFrame(loop); return; }
+    // The dive: the map's town labels and state names go once the camera closes in (they'd float over the battle).
+    if (B.cinematic) {
+      const far = app.cam.scale < 2.5;
+      if (B.diveChrome !== far) { B.diveChrome = far; app.setMapChrome({ labels: far, banners: far, base: true }); }
+    }
     pace(now);
     const dt = Math.min(0.25, (now - (B.last || now)) / 1000);
     B.last = now;
@@ -1279,6 +1285,8 @@ export function install(app) {
     }
     B.cinematic = !!params?.cinematic && !params?.load;
     B.hidden = !!params?.hidden;
+    document.body.classList.toggle("battle-cinematic", B.cinematic); // the top bar's battle numbers wait for the landing
+    B.diveChrome = null;
     if (B.cinematic) app.cam.limits = { min: 0.05, max: MAX_SCALE }; // one zoom range, Australia to the war rig
     else frameBattle();
     app.panels.close();
@@ -1311,6 +1319,7 @@ export function install(app) {
     app.emit("battle", { started: true, scenario: id });
   }
   function exit() {
+    document.body.classList.remove("battle-cinematic");
     if (B) cancelAnimationFrame(B.raf);
     app.lockCamera?.(false);
     if (B?.paused) app.emit("pause", { on: false });
@@ -1388,6 +1397,7 @@ export function install(app) {
     endCinematic() {
       if (!B?.cinematic) return;
       B.cinematic = false;
+      document.body.classList.remove("battle-cinematic");
       B.hidden = false;
       frameBattle();
       app.cam.clamp();
