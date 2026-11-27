@@ -1040,6 +1040,9 @@ body.repair-mode #map { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www
   box-shadow: 0 0 22px rgba(255,40,40,.35); }
 .intro-cta .live { margin-right: 10px; padding: 1px 7px; background: #c8102e; color: #fff; font: 700 13px var(--serif); letter-spacing: .12em; }
 .intro-cta b { color: #ff6a5a; }
+.intro-cta .cta-x { margin: -4px -6px -4px 12px; padding: 0 6px; border: 0; background: none; color: #ffb3a8; font: 400 20px/1 var(--sans);
+  cursor: pointer; vertical-align: middle; opacity: .75; }
+.intro-cta .cta-x:hover, .intro-cta .cta-x:focus-visible { opacity: 1; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .intro-target i, .intro-target span { animation: none; } }
 
 /* City card links (the nearest capital) */
