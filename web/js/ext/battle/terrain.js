@@ -17,7 +17,13 @@ export const LODS = [8, 32, 96, 192];
 const TILES = [16, 16, 8, 4]; // cells per tile side, per LOD (the close LODs use small tiles: 768 px square)
 const RASTER = [8, 24, 32, 32]; // px per cell of the raster base, per LOD (upscaled smoothly under the vector pass)
 const WARM_LODS = 2; // warm() paints every tile of LODs 0 and 1 (what the cold open's dive passes through)
-const CLOSE_CAP = 64; // close-LOD tiles kept (768 px square, ~2.4 MB each); the least recently drawn go first
+// Close-LOD tiles kept (768 px square, ~2.4 MB each); the least recently drawn go first. Phones and tablets keep fewer:
+// iOS Safari caps the memory all of a page's canvases may use, and a canvas past the cap comes back blank (the map
+// underneath showed through the battle as a blue block).
+const TOUCH = (() => { try { return matchMedia("(pointer: coarse)").matches; } catch { return false; } })();
+const CLOSE_CAP = TOUCH ? 24 : 64;
+/** Give a canvas's memory back at once (Safari frees it on a zero size, not when the canvas is merely dropped). */
+const release = (cv) => { if (cv) { cv.width = 0; cv.height = 0; } };
 
 // Desert theatre (the Pilbara).
 const DESERT = {
@@ -552,7 +558,7 @@ export function createTerrain(grid) {
     tiles.set(key, (cv = made || paintTile(lod, tx, ty)));
     if (lod >= WARM_LODS && ++close > CLOSE_CAP) {
       for (const k of tiles.keys()) {
-        if (+k[0] >= WARM_LODS) { tiles.delete(k); close--; break; }
+        if (+k[0] >= WARM_LODS) { release(tiles.get(k)); tiles.delete(k); close--; break; }
       }
     }
     return cv;
@@ -666,6 +672,8 @@ export function createTerrain(grid) {
     return { lods: LODS, count: timing.n.slice(), mean: timing.ms.map((t, i) => +(t / (timing.n[i] || 1)).toFixed(1)), max: timing.max.map((t) => +t.toFixed(1)) };
   }
 
-  const api = { draw, tiles, warm, warmAround, timings, onPaint: null, bounds: { x0: ox, y0: oy, x1: ox + W, y1: oy + H } };
+  /** The battle is over: every tile's memory goes back at once (iOS counts canvases until they are shrunk to nothing). */
+  function dispose() { for (const cv of tiles.values()) release(cv); tiles.clear(); close = 0; release(scratch); scratch = null; }
+  const api = { draw, tiles, warm, warmAround, timings, dispose, onPaint: null, bounds: { x0: ox, y0: oy, x1: ox + W, y1: oy + H } };
   return api;
 }

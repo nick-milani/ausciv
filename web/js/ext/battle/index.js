@@ -1265,7 +1265,9 @@ export function install(app) {
     app.cam.insets = { right: sideW() };
     app.setMapChrome({ labels: false, banners: false, base: false }); // the battle covers the map: don't paint it underneath
     document.body.classList.add("in-battle");
-    app.setPixelRatioCap(+localStorage.getItem(RES_KEY) || Infinity);
+    // A phone or tablet renders the battle at 2x at most (an iPhone's 3x triples the canvas memory iOS lets a page use).
+    const touch = (() => { try { return matchMedia("(pointer: coarse)").matches; } catch { return false; } })();
+    app.setPixelRatioCap(Math.min(+localStorage.getItem(RES_KEY) || Infinity, touch ? 2 : Infinity));
   }
   /** Adaptive resolution: if frames run slow (mean over ~2 s above 24 ms), drop the canvas from Retina 2x to 1.5x,
    *  then 1x; the step is remembered for the next battle. Throttled or hidden frames (> 250 ms) don't count, and nor
@@ -1368,9 +1370,11 @@ export function install(app) {
     if (B) cancelAnimationFrame(B.raf);
     app.lockCamera?.(false);
     if (B?.paused) app.emit("pause", { on: false });
+    const terrain = B?.terrain;
     B = null;
     for (const r of removers) r?.();
     removers = [];
+    terrain?.dispose(); // its layer is gone: hand the tiles' memory back now (iOS caps canvas memory per page)
     app.setInputHook(null);
     app.cam.bounds = null;
     app.cam.limits = null;
