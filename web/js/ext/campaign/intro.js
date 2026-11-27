@@ -265,7 +265,6 @@ export function playIntro(app, { music, startBattle }) {
     // call to action. Nothing happens until the player clicks it.
     await callToAction(target);
     kick(); // the player is on their way: paint the rest of the battle map at full speed
-    for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the tiles first
 
     // The strike: from here on the intro owns the screen. The click is the music's cue (the dramatic score from its top,
     // through the dive); the continent, the lock and the hit, then the timeline card (read at the player's own pace), then the dive.
@@ -276,8 +275,9 @@ export function playIntro(app, { music, startBattle }) {
     app.selectCity?.(null);
     const c0 = app.cam;
     c0.stop();
-    c0.flyTo(strikeView.x, strikeView.y, strikeView.s, 1600, { maxStep: 1 / 30 }); // over to the target, the same view for all
+    c0.flyTo(strikeView.x, strikeView.y, strikeView.s, 1600, { maxStep: 1 / 30 }); // over to the target at once, the same view for all
     while (c0.flight) await sleep(30);
+    for (let k = 0; k < 120 && !warmed; k++) await sleep(25); // a slow machine finishes the battle's tiles (under the flight) first
     await strike(target);
     await timeline(); // the lore, after Australia is hit and before the dive, read at the player's own pace
 
