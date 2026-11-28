@@ -445,6 +445,7 @@ export function install(app) {
       else if (ev.type === "sold" && mineEv) say(ev.kickback ? "Kickback received" : "Building sold", now, "", 1000);
       else if (ev.type === "surge" && mineEv) say("SURGE! Feel the vibe", now, "", 1000);
       else if (ev.type === "deploy-failed" && mineEv) say(`Can't deploy here: ${ev.reason.toLowerCase()}. Drive it to open ground`, now, "warn", 1500);
+      else if (ev.type === "robot" && mineEv) { say(ev.founded ? "Humanoid online: it is founding its own base" : "Humanoid online: it joins the robot works", now, "", 0); B.alertAt = [ev.x, ev.y]; }
       else if (ev.type === "unit-cap" && mineEv) say(`Unit limit reached (${ev.cap})`, now, "warn", 8000);
       else if (ev.type === "ore-depleted" && mineEv) { say("Ore field depleted: expand to a new field", now, "warn", 0); B.alertAt = [ev.x, ev.y]; }
       else if (ev.type === "no-ore" && mineEv) { say("No ore in reach: harvesters idle", now, "warn", 0); B.alertAt = [ev.x, ev.y]; }

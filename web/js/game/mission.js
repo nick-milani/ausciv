@@ -33,6 +33,8 @@
 //   {group: {name, count?, at?: [cx, cy], r?, owner?}}  at least `count` (1) living units of a scenario unit group
 //                                                     (unit "group"), all of them inside the circle when `at` is set
 //   {not: condition}
+// robots: {unit, ally, grant, hq?}: the player's `unit`s join the allied AI player `ally` (see stepRobots).
+// rogueWhen: a condition that brings the Core online at once (the ending), before its countdown runs out.
 // reinforcements: [{at (s) | after: objective id (+ delay s) | when: condition, owner, cell: [cx, cy], units: [[type, n], ...],
 //                   group?, say?, attack? (attack-move at the player's nearest building, or unit)}]
 //               spawn at a map edge or a road end; event {type: "reinforcements", owner, x, y, say}.
@@ -262,9 +264,41 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
       sim.event({ type: "reinforcements", owner: r.owner ?? me, x, y, say: r.say || null });
     }
   }
+  // Humanoids (def.robots: {unit, ally, grant, hq}): each one the player trains joins an allied AI player, bringing it
+  // `grant` credits; the first founds that ally's base (its HQ goes up beside the robot), the rest feed and fight for it.
+  function stepRobots() {
+    const R = def.robots;
+    for (const e of sim.entities) {
+      if (e.owner !== me || e.type !== R.unit || e.hp <= 0) continue;
+      const A = sim.player(R.ally);
+      e.owner = R.ally;
+      e.order = null; e.guard = [e.x, e.y];
+      A.credits += R.grant || 0;
+      let founded = false;
+      if (!sim.entities.some((b) => b.owner === R.ally && b.kind === "building" && role(b) === "hq")) {
+        const G = sim.grid, hq = R.hq || "site_office", [w, h] = sim.tech.buildings[hq].size;
+        // A little way off from the player's base, towards open ground: the nearest spot that fits, 6 to 16 cells out.
+        const cx0 = Math.round(e.x - G.ox), cy0 = Math.round(e.y - G.oy);
+        outer: for (let r = 6; r <= 16; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          if (!sim.canPlace(R.ally, hq, cx0 + dx, cy0 + dy).ok) continue;
+          // room around it for a base
+          let room = true;
+          for (const [ax, ay] of [[-4, 0], [w + 3, 0], [0, -4], [0, h + 3]]) if (!G.passable(G.cellAt(G.ox + cx0 + dx + ax + 0.5, G.oy + cy0 + dy + ay + 0.5))) room = false;
+          if (!room) continue;
+          sim.spawnBuilding({ type: hq, owner: R.ally, cx: cx0 + dx, cy: cy0 + dy });
+          founded = true;
+          break outer;
+        }
+      }
+      sim.event({ type: "robot", owner: me, id: e.id, x: e.x, y: e.y, founded });
+    }
+  }
   function tick() {
     if (result) return;
     if (phase === "rogue") return stepRogue();
+    if (def.robots && sim.tick % 10 === 5) stepRobots();
+    if (def.rogueWhen && sim.tick % CHECK_EVERY === 0 && check(def.rogueWhen)) return startRogue();
     if (arrivals.length && sim.tick % 10 === 0) stepArrivals();
     if (landings.length) stepLandings();
     if (reinf) stepReinforcements();

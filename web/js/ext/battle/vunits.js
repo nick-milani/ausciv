@@ -24,7 +24,7 @@ const INK = "rgba(16,10,6,.9)";
 // --- infantry ------------------------------------------------------------------------------------------------------------
 
 const KIND = {
-  security_crew: "crew", heavy_infantry: "heavy", private_security: "security", lobbyist: "lobbyist",
+  security_crew: "crew", heavy_infantry: "heavy", private_security: "security", lobbyist: "lobbyist", humanoid: "robot",
 };
 
 /** One soldier, feet at (0, 0) in the current transform, ~0.42 km tall. */
@@ -34,7 +34,8 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
   const back = fy < -0.45, front = fy > 0.45;
   const ph = t * 9 + seed * 3;
   const step = moving ? Math.sin(ph) : 0;
-  const heavy = kind === "heavy", suit = kind === "lobbyist", sec = kind === "security";
+  const heavy = kind === "heavy", suit = kind === "lobbyist", sec = kind === "security", bot = kind === "robot";
+  const flesh = bot ? [186, 196, 208] : SKIN[skin]; // a Humanoid is brushed steel all over, with a cyan visor
   // Idle life: breathing, a weight shift, now and then a glance the other way.
   const breathe = moving ? 0 : Math.sin(t * 2.2 + seed) * 0.006;
   const glance = !moving && Math.sin(t * 0.37 + seed * 5) > 0.93 ? -1 : 1;
@@ -46,7 +47,7 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
   g.scale(side, 1);
   g.rotate((recoil * 0.12 + stagger * 0.15) * -1);
   g.lineJoin = "round"; g.lineCap = "round";
-  const cloth = heavy ? shade(F.cloth, -0.15) : sec ? [34, 34, 40] : suit ? [24, 24, 28] : F.cloth;
+  const cloth = bot ? [150, 160, 174] : heavy ? shade(F.cloth, -0.15) : sec ? [34, 34, 40] : suit ? [24, 24, 28] : F.cloth;
   // Legs and boots: a real stride side-on, knees lifting front-on.
   for (const [k, ox] of [[-1, -0.028], [1, 0.028]]) {
     // Side-on, a planted foot slides back at exactly the ground's speed (half a cycle covers half a stride: 2 x 0.085 =
@@ -111,12 +112,12 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
     muzzle(g, px, x1 + 0.01, y1, front ? -0.5 : 0, shotAge, 0.07);
   }
   if (!suit) {
-    g.fillStyle = css(SKIN[skin]);
+    g.fillStyle = css(flesh);
     if (!back) for (const ax of [0.02, 0.07]) { g.beginPath(); g.arc((heavy ? ax - 0.03 : ax) - kick, heavy ? -0.37 : -0.245 + swing, 0.022, 0, TAU); g.fill(); }
   }
   // Head: face unless we see the back; helmet (or hair, for a lobbyist) with a lit crown; it bounces a beat late.
   const hb = moving ? Math.abs(Math.cos(ph - 0.6)) * 0.008 : 0;
-  g.fillStyle = css(SKIN[skin]); g.beginPath(); g.arc(0.005, -0.385 - breathe, 0.045, 0, TAU); g.fill();
+  g.fillStyle = css(flesh); g.beginPath(); g.arc(0.005, -0.385 - breathe, 0.045, 0, TAU); g.fill();
   g.strokeStyle = INK; g.lineWidth = px * 0.9; g.stroke();
   if (!back) {
     g.fillStyle = "#1a120c";
@@ -127,11 +128,17 @@ function soldier(g, px, t, kind, dir, F, skin, { moving, shotAge = 9, hitAge = 9
     g.fillStyle = ["#1a120c", "#5a3a22", "#c9a060"][skin % 3]; g.beginPath(); g.ellipse(-0.004, -0.415 - breathe, 0.05, 0.03, 0, Math.PI, 0); g.fill();
     if (!back) { g.fillStyle = "#08080a"; g.fillRect(-0.02, -0.395, 0.05, 0.012); } // sunglasses
   } else {
-    const helm = heavy ? shade(F.dark, 0.2) : sec ? [24, 24, 28] : [238, 236, 226]; // crew: a white hard hat
+    const helm = bot ? [208, 216, 226] : heavy ? shade(F.dark, 0.2) : sec ? [24, 24, 28] : [238, 236, 226]; // crew: a white hard hat
     const hg = g.createRadialGradient(-0.02, -0.43 - hb, 0, 0, -0.41 - hb, 0.06);
     hg.addColorStop(0, css(shade(helm, 0.45))); hg.addColorStop(1, css(shade(helm, -0.3)));
     g.fillStyle = hg; g.beginPath(); g.ellipse(0, -0.405 - hb - breathe, 0.056, 0.04, 0, Math.PI, 0); g.lineTo(0.062, -0.4 - hb); g.lineTo(-0.062, -0.4 - hb); g.closePath(); g.fill(); g.stroke();
     if (heavy || sec) { g.fillStyle = css(F.trim); g.fillRect(-0.02, -0.406 - hb, 0.064, 0.014); }
+    if (bot && !back) { // the visor: a glowing cyan bar, and a chest light
+      g.fillStyle = "#36e0ff"; g.shadowColor = "#36e0ff"; g.shadowBlur = px * 6;
+      g.fillRect(front ? -0.03 : 0, -0.392 - breathe, front ? 0.07 : 0.045, 0.012);
+      g.beginPath(); g.arc(0.012, -0.28, 0.012, 0, TAU); g.fill();
+      g.shadowBlur = 0;
+    }
   }
   g.restore();
   // A puff of dust at each footfall.

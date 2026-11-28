@@ -139,6 +139,8 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     // (economy.retainer, for the Deep Seam's commander; a scenario can set players[k].retainer). It keeps the Deep
     // Seam's campaign as rich per trip as the Collective's processors; only the Collective climbs to the 10x fab.
     P.retainer = p.retainer ?? (p.human && (p.faction || "collective") === "deepseam" ? eco.retainer || 0 : 0);
+    if (p.unitCap != null) P.unitCap = p.unitCap;
+    if (p.shareSight) P.shareSight = true;
     if (p.notYet) { P.notYet = new Set(p.notYet.items || []); P.notYetWhy = p.notYet.why || "Not yet"; }
     owners.add(p.id);
   }
@@ -277,7 +279,9 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
     for (const e of entities) if (e.owner === owner && e.kind !== "building" && e.hp > 0) n += 1 + (e.cargo?.length || 0);
     return n;
   }
-  const atCap = (owner) => eco.unit_cap > 0 && unitCount(owner) >= eco.unit_cap;
+  // A scenario player can carry its own cap (players[k].unitCap): AI sides in a big battle keep the frame rate.
+  const capOf = (owner) => player(owner).unitCap ?? eco.unit_cap;
+  const atCap = (owner) => capOf(owner) > 0 && unitCount(owner) >= capOf(owner);
 
   function options(owner) {
     const P = player(owner);
@@ -394,8 +398,13 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
       const R = regionsOf(bare);
       if (R[from] >= 0 && R[to] >= 0 && R[from] !== R[to]) { const near = nearestInRegion(bare, R, to, R[from]); if (near >= 0) { to = L.nearestPassable(near); [tx, ty] = grid.center(to); } }
     }
+    // A route that failed is not searched again for two seconds (a failed A* walks the whole reachable map, and a unit
+    // that keeps asking, a harvester walled off from its dock or a chaser after something it can't reach, would do it
+    // every tick).
+    if (e.noPath && e.noPath.to === to && tick < e.noPath.until) return false;
     const cells = smoothPath(L, findPath(L, from, to));
-    if (!cells) { e.path = null; e.moving = false; return false; }
+    if (!cells) { e.path = null; e.moving = false; e.noPath = { to, until: tick + 40 }; return false; }
+    e.noPath = null;
     const pts = cells.slice(1).map((c) => grid.center(c));
     if (pts.length) pts[pts.length - 1] = grid.cellAt(tx, ty) === to ? [tx, ty] : grid.center(to);
     else pts.push(grid.cellAt(tx, ty) === to ? [tx, ty] : grid.center(to));
@@ -1277,6 +1286,16 @@ export function createSim({ map, unitTypes, scenario, seed = 1, techtree = null 
         const c = y * grid.W + x;
         f.visible[c] = 1;
         f.explored[c] = 1;
+      }
+    }
+    // An ally that shares its sight (players[k].shareSight): its teammates see what it sees.
+    for (const A of Object.values(players)) {
+      if (!A.shareSight) continue;
+      const fa = fogFor(A.id);
+      for (const B2 of Object.values(players)) {
+        if (B2.id === A.id || B2.team !== A.team) continue;
+        const fb = fogFor(B2.id);
+        for (let c = 0; c < fa.visible.length; c++) if (fa.visible[c]) { fb.visible[c] = 1; fb.explored[c] = 1; }
       }
     }
     fogVersion++;

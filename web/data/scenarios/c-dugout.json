@@ -10,7 +10,13 @@
       "faction": "collective",
       "name": "The Collective",
       "human": true,
-      "credits": 5000
+      "credits": 5000,
+      "notYet": {
+        "items": [
+          "humanoid"
+        ],
+        "why": "Not yet: the Humanoid needs the Thylacine awake."
+      }
     },
     {
       "id": 1,
@@ -862,5 +868,8 @@
       "ref": "assets/cutscenes/cast/harrow.png"
     }
   },
-  "music": {"src": "assets/music/last-stand.mp3", "start": 0}
+  "music": {
+    "src": "assets/music/last-stand.mp3",
+    "start": 0
+  }
 }

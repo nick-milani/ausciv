@@ -683,6 +683,8 @@ export function install(app) {
       } else if (missionById(ev.scenario)) {
         await missionEnd(ev, r);
       } else if (ev.scenario === "ending") {
+        // Losing the Core before it wakes is a loss like any other: try again. Only the Thylacine's waking is the ending.
+        if (!r.ending) return retryCard("The Core is lost", r.reason, "ending");
         save.set({ endingSeen: true, stats: { ending: ev.stats } });
         await new Promise((res) => setTimeout(res, 1900)); // the static plays out
         await cutscene("ending");

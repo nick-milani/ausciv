@@ -647,6 +647,19 @@
         "motor_pool"
       ],
       "faction": "deepseam"
+    },
+    "humanoid": {
+      "name": "Humanoid",
+      "category": "infantry",
+      "cost": 1500,
+      "time": 14,
+      "prereq": [
+        "workers_camp",
+        "data_centre",
+        "mythic_core"
+      ],
+      "faction": "collective",
+      "note": "Needs the AI Core: the newest thing we have ever made. A robot that builds robots. Each one founds or feeds its own allied base."
     }
   },
   "research": {

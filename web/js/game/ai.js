@@ -156,7 +156,8 @@ export function createAI(sim, owner, opts = {}) {
   }
 
   function attack() {
-    const w = waves[nextWave];
+    // endless (an ally that never runs out of plans): past the list, the last wave repeats.
+    const w = waves[nextWave] || (opts.endless ? waves[waves.length - 1] : null);
     if (!w || secs() < w.at) return;
     const home = hq();
     const ready = combat().filter((e) => !e.wave && !e.retreating);
@@ -175,7 +176,8 @@ export function createAI(sim, owner, opts = {}) {
   }
 
   function defend() {
-    const hit = sim.events.find((ev) => ev.type === "attacked" && ev.owner === owner);
+    // defendAllies: a teammate's building under attack is answered like its own.
+    const hit = sim.events.find((ev) => ev.type === "attacked" && (ev.owner === owner || (opts.defendAllies && sim.ofTeam(ev.owner, owner))));
     if (!hit || secs() - defendAt < 5) return;
     defendAt = secs();
     const ids = combat().filter((e) => !e.wave && !e.target && e.weapon).map((e) => e.id);
@@ -197,6 +199,8 @@ export function createAI(sim, owner, opts = {}) {
     if (P.defeated || P.autopilot === false || P.locked) return; // the human took over, or the Core has the stack
     defend(); // every tick: an attack is answered at once
     if ((step++ + owner) % THINK) return;
+    // endless: a wave's survivors with nothing left to do go back in the pool for the next one.
+    if (opts.endless) for (const e of combat()) if (e.wave && !e.moving && !e.order && !e.target) e.wave = 0;
     const camp = mine().find((e) => e.type === "mobile_camp");
     if (camp && !hq()) { sim.issue({ type: "deploy", id: camp.id }); return; }
     buildings();

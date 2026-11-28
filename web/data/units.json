@@ -398,6 +398,29 @@
         "splash": 0.6
       },
       "note": "An ore carrier with a deck gun, leased from the landlord on a bareboat charter. It shells the beach until someone sinks it. Water only."
+    },
+    "humanoid": {
+      "name": "Humanoid",
+      "faction": "collective",
+      "kind": "infantry",
+      "speed": 1.4,
+      "sight": 7,
+      "radius": 0.2,
+      "hp": 460,
+      "armour": "heavy",
+      "weapon": {
+        "damage": 26,
+        "range": 3.6,
+        "rof": 2.2,
+        "projectile": "bullet",
+        "vs": {
+          "light": 1.0,
+          "heavy": 1.0,
+          "drone": 1.0,
+          "structure": 1.1
+        }
+      },
+      "note": "The Thylacine's hands: a robot built by robots. It walks off, founds its own base and fights beside you. It does not make mistakes."
     }
   },
   "armour": {

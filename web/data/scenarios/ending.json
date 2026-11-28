@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "ending",
-  "name": "Ending: the Core",
+  "name": "The Thylacine",
   "map": "pilbara",
   "seed": 7,
   "rules": {
@@ -13,26 +13,130 @@
       "faction": "collective",
       "name": "The Collective",
       "human": true,
-      "credits": 6000
+      "credits": 14000
     },
     {
       "id": 1,
       "faction": "deepseam",
       "name": "The Deep Seam",
       "human": false,
-      "credits": 4000,
+      "credits": 35000,
+      "unitCap": 95,
       "ai": {
-        "buildOrder": [],
+        "buildOrder": [
+          "defence",
+          "defence",
+          "power",
+          "defence",
+          "defence"
+        ],
+        "army": {
+          "infantry": [
+            "private_security",
+            "private_security",
+            "lobbyist"
+          ],
+          "vehicles": [
+            "drill_tank",
+            "branded_drone",
+            "drill_tank"
+          ]
+        },
         "waves": [
           {
-            "at": 10,
-            "size": 4
+            "at": 180,
+            "size": 5
           },
           {
-            "at": 40,
+            "at": 280,
+            "size": 5
+          },
+          {
+            "at": 380,
             "size": 6
+          },
+          {
+            "at": 480,
+            "size": 7
+          },
+          {
+            "at": 580,
+            "size": 7
+          },
+          {
+            "at": 680,
+            "size": 8
+          },
+          {
+            "at": 780,
+            "size": 9
+          },
+          {
+            "at": 880,
+            "size": 9
+          },
+          {
+            "at": 980,
+            "size": 10
+          },
+          {
+            "at": 1080,
+            "size": 11
+          },
+          {
+            "at": 1180,
+            "size": 12
+          },
+          {
+            "at": 1280,
+            "size": 12
+          },
+          {
+            "at": 1380,
+            "size": 13
+          },
+          {
+            "at": 1480,
+            "size": 14
           }
         ]
+      }
+    },
+    {
+      "id": 2,
+      "faction": "collective",
+      "name": "The Thylacine's hands",
+      "team": 0,
+      "credits": 0,
+      "unitCap": 45,
+      "shareSight": true,
+      "ai": {
+        "buildOrder": [
+          "power",
+          "refinery",
+          "barracks",
+          "factory",
+          "defence",
+          "power",
+          "defence",
+          "lab",
+          "factory",
+          "power",
+          "defence",
+          "refinery",
+          "defence",
+          "power",
+          "barracks",
+          "defence"
+        ],
+        "waves": [
+          {
+            "at": 0,
+            "size": 8
+          }
+        ],
+        "endless": true,
+        "defendAllies": true
       }
     }
   ],
@@ -45,9 +149,9 @@
   },
   "reveal": [
     [
-      60,
-      40,
-      40
+      36,
+      42,
+      26
     ]
   ],
   "deposits": [
@@ -57,8 +161,35 @@
         38,
         50
       ],
+      "radius": 3.4,
+      "richness": 1400
+    },
+    {
+      "kind": "lithium",
+      "cell": [
+        26,
+        54
+      ],
       "radius": 3,
-      "richness": 900
+      "richness": 1200
+    },
+    {
+      "kind": "copper",
+      "cell": [
+        50,
+        30
+      ],
+      "radius": 3,
+      "richness": 1200
+    },
+    {
+      "kind": "iron",
+      "cell": [
+        52,
+        56
+      ],
+      "radius": 3,
+      "richness": 1200
     }
   ],
   "buildings": [
@@ -186,7 +317,7 @@
       "type": "compact_hq",
       "owner": 1,
       "cell": [
-        92,
+        94,
         30
       ]
     },
@@ -194,32 +325,64 @@
       "type": "gas_plant",
       "owner": 1,
       "cell": [
-        88,
-        30
+        89,
+        26
       ]
     },
     {
       "type": "gas_plant",
       "owner": 1,
       "cell": [
-        88,
-        34
+        89,
+        31
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        99,
+        26
       ]
     },
     {
       "type": "security_office",
       "owner": 1,
       "cell": [
-        96,
-        30
+        99,
+        31
       ]
     },
     {
       "type": "motor_pool",
       "owner": 1,
       "cell": [
-        92,
-        34
+        94,
+        35
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 1,
+      "cell": [
+        89,
+        36
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 1,
+      "cell": [
+        99,
+        36
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        94,
+        24
       ]
     },
     {
@@ -227,7 +390,599 @@
       "owner": 1,
       "cell": [
         86,
-        38
+        28
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        86,
+        34
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        102,
+        28
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        102,
+        34
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        94,
+        39
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        94,
+        21
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        85,
+        23
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        85,
+        39
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        103,
+        23
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        103,
+        39
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        100,
+        68
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        95,
+        64
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        93,
+        68
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        105,
+        64
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        105,
+        69
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        100,
+        73
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 1,
+      "cell": [
+        96,
+        73
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 1,
+      "cell": [
+        105,
+        74
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        99,
+        61
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        92,
+        66
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        92,
+        72
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        108,
+        66
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        108,
+        72
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        99,
+        76
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        100,
+        59
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        91,
+        61
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        90,
+        76
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        109,
+        61
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        109,
+        77
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        61,
+        77
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        56,
+        75
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        56,
+        78
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        64,
+        74
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        66,
+        78
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        61,
+        82
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 1,
+      "cell": [
+        56,
+        83
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 1,
+      "cell": [
+        66,
+        83
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        61,
+        71
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        53,
+        75
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        53,
+        81
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        69,
+        74
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        69,
+        81
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        61,
+        86
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        61,
+        68
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        51,
+        71
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        52,
+        86
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        70,
+        70
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        69,
+        85
+      ]
+    },
+    {
+      "type": "compact_hq",
+      "owner": 1,
+      "cell": [
+        116,
+        48
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        111,
+        44
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        111,
+        49
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        121,
+        44
+      ]
+    },
+    {
+      "type": "security_office",
+      "owner": 1,
+      "cell": [
+        121,
+        49
+      ]
+    },
+    {
+      "type": "motor_pool",
+      "owner": 1,
+      "cell": [
+        116,
+        53
+      ]
+    },
+    {
+      "type": "gene_vat",
+      "owner": 1,
+      "cell": [
+        111,
+        54
+      ]
+    },
+    {
+      "type": "billboard",
+      "owner": 1,
+      "cell": [
+        121,
+        54
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        116,
+        42
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        108,
+        46
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        108,
+        52
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        124,
+        46
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        124,
+        52
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        116,
+        57
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        116,
+        39
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        107,
+        41
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        107,
+        57
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        125,
+        41
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        125,
+        57
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        14,
+        36
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        14,
+        39
+      ]
+    },
+    {
+      "type": "solar_farm",
+      "owner": 0,
+      "cell": [
+        14,
+        42
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        42,
+        34
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        42,
+        48
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        38,
+        50
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        30,
+        32
+      ]
+    },
+    {
+      "type": "turret",
+      "owner": 0,
+      "cell": [
+        43,
+        40
       ]
     }
   ],
@@ -239,7 +994,7 @@
         44.5,
         41.5
       ],
-      "count": 4
+      "count": 6
     },
     {
       "type": "heavy_infantry",
@@ -248,7 +1003,7 @@
         44.5,
         45.5
       ],
-      "count": 4
+      "count": 6
     },
     {
       "type": "security_crew",
@@ -257,7 +1012,7 @@
         47.5,
         43.5
       ],
-      "count": 4
+      "count": 6
     },
     {
       "type": "haul_crawler",
@@ -272,16 +1027,259 @@
       "owner": 1,
       "cell": [
         84.5,
-        36.5
+        30.5
       ],
-      "count": 4
+      "count": 3
     },
     {
       "type": "private_security",
       "owner": 1,
       "cell": [
+        83.5,
+        33.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "croc_dozer",
+      "owner": 1,
+      "cell": [
         84.5,
-        40.5
+        26.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "emu",
+      "owner": 1,
+      "cell": [
+        82.5,
+        36.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "branded_drone",
+      "owner": 1,
+      "cell": [
+        94.5,
+        19.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "good_boy",
+      "owner": 1,
+      "cell": [
+        85.5,
+        38.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "drop_bear",
+      "owner": 1,
+      "cell": [
+        97.5,
+        20.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        90.5,
+        68.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        89.5,
+        71.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "croc_dozer",
+      "owner": 1,
+      "cell": [
+        90.5,
+        64.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "emu",
+      "owner": 1,
+      "cell": [
+        88.5,
+        74.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "branded_drone",
+      "owner": 1,
+      "cell": [
+        100.5,
+        57.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "good_boy",
+      "owner": 1,
+      "cell": [
+        91.5,
+        76.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "drop_bear",
+      "owner": 1,
+      "cell": [
+        103.5,
+        58.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        51.5,
+        77.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        50.5,
+        80.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "croc_dozer",
+      "owner": 1,
+      "cell": [
+        50.5,
+        72.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "emu",
+      "owner": 1,
+      "cell": [
+        49.5,
+        83.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "branded_drone",
+      "owner": 1,
+      "cell": [
+        61.5,
+        66.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "good_boy",
+      "owner": 1,
+      "cell": [
+        52.5,
+        85.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "drop_bear",
+      "owner": 1,
+      "cell": [
+        64.5,
+        67.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        106.5,
+        48.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "private_security",
+      "owner": 1,
+      "cell": [
+        105.5,
+        51.5
+      ],
+      "count": 5
+    },
+    {
+      "type": "croc_dozer",
+      "owner": 1,
+      "cell": [
+        106.5,
+        44.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "emu",
+      "owner": 1,
+      "cell": [
+        104.5,
+        54.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "branded_drone",
+      "owner": 1,
+      "cell": [
+        116.5,
+        37.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "good_boy",
+      "owner": 1,
+      "cell": [
+        107.5,
+        56.5
+      ],
+      "count": 3
+    },
+    {
+      "type": "drop_bear",
+      "owner": 1,
+      "cell": [
+        119.5,
+        38.5
+      ],
+      "count": 1
+    },
+    {
+      "type": "ute",
+      "owner": 0,
+      "cell": [
+        46.5,
+        39.5
       ],
       "count": 4
     }
@@ -289,21 +1287,265 @@
   "mission": {
     "objectives": [
       {
-        "id": "hold",
-        "text": "Hold the base until the Core is online",
+        "id": "robots",
+        "text": "Train a Humanoid (Crew tab): the robot that builds robots. It founds its own base",
+        "optional": true,
         "when": {
-          "after": 9999
-        },
-        "optional": true
+          "owns": {
+            "role": "hq",
+            "owner": 2
+          }
+        }
+      },
+      {
+        "id": "hq",
+        "text": "Break the Deep Seam for good: destroy all four of its headquarters",
+        "optional": true,
+        "when": {
+          "destroyed": {
+            "type": "compact_hq",
+            "owner": 1
+          }
+        }
+      },
+      {
+        "id": "core",
+        "text": "Keep the AI Core standing until the Thylacine wakes",
+        "optional": true,
+        "when": {
+          "after": 99999
+        }
       }
     ],
     "countdown": {
-      "label": "The Thylacine",
+      "label": "The Thylacine wakes",
       "owner": 0,
-      "seconds": 60,
+      "seconds": 1500,
       "onExpire": "rogue"
     },
-    "noLose": true
+    "rogueWhen": {
+      "destroyed": {
+        "type": "compact_hq",
+        "owner": 1
+      }
+    },
+    "robots": {
+      "unit": "humanoid",
+      "ally": 2,
+      "grant": 1500,
+      "hq": "site_office"
+    },
+    "loseWhen": {
+      "destroyed": {
+        "type": "mythic_core",
+        "owner": 0
+      }
+    },
+    "loseWhenText": "The Core is rubble. The Thylacine never wakes, and the Deep Seam's landlord sends an invoice for the crater.",
+    "loseTitle": "The Core is lost",
+    "noLose": true,
+    "reinforcements": [
+      {
+        "at": 200,
+        "owner": 1,
+        "cell": [
+          125,
+          48
+        ],
+        "units": [
+          [
+            "branded_drone",
+            5
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the east"
+      },
+      {
+        "at": 330,
+        "owner": 1,
+        "cell": [
+          70,
+          2
+        ],
+        "units": [
+          [
+            "drop_bear",
+            3
+          ],
+          [
+            "good_boy",
+            4
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the north"
+      },
+      {
+        "at": 460,
+        "owner": 1,
+        "cell": [
+          80,
+          93
+        ],
+        "units": [
+          [
+            "emu",
+            5
+          ],
+          [
+            "drill_tank",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the south"
+      },
+      {
+        "at": 590,
+        "owner": 1,
+        "cell": [
+          120,
+          8
+        ],
+        "units": [
+          [
+            "branded_drone",
+            6
+          ],
+          [
+            "croc_dozer",
+            1
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the north-east"
+      },
+      {
+        "at": 720,
+        "owner": 1,
+        "cell": [
+          120,
+          88
+        ],
+        "units": [
+          [
+            "drill_tank",
+            3
+          ],
+          [
+            "private_security",
+            6
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the south-east"
+      },
+      {
+        "at": 850,
+        "owner": 1,
+        "cell": [
+          125,
+          48
+        ],
+        "units": [
+          [
+            "drop_bear",
+            4
+          ],
+          [
+            "branded_drone",
+            6
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the east"
+      },
+      {
+        "at": 980,
+        "owner": 1,
+        "cell": [
+          70,
+          2
+        ],
+        "units": [
+          [
+            "croc_dozer",
+            2
+          ],
+          [
+            "emu",
+            6
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the north"
+      },
+      {
+        "at": 1110,
+        "owner": 1,
+        "cell": [
+          80,
+          93
+        ],
+        "units": [
+          [
+            "branded_drone",
+            8
+          ],
+          [
+            "drill_tank",
+            3
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the south"
+      },
+      {
+        "at": 1240,
+        "owner": 1,
+        "cell": [
+          120,
+          8
+        ],
+        "units": [
+          [
+            "drop_bear",
+            5
+          ],
+          [
+            "good_boy",
+            6
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the north-east"
+      },
+      {
+        "at": 1370,
+        "owner": 1,
+        "cell": [
+          125,
+          48
+        ],
+        "units": [
+          [
+            "drill_tank",
+            4
+          ],
+          [
+            "branded_drone",
+            8
+          ],
+          [
+            "croc_dozer",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Deep Seam column from the east"
+      }
+    ]
   },
   "cutscenes": {
     "ending": {
@@ -379,5 +1621,31 @@
   "music": {
     "src": "assets/music/neon-foundry.mp3",
     "start": 0
-  }
+  },
+  "tutorial": [
+    {
+      "text": "This is everything we have built, Commander, and the newest of it is the Humanoid: a robot that builds robots. Open the Crew tab and train one.",
+      "done": {
+        "owns": {
+          "role": "hq",
+          "owner": 2
+        }
+      }
+    },
+    {
+      "text": "Look at it go. It founds its own base, runs it and fights beside us, and it does not make mistakes. Every Humanoid you train makes that base richer and its army bigger. Keep them coming.",
+      "done": {
+        "after": 240
+      }
+    },
+    {
+      "text": "The Deep Seam has four headquarters east and south, and more troops than we have ever seen. Break all four. The robots will go with you.",
+      "done": {
+        "destroyed": {
+          "type": "compact_hq",
+          "owner": 1
+        }
+      }
+    }
+  ]
 }

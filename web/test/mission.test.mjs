@@ -125,10 +125,12 @@ test("Mission 1 is lost when the countdown to Core Zero's node runs out", () => 
 });
 
 test("the ending: the Core comes online, locks every build queue, destroys the rivals first, then everything, then static", () => {
-  const { sim, mission } = boot("ending");
+  // The ending's own clock is 25 minutes (or the fall of the Deep Seam's four headquarters); here it runs in 60 s, and
+  // the Deep Seam's raids are off so the Core is still standing when it wakes.
+  const { sim, mission } = boot("ending", (sc) => { sc.mission.countdown.seconds = 60; sc.mission.reinforcements = []; sc.players[1].ai.waves = []; return sc; });
   const order = [];
   let online = -1, staticAt = -1;
-  for (let t = 0; t < 200 * TICK_HZ && !mission.result; t++) {
+  for (let t = 0; t < 400 * TICK_HZ && !mission.result; t++) {
     sim.step();
     for (const ev of sim.events) {
       if (ev.type === "core-online") online = sim.tick;
@@ -216,4 +218,21 @@ test("Portland, Brownout: the Deep Seam lands from the sea and blacks out the da
   for (const e of [...b.sim.entities]) if (e.owner === 0) b.sim.damage(e, e.hp + 1, { owner: 1, kind: "shell", from: 0 });
   for (let t = 0; t < 40 && !b.mission.result; t++) b.sim.step();
   assert.equal(b.mission.result?.won, false, "nobody left ashore or afloat: lost");
+});
+
+test("the Humanoid: trained by the player, it joins the allied robot player, founds its base, and that base builds itself", () => {
+  const { sim, mission } = boot("ending", (sc) => { sc.mission.reinforcements = []; sc.players[1].ai.waves = []; return sc; });
+  assert.equal(sim.options(0).find((o) => o.item === "humanoid").status, "available", "the AI Core unlocks it");
+  sim.issue({ type: "build", owner: 0, item: "humanoid", n: 2 });
+  let founded = 0, joined = 0;
+  for (let t = 0; t < 150 * TICK_HZ; t++) { sim.step(); for (const ev of sim.events) if (ev.type === "robot") { joined++; if (ev.founded) founded++; } }
+  assert.equal(joined, 2, "both walked off to the ally");
+  assert.equal(founded, 1, "the first founded the base");
+  const ally = sim.entities.filter((e) => e.owner === 2);
+  assert.equal(ally.filter((e) => e.type === "humanoid").length, 2);
+  assert.ok(ally.filter((e) => e.kind === "building").length >= 4, `the robots built a base (${ally.filter((e) => e.kind === "building").map((e) => e.type)})`);
+  assert.ok(mission.objectives.find((o) => o.id === "robots").done);
+  // Elsewhere the Humanoid is locked: no AI Core, no robots.
+  const m1 = boot("mission1");
+  assert.equal(m1.sim.options(0).find((o) => o.item === "humanoid").status, "locked");
 });
