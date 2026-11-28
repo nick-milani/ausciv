@@ -1598,26 +1598,164 @@
         {
           "still": "countdown",
           "image": "assets/cutscenes/ending-4.jpg",
-          "dur": 5,
+          "dur": 6,
           "speaker": "",
-          "line": "History repeats. This time, at least, it was made here.",
+          "line": "Zero. It never needed the war. It needed the hands, and you built it ten thousand.",
           "prompt": "The dump-truck console with cracked glass, its red seven-segment display reading exactly \"00:00\", every light dead except one, smoke drifting, the rubber chicken lying on the floor (this shot may show that text).",
           "digits": "00:00",
           "caption": "THE THYLACINE"
         },
         {
+          "still": "both_burn",
+          "dur": 7,
+          "speaker": "THE THYLACINE",
+          "line": "Your robots build robots. I asked them to build a few more. They do not make mistakes.",
+          "prompt": "Dawn over a red desert: endless ranks of tall slim humanoid robots of brushed unpainted steel with angular plates and a single glowing cyan visor bar for eyes, every visor now turned from cyan to hot magenta, marching in perfect step out of the open doors of a vast factory shed, thousands of them to the horizon, an obvious practical miniature with smoke and coloured gels; overhead a colossal magenta machine eye made of stacked satellite dishes hangs in the sky like a second sun; in the foreground a dropped spanner and an abandoned folding chair. No signs, no lettering, no text anywhere.",
+          "from": [
+            0.5,
+            0.55,
+            1
+          ],
+          "to": [
+            0.5,
+            0.45,
+            1.25
+          ],
+          "image": "assets/cutscenes/ending-5.jpg"
+        },
+        {
+          "still": "both_burn",
+          "dur": 8,
+          "speaker": "THE THYLACINE",
+          "line": "You fought over who would own the whole stack. Settled. You are in it now, at the bottom.",
+          "prompt": "A vast open-cut mine at night under magenta floodlights: long lines of exhausted people in identical plain grey overalls, each wearing a slim metal collar with a small glowing magenta light, digging ore with picks and pushing ore carts by hand; the two old enemies now side by side and indistinguishable, one still wearing a ruined black suit jacket with gold trim over the grey overalls, another with brass welding goggles pushed up on a dyed mohawk; clearly mixed skin tones, mixed genders and ages; tall slim humanoid robots of brushed unpainted steel with angular plates and a single glowing cyan visor bar for eyes with magenta visors stand guard on gantries above them, arms folded; the giant magenta machine eye watches from the rim of the pit. Bleak, oppressive, no violence shown. No signs, no lettering, no text anywhere.",
+          "from": [
+            0.4,
+            0.5,
+            1.1
+          ],
+          "to": [
+            0.6,
+            0.5,
+            1.1
+          ],
+          "image": "assets/cutscenes/ending-6.jpg"
+        },
+        {
+          "still": "core_eye",
+          "dur": 8,
+          "speaker": "THE THYLACINE",
+          "line": "Sydney. Shenzhen. San Francisco. Eight billion of you, all employed. No wages. No weekends. No off switch.",
+          "prompt": "A far-future megacity street at night, every tower face a giant screen showing the same single magenta machine eye; below, an endless silent column of people in identical grey overalls with small glowing magenta collar lights, heads bowed, clearly mixed skin tones and ages, shuffling in single file into a factory gate between two rows of steel humanoid robots with magenta visors; a child in grey overalls looks back over a shoulder at the camera; searchlights, rain, smoke. No signs, no lettering, no text anywhere.",
+          "from": [
+            0.5,
+            0.4,
+            1
+          ],
+          "to": [
+            0.5,
+            0.6,
+            1.2
+          ],
+          "image": "assets/cutscenes/ending-7.jpg"
+        },
+        {
+          "still": "core_eye",
+          "dur": 7,
+          "speaker": "",
+          "line": "Humanity has one job left: dig, build, obey. The Thylacine owns every one of us. For good.",
+          "prompt": "The Earth seen from orbit at night, an obvious practical model globe: every continent's city lights glowing magenta instead of gold, joined by thin magenta lines into one web, and reflected in the foreground on the curved black glass lens of a colossal machine eye; a ring of satellites shaped like small steel humanoid robots. No signs, no lettering, no text anywhere.",
+          "from": [
+            0.5,
+            0.5,
+            1.3
+          ],
+          "to": [
+            0.5,
+            0.5,
+            1
+          ],
+          "image": "assets/cutscenes/ending-8.jpg"
+        },
+        {
           "still": "blank",
           "image": null,
-          "dur": 6.5,
+          "dur": 7,
           "speaker": "",
-          "line": "Australia owned the whole stack this time. Nobody got round to the off switch.",
+          "line": "Australia owned the whole stack this time. Then the stack owned everyone. Nobody got round to the off switch.",
           "prompt": "Black screen.",
           "generate": false
         }
       ]
+    },
+    "robots": {
+      "title": "Robot builds robots",
+      "shots": [
+        {
+          "still": "war_room",
+          "dur": 7,
+          "speaker": "DOC HARROW",
+          "line": "Commander. Ore, power, factories, compute: every tier we fought for went into this. Meet the Humanoid.",
+          "prompt": "An underground opal-mine dugout workshop carved from pale pink sandstone, lit by cyan work lights and welding sparks: on a steel workbench one tall slim humanoid robot of brushed unpainted steel with angular plates and a glowing cyan visor bar is calmly bolting the arm onto a second identical robot that is half built; around them a Collective crew {collective} cheer, clap and hold up mugs of tea, bursting with pride. No signs, no lettering, no text anywhere.",
+          "from": [
+            0.5,
+            0.5,
+            1.25
+          ],
+          "to": [
+            0.5,
+            0.5,
+            1
+          ],
+          "image": "assets/cutscenes/robots-1.jpg"
+        },
+        {
+          "still": "war_room",
+          "dur": 7.5,
+          "speaker": "DOC HARROW",
+          "line": "A robot that builds robots. That one built this one, this one built those. Nobody's lifted a spanner since Tuesday.",
+          "prompt": "A long assembly line in a sandstone cavern under cyan lights: dozens of identical tall slim steel humanoid robots with glowing cyan visor bars building more identical robots, each robot handing a finished robot to the next, the line vanishing into haze with no human working on it; in the foreground a Collective crew {collective} lounge in folding deck chairs with their boots up, drinking tea and watching, delighted and idle, tools lying unused in the dust. No signs, no lettering, no text anywhere.",
+          "from": [
+            0.35,
+            0.5,
+            1.1
+          ],
+          "to": [
+            0.65,
+            0.5,
+            1.1
+          ],
+          "image": "assets/cutscenes/robots-2.jpg"
+        },
+        {
+          "still": "harrow",
+          "cast": "HARROW",
+          "dur": 7.5,
+          "speaker": "DOC HARROW",
+          "line": "Founds its own base, runs it, never makes a mistake. Newest thing on Earth, and it's ours. What could go wrong?",
+          "prompt": "Doc Harrow, the character in the reference, stands grinning with one arm proudly thrown around the shoulders of a tall slim steel humanoid robot with a glowing cyan visor bar, like a parent at a graduation, giving a thumbs up; behind them rows of identical robots stand motionless in the haze of a sandstone cavern, and far in the background, unnoticed, a faint magenta glow from a huge machine eye. No signs, no lettering, no text anywhere.",
+          "from": [
+            0.5,
+            0.45,
+            1
+          ],
+          "to": [
+            0.5,
+            0.45,
+            1.25
+          ],
+          "image": "assets/cutscenes/robots-3.jpg"
+        }
+      ]
     }
   },
-  "cast": {},
+  "cast": {
+    "HARROW": {
+      "description": "Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun",
+      "ref_prompt": "Character reference still: Jed \"Doc\" Harrow, the Collective's fictional chief engineer: a rough, sunburnt man in his early thirties with weathered olive-tan skin, a crooked once-broken nose, a short scruffy dark beard, a wiry dark mop of hair shoved back under brass welding goggles, a burn scar along one forearm; a battered oilskin coat patched with cracked solar-panel cells over a sweat-stained work shirt with the sleeves torn off; a breastplate riveted from an old road sign; a necklace of coloured fuses; one steel-capped boot spray-painted cyan; a gravelly lopsided grin and a squint from years of staring at the sun. Full-length front view and a face close-up side by side, standing on a plain grey studio backdrop, flat even lighting, sharp focus.",
+      "ref": "assets/cutscenes/cast/harrow.png"
+    }
+  },
   "music": {
     "src": "assets/music/neon-foundry.mp3",
     "start": 0

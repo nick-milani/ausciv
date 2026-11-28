@@ -29,7 +29,7 @@ const COLD_KEY = "ausciv.coldopen"; // sessionStorage: this tab is in the cold o
 // Campaign battles: the prologue, the ending, and every built mission in data/campaigns.json (added when it loads).
 const CAMPAIGN = new Set(["prologue", "mission1", "ending", "ds-mission1", "portland", "ds-portland"]);
 const CUTSCENES = { twist: "prologue", briefing: "mission1", ending: "ending", ds_briefing: "ds-mission1", // cutscene → scenario file
-  m1_outro: ["mission1", "outro"], ds1_outro: ["ds-mission1", "outro"] }; // or [scenario file, its cutscene key] // cutscene → scenario file
+  m1_outro: ["mission1", "outro"], robots: ["ending", "robots"], ds1_outro: ["ds-mission1", "outro"] }; // or [scenario file, its cutscene key] // cutscene → scenario file
 
 /** Saved progress: {prologueDone, done: {scenario id: true}, (legacy) mission1Done…, endingSeen, stats}. Never throws. */
 function createSave() {
@@ -211,6 +211,11 @@ export function install(app) {
   /** Into a campaign battle: one camera flight from wherever the map is (the continent) down to the battle's opening
    * view, as the cold open does: the battle starts in cinematic mode (no zoom limits), its tiles are painted first, the shroud
    * fades in as the camera closes, and the battle takes the camera on landing. A click or key lands it at once. */
+  /** The last mission: the Collective shows off the Humanoid ("robot builds robots"), then the battle. */
+  async function wake(id = "ending") {
+    if (id === "ending") await cutscene(["ending", "robots"]);
+    return battle(id);
+  }
   async function battle(id) {
     closeCard();
     closeMenu(false);
@@ -584,7 +589,7 @@ export function install(app) {
         if (e.target.closest(".cp-story")) e.target.closest(".cp-story").classList.toggle("open"); // folded on a phone
         const b = e.target.closest("[data-a]"), a = b?.dataset.a;
         if (a === "brief") briefing(b.dataset.id);
-        else if (a === "ending") battle("ending");
+        else if (a === "ending") wake();
       });
       app.requestDraw();
       const anim = () => { if (app.mode === "campaign") { app.requestDraw(); requestAnimationFrame(anim); } };
@@ -713,7 +718,7 @@ export function install(app) {
       ${s.earned ? `<dt>${ds ? "Credits shipped" : "Credits earned"}</dt><dd>${Math.floor(s.earned).toLocaleString("en-AU")}</dd>` : ""}</dl>
       <p class="muted">${esc(lead)}</p>
       <div class="br-buttons">${next || ending ? '<button class="btn primary" data-a="next">Continue</button>' : '<button class="btn primary" data-a="map">Campaign map</button>'}</div>`,
-    { next: () => { closeCard(); if (!next) return battle(ending); fresh = { id: next.id, until: performance.now() + 9000 }; app.setMode("campaign"); },
+    { next: () => { closeCard(); if (!next) return wake(ending); fresh = { id: next.id, until: performance.now() + 9000 }; app.setMode("campaign"); },
       map: () => { closeCard(); app.setMode("campaign"); } }, { who, line: r.reason });
   }
   function retryCard(title, reason, id, who = "harrow") {
