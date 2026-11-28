@@ -36,7 +36,7 @@ import { drawUnitV } from "./vunits.js";
 import { factionOf } from "./vector.js";
 import { createSidebar, sideW } from "./sidebar.js";
 import { loadSprites, setQuantizer } from "./sprites.js";
-import { forTouch } from "../../format.js";
+import { esc, forTouch } from "../../format.js";
 
 const MAX_SCALE = 140; // css px per km at full zoom: the art is vector, so it stays crisp all the way in
 const DEFAULT_SCENARIO = "m4-test";
@@ -515,11 +515,11 @@ export function install(app) {
   const MINI_KEY = "ausciv.objectivesMini";
   const miniBtn = document.createElement("button");
   miniBtn.className = "bm-minimise";
-  miniBtn.setAttribute("aria-label", "Minimise the objectives");
+  miniBtn.setAttribute("aria-label", "Minimise the objectives"); miniBtn.title = "Minimise (O)";
   miniBtn.textContent = "–";
   const miniIcon = document.createElement("button");
   miniIcon.className = "bm-icon";
-  miniIcon.setAttribute("aria-label", "Show the objectives");
+  miniIcon.setAttribute("aria-label", "Show the objectives"); miniIcon.title = "Objectives (O)";
   const setMini = (on) => {
     missionEl.classList.toggle("mini", on);
     if (!on) missionEl.classList.remove("news");
@@ -547,7 +547,7 @@ export function install(app) {
     miniIcon.innerHTML = `<span class="bm-icon-glyph" aria-hidden="true">◎</span><b>${nDone}/${M.objectives.length}</b>`;
     if (missionEl.classList.contains("mini")) missionEl.classList.add("news"); // something changed while it was folded
     // The header is a button: on a phone the list folds away to it (style.css), and a tap opens it again.
-    missionBody.innerHTML = villain(`<h3><button class="bm-head" aria-expanded="${missionEl.classList.contains("open")}">Objectives <span class="bm-count">${nDone}/${M.objectives.length}</span></button></h3><ul>${M.objectives.map((o) => `<li class="${o.done ? "done" : ""}">${o.done ? "✔" : "▢"} ${o.text}</li>`).join("")}</ul>
+    missionBody.innerHTML = villain(`<h3><button class="bm-head" aria-expanded="${missionEl.classList.contains("open")}">Objectives <span class="bm-count">${nDone}/${M.objectives.length}</span></button></h3><ul>${M.objectives.filter((o) => !o.done).map((o) => `<li>▢ ${o.text}</li>`).join("")}${nDone ? `<li class="done bm-done" title="${esc(M.objectives.filter((o) => o.done).map((o) => o.text).join(" · "))}">✔ ${nDone} done</li>` : ""}</ul>
       ${tip ? `<p class="bm-tip"><b>${B.sim.players[B.me]?.faction === "deepseam" ? "FOREMAN" : "HARROW"}</b> ${forTouch(tip.text)}</p>` : ""}`);
     // Doc Harrow on the comms link, talking each time a new tip comes up.
     tipFace.hidden = !tip;
@@ -864,6 +864,7 @@ export function install(app) {
     else if (k === " ") { e.preventDefault(); if (B.alertAt) centreOn(B.alertAt[0], B.alertAt[1]); }
     else if (k === "q") selectSameType(new Set(selEntities().filter((u) => u.kind !== "building").map((u) => u.type)));
     else if (k === "x") scatter();
+    else if (k === "o") setMini(!missionEl.classList.contains("mini")); // objectives: fold to the icon, or open
     else if (k === "u") unload();
     else if (k === "b") deploy();
     else if (k === "c") harvestSelected();

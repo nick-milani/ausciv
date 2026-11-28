@@ -36,6 +36,7 @@ const ROWS = [
     [["V"], "Repair the selected buildings"],
     [["U"], "Unload a barge onto the nearest beach"],
     [["F"], "Game speed: 1×, 2×, 4×"],
+    [["O"], "Objectives: fold to an icon, or open"],
     [["Shift 1–9", "Alt 1–9"], "Add to a group · centre on a group"],
     [["F1–F4", `${MOD} F1–F4`], "Jump to · save a camera view"],
     [["Tab"], "Next build tab (Shift: previous)"],

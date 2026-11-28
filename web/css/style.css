@@ -1397,3 +1397,50 @@ body.in-battle .hud-slot.offline { display: none; }
 
 /* The ending, locked until every mission is won: shown like a locked mission. */
 .camp-panel .cp-ending-locked { display: flex; justify-content: space-between; margin: 8px 0 0; color: var(--ink-dim); opacity: .7; font: 13px var(--serif); letter-spacing: .04em; }
+
+/* The objectives panel, everywhere (not only on phones): a slim card that folds into an icon (the – button, or O);
+   finished objectives collapse to one "✔ n done" line; it leaves the screen while the Esc menu is open. */
+.battle-mission { max-width: 280px; padding: 8px 12px; font-size: 12.5px; background: rgba(6,14,30,.82); }
+.battle-mission li.bm-done { text-decoration: none; opacity: .75; font-size: 11.5px; margin-top: 5px; }
+.battle-mission .bm-tip { margin-top: 8px; padding: 6px 9px; font-size: 12.5px; }
+.battle-mission .bm-minimise { display: grid; place-items: center; position: absolute; top: 4px; right: 4px; width: 22px; height: 22px;
+  pointer-events: auto; cursor: pointer; font: 700 16px/1 var(--sans); color: #dcf4fa; background: rgba(54,224,255,.12);
+  border: 1px solid rgba(54,224,255,.45); border-radius: 3px; }
+.battle-mission .bm-minimise:hover { background: rgba(54,224,255,.3); }
+.battle-mission .bm-head { padding-right: 30px; }
+.battle-mission.mini { width: auto !important; max-height: none; padding: 0 !important; background: none; border: 0; box-shadow: none; }
+.battle-mission.mini::before, .battle-mission.mini::after { display: none; }
+.battle-mission.mini > :not(.bm-icon) { display: none !important; }
+.battle-mission.mini .bm-icon { display: inline-flex; align-items: center; gap: 6px; position: relative; pointer-events: auto; cursor: pointer;
+  padding: 6px 10px; font: 700 13px var(--sans); color: #dcf4fa; background: rgba(6,14,30,.92); border: 1px solid rgba(54,224,255,.6);
+  border-radius: 4px; box-shadow: 0 3px 12px rgba(0,0,0,.45); }
+.battle-mission.mini.news .bm-icon::after { content: ""; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%;
+  background: #ffc24a; box-shadow: 0 0 8px #ffc24a; animation: holo-blink 1s steps(2, end) infinite; }
+body:has(.camp-menu:not([hidden])) .battle-mission, body:has(.camp-card) .battle-mission { display: none; }
+
+/* ========== The logo, second pass: a clean steel wordmark ==========
+   Upright condensed capitals with wide tracking, a brushed-steel face (white to pale cyan to steel), a thin ember rule
+   under them and a slim outlined RMX tag. It replaces the skewed hot-metal Impact look (which read as cheap): no heavy
+   outline, no scratches, no tilt. The same mark in the top bar, the title card and the Esc menu. */
+.brand-max .brand-text, .tc-max .tc-word, .cm-inner h2.tc-max .tc-word {
+  transform: none; padding: 0 0 .12em; font-family: var(--serif); font-weight: 800; letter-spacing: .26em; margin-right: -.26em;
+  background: linear-gradient(180deg, #ffffff 0%, #dff6ff 38%, #8fb9cc 62%, #c9e6f2 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.7)) drop-shadow(0 0 10px rgba(54,224,255,.28));
+  border-bottom: .07em solid #ff7a3a; }
+.brand-max .brand-text::after, .tc-max .tc-word::after { display: none; }
+.brand-max .brand-text { font-size: 19px; line-height: 1; }
+.brand-rmx, .tc-max .tc-rmx, .cm-inner h2.tc-max .tc-rmx {
+  transform: none; align-self: center; margin: 0 0 0 .9em; padding: .12em .5em .08em; font-family: var(--serif); font-weight: 700; letter-spacing: .22em;
+  color: #ff8a4a; background: none; border: 1px solid rgba(255,122,58,.75); border-radius: 2px; box-shadow: none;
+  -webkit-mask-image: none; mask-image: none; }
+.brand-rmx { font-size: 10px; margin-left: 12px; }
+.tc-max .tc-rmx { font-size: .2em; }
+.cm-inner h2.tc-max { font-size: 40px; margin: 6px 0 22px; }
+.cm-inner h2.tc-max .tc-rmx { font-size: .28em; }
+.brand-max .brand-emblem { width: 22px; height: 22px; font-size: 13px; color: #ff8a4a; border: 1px solid rgba(255,122,58,.7);
+  background: radial-gradient(circle at 40% 35%, #14304a, #050d18 70%); box-shadow: 0 0 8px rgba(255,122,58,.25); animation: none; }
+@keyframes brand-glitch { 0% { opacity: 0; } 10% { opacity: 1; transform: translateX(-3px); filter: hue-rotate(120deg); } 22% { transform: translateX(3px); }
+  34% { opacity: .4; } 46% { opacity: 1; transform: none; filter: none; } 100% { transform: none; } }
+.brand-max .brand-text { line-height: 1.3; padding: 2px 0 3px; font-size: 18px; }
+.brand-max .brand-text, .tc-max .tc-word { text-shadow: none !important; }
