@@ -45,7 +45,9 @@ function createSave() {
   };
 }
 
-/** Saved games: three autosaves (newest first) and five manual slots. Each is {at, label, progress (the campaign save),
+/** Saved games: three autosaves and five manual slots. The autosaves each have a job (entry.kind): "rolling" is the
+ *  latest moment (every 60 s of play, and at each objective, win and choice); "start" is the start of the mission being
+ *  played; "prev" is the start of the mission before it. A new mission's start pushes the old start to "prev". Each is {at, label, progress (the campaign save),
  *  battle (the battle's snapshot, or null on the campaign map)}. Never throws. */
 const SAVES_KEY = "ausciv.saves.v1", AUTO_MAX = 3, SLOTS = 5;
 function createSaves() {
@@ -56,7 +58,19 @@ function createSaves() {
   return {
     list: () => mem,
     any: () => mem.auto.length > 0 || mem.slots.some(Boolean),
-    auto(entry) { mem.auto = [entry, ...mem.auto].slice(0, AUTO_MAX); return write(); },
+    auto(entry, kind = "rolling") {
+      const of = (k) => mem.auto.find((e) => (e.kind || "rolling") === k);
+      let rolling = of("rolling"), start = of("start"), prev = of("prev");
+      const e = { ...entry, kind };
+      if (kind === "start") {
+        if (start && start.battle?.scenario !== e.battle?.scenario) prev = { ...start, kind: "prev" }; // the level before
+        start = e;
+      } else rolling = e;
+      mem.auto = [rolling, start, prev].filter(Boolean).slice(0, AUTO_MAX);
+      return write();
+    },
+    /** The latest moment saved (the rolling autosave), or null. */
+    latest: () => mem.auto.find((e) => (e.kind || "rolling") === "rolling") || null,
     slot(k, entry) { mem.slots[k] = entry; return write(); },
   };
 }
@@ -73,19 +87,30 @@ export function install(app) {
     return { at: Date.now(), label: label ? `${label} · ${where}` : where, progress: structuredClone(save.get()), battle };
   }
   let autoTick = -1e9, autoScenario = null;
-  function autosave(label) {
+  function autosave(label, kind = "rolling") {
     const e = entryNow(label);
     if (app.mode === "battle" && !e.battle) return; // the demo, a cinematic, or the battle is over: nothing to restore
-    saves.auto(e);
-    if (e.battle) { autoTick = e.battle.tick; autoScenario = e.battle.scenario; }
+    saves.auto(e, kind);
+    if (e.battle) { autoTick = e.battle.tick; autoScenario = e.battle.scenario; autoAt = Date.now(); }
+    setLive(e.battle ? e.battle.scenario : null);
   }
-  // In a campaign battle: an autosave as soon as it is the player's, then every three minutes of game time.
+  // "In a battle right now", kept across a reload: if the page goes away mid-battle (a crash, a closed tab, an update
+  // of the published game), the next visit goes straight back to the latest autosave (see "where a visit starts").
+  const LIVE_KEY = "ausciv.live";
+  const setLive = (id) => { try { if (id) localStorage.setItem(LIVE_KEY, id); else localStorage.removeItem(LIVE_KEY); } catch { /* fine */ } };
+  app.on("mode", () => { if (app.mode !== "battle") setLive(null); });
+  let autoAt = 0;
+  // In a campaign battle: an autosave as soon as it is the player's (the mission's start, kept in its own slot), then
+  // the rolling one every 60 seconds of play.
   setInterval(() => {
     if (app.mode !== "battle" || !CAMPAIGN.has(app.modeParams?.scenario) || app.battle?.paused) return;
     const s = app.battle?.snapshot?.();
     if (!s) return;
-    if (s.scenario !== autoScenario || s.tick - autoTick >= 180 * 20) autosave(s.tick < 200 ? "Mission start" : "Autosave");
-  }, 4000);
+    if (s.scenario !== autoScenario) { if (s.tick < 400) autosave("Mission start", "start"); autosave("Autosave"); } // a loaded save is not a start
+    else if (Date.now() - autoAt >= 60000 && s.tick !== autoTick) autosave("Autosave");
+  }, 2000);
+  // Leaving the page mid-battle: one last save of this very moment.
+  window.addEventListener("pagehide", () => { if (app.mode === "battle" && CAMPAIGN.has(app.modeParams?.scenario) && !app.battle?.paused) autosave("Autosave"); });
   app.on("objective", ({ scenario }) => { if (CAMPAIGN.has(scenario)) setTimeout(() => autosave("Objective"), 50); });
   /** Load a save: its campaign progress, then its battle (replayed to the saved moment) or the campaign map. */
   function loadEntry(e) {
@@ -390,7 +415,8 @@ export function install(app) {
       const row = (e, id, empty) => `<button class="btn cs-slot${e ? "" : " empty"}" data-a="${id}" ${!e && a === "load" ? "disabled" : ""}>
         <b>${e ? esc(e.label) : esc(empty)}</b>${e ? `<span>${when(e)}</span>` : ""}</button>`;
       const slots = [...Array(SLOTS)].map((_, k) => row(L.slots[k], `${a}-slot:${k}`, `Slot ${k + 1}: empty`)).join("");
-      const autos = a === "load" ? L.auto.map((e, k) => row(e, `load-auto:${k}`, "")).join("") : "";
+      const kindName = { rolling: "Latest", start: "This mission's start", prev: "Previous mission's start" };
+      const autos = a === "load" ? L.auto.map((e, k) => row({ ...e, label: `${kindName[e.kind || "rolling"]} · ${e.label.replace(/^(Autosave|Mission start) · /, "")}` }, `load-auto:${k}`, "")).join("") : "";
       menuEl.querySelector(".cm-confirm")?.remove();
       menuEl.insertAdjacentHTML("beforeend", `<div class="cm-confirm" role="dialog" aria-label="${a === "save" ? "Save game" : "Load game"}">
         <div class="cm-inner panel cs-list"><h3>${a === "save" ? "Save game" : "Load game"}</h3>
@@ -708,7 +734,16 @@ export function install(app) {
   const keys = new URLSearchParams(h);
   let replay = false;
   try { replay = sessionStorage.getItem(COLD_KEY) === "1"; } catch { /* no storage: no replay */ }
-  if (keys.has("intro")) { app.setMode(null); coldOpen(); }
+  // Interrupted mid-battle (a crash, a reload, an update of the published game): straight back to the latest autosave,
+  // unless the link asks for something else (another battle, a cutscene, the intro).
+  let live = null;
+  try { live = localStorage.getItem(LIVE_KEY); } catch { /* fine */ }
+  const resume = live && saves.latest()?.battle?.scenario === live ? saves.latest() : null;
+  if (resume && !keys.has("intro") && !keys.has("cutscene") && !keys.has("campaign") && (!keys.has("battle") || keys.get("battle") === live)) {
+    loadEntry(resume);
+    setTimeout(() => app.ui.toast("Back where you were: the latest autosave"), 1500);
+  }
+  else if (keys.has("intro")) { app.setMode(null); coldOpen(); }
   else if (replay && !save.get().tookCommand && !keys.has("campaign") && !keys.has("cutscene")
     && (!keys.has("battle") || keys.get("battle") === "prologue")) { app.setMode(null); coldOpen(); }
   // A visit with no link of its own (nothing in the address, or only the last map view, #at=…&layers=…, which a return
