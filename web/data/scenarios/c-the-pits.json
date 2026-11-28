@@ -172,6 +172,30 @@
         113,
         52
       ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        60,
+        43
+      ]
+    },
+    {
+      "type": "gun_tower",
+      "owner": 1,
+      "cell": [
+        66,
+        37
+      ]
+    },
+    {
+      "type": "gas_plant",
+      "owner": 1,
+      "cell": [
+        66,
+        39
+      ]
     }
   ],
   "units": [
@@ -182,7 +206,7 @@
         14.5,
         38.5
       ],
-      "count": 8
+      "count": 10
     },
     {
       "type": "ute",
@@ -191,7 +215,16 @@
         16.5,
         42.5
       ],
-      "count": 2
+      "count": 3
+    },
+    {
+      "type": "war_rig",
+      "owner": 0,
+      "cell": [
+        13.5,
+        42.5
+      ],
+      "count": 1
     },
     {
       "type": "private_security",
@@ -200,7 +233,7 @@
         58.5,
         39.5
       ],
-      "count": 3
+      "count": 6
     },
     {
       "type": "branded_drone",
@@ -209,7 +242,7 @@
         64.5,
         36.5
       ],
-      "count": 1
+      "count": 3
     },
     {
       "type": "drill_tank",
@@ -218,6 +251,23 @@
         112.5,
         47.5
       ]
+    },
+    {
+      "type": "drill_tank",
+      "owner": 1,
+      "cell": [
+        61.5,
+        41.5
+      ]
+    },
+    {
+      "type": "good_boy",
+      "owner": 1,
+      "cell": [
+        57.5,
+        41.5
+      ],
+      "count": 3
     }
   ],
   "mission": {
@@ -301,7 +351,186 @@
         "say": "Mobile camp on the valley road"
       },
       {
+        "when": {
+          "reach": {
+            "at": [
+              36,
+              40
+            ],
+            "r": 7
+          }
+        },
+        "owner": 1,
+        "cell": [
+          38,
+          22
+        ],
+        "units": [
+          [
+            "branded_drone",
+            3
+          ],
+          [
+            "good_boy",
+            3
+          ]
+        ],
+        "attack": true,
+        "say": "Ambush! Drones and dingoes from the north"
+      },
+      {
+        "when": {
+          "reach": {
+            "at": [
+              44,
+              40
+            ],
+            "r": 6
+          }
+        },
+        "owner": 1,
+        "cell": [
+          38,
+          60
+        ],
+        "units": [
+          [
+            "emu",
+            3
+          ],
+          [
+            "private_security",
+            3
+          ]
+        ],
+        "attack": true,
+        "say": "More of them, out of the south"
+      },
+      {
         "after": "camp",
+        "delay": 100,
+        "owner": 1,
+        "cell": [
+          124,
+          45
+        ],
+        "units": [
+          [
+            "branded_drone",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the east"
+      },
+      {
+        "after": "camp",
+        "delay": 185,
+        "owner": 1,
+        "cell": [
+          55,
+          3
+        ],
+        "units": [
+          [
+            "branded_drone",
+            2
+          ],
+          [
+            "good_boy",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the north"
+      },
+      {
+        "after": "camp",
+        "delay": 270,
+        "owner": 1,
+        "cell": [
+          55,
+          92
+        ],
+        "units": [
+          [
+            "emu",
+            2
+          ],
+          [
+            "branded_drone",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the south"
+      },
+      {
+        "after": "camp",
+        "delay": 355,
+        "owner": 1,
+        "cell": [
+          2,
+          62
+        ],
+        "units": [
+          [
+            "branded_drone",
+            2
+          ],
+          [
+            "good_boy",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the west"
+      },
+      {
+        "after": "camp",
+        "delay": 440,
+        "owner": 1,
+        "cell": [
+          100,
+          4
+        ],
+        "units": [
+          [
+            "drop_bear",
+            2
+          ],
+          [
+            "branded_drone",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the north-east"
+      },
+      {
+        "after": "camp",
+        "delay": 525,
+        "owner": 1,
+        "cell": [
+          22,
+          90
+        ],
+        "units": [
+          [
+            "emu",
+            2
+          ],
+          [
+            "drill_tank",
+            1
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the south-west"
+      },
+      {
+        "after": "camp",
+        "delay": 610,
         "owner": 1,
         "cell": [
           124,
@@ -311,42 +540,123 @@
           [
             "branded_drone",
             3
+          ],
+          [
+            "drill_tank",
+            1
           ]
         ],
-        "say": "Drone swarm from the east"
+        "attack": true,
+        "say": "Raid from the east"
       },
       {
-        "at": 360,
+        "after": "camp",
+        "delay": 695,
         "owner": 1,
         "cell": [
-          124,
-          45
+          21,
+          3
+        ],
+        "units": [
+          [
+            "drop_bear",
+            2
+          ],
+          [
+            "good_boy",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the north-west"
+      },
+      {
+        "after": "camp",
+        "delay": 780,
+        "owner": 1,
+        "cell": [
+          100,
+          91
         ],
         "units": [
           [
             "branded_drone",
             3
+          ],
+          [
+            "emu",
+            2
           ]
         ],
-        "say": "Drone swarm from the east"
+        "attack": true,
+        "say": "Raid from the south-east"
       },
       {
-        "at": 480,
+        "after": "camp",
+        "delay": 865,
         "owner": 1,
         "cell": [
-          124,
-          45
+          55,
+          3
+        ],
+        "units": [
+          [
+            "branded_drone",
+            3
+          ],
+          [
+            "croc_dozer",
+            1
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the north"
+      },
+      {
+        "after": "camp",
+        "delay": 950,
+        "owner": 1,
+        "cell": [
+          2,
+          62
+        ],
+        "units": [
+          [
+            "drop_bear",
+            2
+          ],
+          [
+            "branded_drone",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the west"
+      },
+      {
+        "after": "camp",
+        "delay": 1035,
+        "owner": 1,
+        "cell": [
+          55,
+          92
         ],
         "units": [
           [
             "branded_drone",
             4
+          ],
+          [
+            "emu",
+            2
           ]
         ],
-        "say": "Drone swarm from the east"
+        "attack": true,
+        "say": "Raid from the south"
       },
       {
-        "at": 600,
+        "after": "camp",
+        "delay": 1120,
         "owner": 1,
         "cell": [
           124,
@@ -359,55 +669,74 @@
           ],
           [
             "drill_tank",
-            1
+            2
           ]
         ],
-        "say": "Drone swarm from the east"
+        "attack": true,
+        "say": "Raid from the east"
       },
       {
-        "at": 720,
+        "after": "camp",
+        "delay": 1205,
         "owner": 1,
         "cell": [
-          124,
-          45
+          100,
+          4
+        ],
+        "units": [
+          [
+            "drop_bear",
+            2
+          ],
+          [
+            "branded_drone",
+            3
+          ]
+        ],
+        "attack": true,
+        "say": "Raid from the north-east"
+      },
+      {
+        "after": "camp",
+        "delay": 1290,
+        "owner": 1,
+        "cell": [
+          22,
+          90
         ],
         "units": [
           [
             "branded_drone",
-            5
+            4
+          ],
+          [
+            "emu",
+            2
           ]
         ],
-        "say": "Drone swarm from the east"
+        "attack": true,
+        "say": "Raid from the south-west"
       },
       {
-        "at": 900,
+        "after": "camp",
+        "delay": 1375,
         "owner": 1,
         "cell": [
-          124,
-          45
+          55,
+          3
         ],
         "units": [
           [
             "branded_drone",
-            6
-          ]
-        ],
-        "say": "Drone swarm from the east"
-      },
-      {
-        "at": 1080,
-        "owner": 1,
-        "cell": [
-          124,
-          45
-        ],
-        "units": [
+            4
+          ],
           [
-            "branded_drone",
-            7
+            "drop_bear",
+            2
           ]
         ],
-        "say": "Drone swarm from the east"
+        "attack": true,
+        "say": "Raid from the north"
       }
     ],
     "winTitle": "Model trained",
@@ -426,7 +755,7 @@
       }
     },
     {
-      "text": "Knock out the Gas Plant and the tower goes dark.",
+      "text": "Two Gas Plants feed the post's three towers. Knock out both and the towers go dark.",
       "done": {
         "after": 120
       }
@@ -448,7 +777,7 @@
       }
     },
     {
-      "text": "Drones are fast and fly. Utes and turrets shoot them down.",
+      "text": "Raids come from every side, not just the east. Ring the base with turrets, and keep utes for the drones.",
       "done": {
         "after": 700
       }

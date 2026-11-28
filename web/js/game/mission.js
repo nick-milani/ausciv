@@ -29,10 +29,12 @@
 //   {army: {owner?, below: n}}                        fewer than n units left (passengers in transports count)
 //   {earned: credits} · {after: seconds} · {all: [...]} · {any: [...]}
 //   {hold: {when: condition, seconds}}                `when` true without a break for that long (a break resets it)
+//   {reach: {at: [cx, cy], r?, owner?}}               any unit of the player's inside the circle
 //   {group: {name, count?, at?: [cx, cy], r?, owner?}}  at least `count` (1) living units of a scenario unit group
 //                                                     (unit "group"), all of them inside the circle when `at` is set
 //   {not: condition}
-// reinforcements: [{at (s) | after: objective id, owner, cell: [cx, cy], units: [[type, n], ...], group?, say?}]
+// reinforcements: [{at (s) | after: objective id (+ delay s) | when: condition, owner, cell: [cx, cy], units: [[type, n], ...],
+//                   group?, say?, attack? (attack-move at the player's nearest building, or unit)}]
 //               spawn at a map edge or a road end; event {type: "reinforcements", owner, x, y, say}.
 //
 // The ending ("rogue"): the Core comes online, every build queue stops taking orders, and it turns on everyone: the
@@ -90,6 +92,11 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
       const key = o.type ? `t:${o.type}|${o.owner}` : `r:${o.role}|${o.owner}`;
       if (!seen.has(key)) return false;
       return !sim.entities.some((e) => e.owner === o.owner && (o.type ? e.type === o.type : e.kind === "building" && role(e) === o.role));
+    }
+    if (c.reach) { // any of the player's units inside a circle: {reach: {at: [cx, cy], r?, owner?}}
+      const o = c.reach, owner = o.owner ?? me;
+      return sim.entities.some((e) => e.owner === owner && e.kind !== "building" && e.hp > 0
+        && Math.hypot(e.x - (sim.grid.ox + o.at[0]), e.y - (sim.grid.oy + o.at[1])) <= (o.r ?? 5));
     }
     if (c.army) {
       const owner = c.army.owner ?? me;
@@ -230,14 +237,27 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
   function stepArrivals() {
     for (const r of arrivals) {
       if (r.sent) continue;
-      const due = r.after ? objectives.find((o) => o.id === r.after)?.done : sim.tick >= (r.at || 0) * 20;
+      // Due: a condition met (when), an objective done (after, plus delay seconds), or a time (at, seconds).
+      const ob = r.after && objectives.find((o) => o.id === r.after);
+      const due = r.when ? check(r.when) : r.after ? !!ob?.done && sim.tick >= (ob.doneAt ?? 0) + (r.delay || 0) * 20 : sim.tick >= (r.at || 0) * 20;
       if (!due) continue;
       r.sent = true;
       const [x, y] = [sim.grid.ox + r.cell[0] + 0.5, sim.grid.oy + r.cell[1] + 0.5];
       let k = 0;
+      const spawned = [];
       for (const [type, n = 1] of r.units) for (let j = 0; j < n; j++, k++) {
         const e = sim.spawn({ type, owner: r.owner ?? me, x: x + (k % 4) * 0.7, y: y + Math.floor(k / 4) * 0.7 });
         if (r.group) e.group = r.group;
+        spawned.push(e);
+      }
+      // attack: they go straight for the nearest of the player's buildings, or units if there are none (attack-move,
+      // fighting whatever they meet on the way).
+      if (r.attack && spawned.length) {
+        const own = sim.entities.filter((e) => e.owner === me && e.hp > 0);
+        const pool = own.some((e) => e.kind === "building") ? own.filter((e) => e.kind === "building") : own;
+        let best = null, bd = Infinity;
+        for (const e of pool) { const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; best = e; } }
+        if (best) sim.issue({ type: "attackmove", owner: r.owner ?? me, ids: spawned.map((e) => e.id), x: best.x, y: best.y });
       }
       sim.event({ type: "reinforcements", owner: r.owner ?? me, x, y, say: r.say || null });
     }
@@ -255,6 +275,7 @@ export function createMission(sim, def = {}, { me = 0 } = {}) {
         if (o.done || (o.after && !objectives.find((p) => p.id === o.after)?.done)) continue;
         if (check(o.when)) {
           o.done = true;
+          o.doneAt = sim.tick;
           sim.event({ type: "objective", id: o.id, text: o.text });
         }
       }

@@ -139,12 +139,12 @@ test("The Long Haul: lose the convoy and the mission is lost", () => {
 function playPits() {
   const a = boot("c-the-pits");
   const G = a.sim.grid;
-  const ai = createAI(a.sim, 0, { buildOrder: ["power", "refinery", "power", "lab", "power", "compute", "power", "compute", "power", "compute", "factory", "defence", "defence"], waves: [] });
+  const ai = createAI(a.sim, 0, { buildOrder: ["power", "refinery", "barracks", "defence", "defence", "power", "factory", "defence", "lab", "power", "compute", "defence", "power", "compute", "defence", "power", "compute", "defence", "defence"], waves: [], army: { infantry: [], vehicles: [] } }); // no army of its own: utes below
   const hq = (s) => s.entities.some((e) => e.owner === 0 && e.type === "site_office");
   a.sim.addController((s) => { if (hq(s)) ai.tick(); }); // the AI runs the base once the camp is down
-  a.sim.addController((s) => { // utes for the drones, once the three data centres are paid for
-    if (s.tick % (15 * TICK_HZ) || s.entities.filter((e) => e.owner === 0 && e.type === "data_centre").length < 3) return;
-    if (s.players[0].credits > 900) s.issue({ type: "build", owner: 0, item: "ute", n: 1 });
+  a.sim.addController((s) => { // utes for the drones (raids come from every side), with money to spare
+    if (s.tick % (15 * TICK_HZ) || !s.entities.some((e) => e.owner === 0 && e.type === "machine_shop")) return;
+    if (s.players[0].credits > 900 && s.entities.filter((e) => e.owner === 0 && e.type === "ute").length < 8) s.issue({ type: "build", owner: 0, item: "ute", n: 1 });
   });
   // The strike squad takes the post on assault (threats first, then the tower, the power, the office).
   a.sim.addController((s) => {
@@ -163,7 +163,18 @@ function playPits() {
     if (tries++ % 3 === 2) s.issue({ type: "move", ids: [camp.id], x: camp.x + 2, y: camp.y + 1 });
     else s.issue({ type: "deploy", id: camp.id });
   });
-  runUntil(a, 30 * 60);
+  if (process.env.PITS_LOG) a.sim.addController((s) => { if (s.tick % (60 * TICK_HZ)) return; const m = s.entities.filter((e) => e.owner === 0), en = s.entities.filter((e) => e.owner === 1 && e.kind !== "building");
+    const c = (t) => m.filter((e) => e.type === t).length; const P = s.players[0];
+    console.log(`${s.tick / 1200}m cr ${Math.floor(P.credits)} pow ${P.power.supply}/${P.power.demand} bld ${m.filter((e) => e.kind === "building").length} tur ${c("turret")} ute ${c("ute")} dc ${c("data_centre")} craw ${c("haul_crawler")} army ${m.filter((e) => e.kind !== "building" && e.weapon).length} | enemy units ${en.length}: ${[...new Set(en.map((e) => e.type))].map((t) => t + "×" + en.filter((e) => e.type === t).length).join(" ")}`); });
+  a.sim.addController((s) => { // a lost Data Centre or turret is rebuilt (the build order only builds each once)
+    if (s.tick % (5 * TICK_HZ) || !hq(s)) return;
+    const n = (t) => s.entities.filter((e) => e.owner === 0 && e.type === t).length, P = s.players[0];
+    const busy = P.queues.buildings || P.backlog.buildings.length || P.queues.defences || P.backlog.defences.length;
+    if (busy || s.tick < 9 * 60 * TICK_HZ) return;
+    if (n("turret") < 6 && P.credits >= 600) s.issue({ type: "build", owner: 0, item: "turret" });
+    else if (n("data_centre") < 3 && P.credits >= 2500) s.issue({ type: "build", owner: 0, item: "data_centre" });
+  });
+  runUntil(a, 35 * 60);
   return a;
 }
 test("The Pits (Latrobe Valley): a scripted win (the drone post cleared, the camp deployed, the first model trained), the same every time", () => {

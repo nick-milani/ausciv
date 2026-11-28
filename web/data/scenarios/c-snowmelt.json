@@ -443,7 +443,8 @@
             3
           ]
         ],
-        "say": "Deep Seam convoy up the Snowy road"
+        "say": "Deep Seam convoy up the Snowy road",
+        "attack": true
       },
       {
         "at": 600,
@@ -462,7 +463,8 @@
             3
           ]
         ],
-        "say": "Deep Seam convoy up the Snowy road"
+        "say": "Deep Seam convoy up the Snowy road",
+        "attack": true
       },
       {
         "at": 900,
@@ -481,7 +483,112 @@
             3
           ]
         ],
-        "say": "Deep Seam convoy up the Snowy road"
+        "say": "Deep Seam convoy up the Snowy road",
+        "attack": true
+      },
+      {
+        "at": 70,
+        "owner": 1,
+        "cell": [
+          40,
+          2
+        ],
+        "units": [
+          [
+            "good_boy",
+            3
+          ],
+          [
+            "private_security",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Scouts on the ridge: they've found the camp"
+      },
+      {
+        "at": 170,
+        "owner": 1,
+        "cell": [
+          1,
+          44
+        ],
+        "units": [
+          [
+            "emu",
+            3
+          ],
+          [
+            "good_boy",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Raiders from the south-west"
+      },
+      {
+        "at": 420,
+        "owner": 1,
+        "cell": [
+          20,
+          93
+        ],
+        "units": [
+          [
+            "emu",
+            3
+          ],
+          [
+            "drop_bear",
+            2
+          ]
+        ],
+        "attack": true,
+        "say": "Raiders up the southern gully"
+      },
+      {
+        "at": 740,
+        "owner": 1,
+        "cell": [
+          40,
+          2
+        ],
+        "units": [
+          [
+            "drop_bear",
+            3
+          ],
+          [
+            "good_boy",
+            3
+          ]
+        ],
+        "attack": true,
+        "say": "Raiders over the northern ridge"
+      },
+      {
+        "at": 1040,
+        "owner": 1,
+        "cell": [
+          20,
+          93
+        ],
+        "units": [
+          [
+            "emu",
+            4
+          ],
+          [
+            "drop_bear",
+            3
+          ],
+          [
+            "drill_tank",
+            1
+          ]
+        ],
+        "attack": true,
+        "say": "Raiders up the southern gully"
       }
     ],
     "winTitle": "Snowmelt",
@@ -494,6 +601,12 @@
       "text": "Our people are snowed in up here. Get any of your units near them and they join you.",
       "done": {
         "after": 90
+      }
+    },
+    {
+      "text": "They know you're here: scouts hit the camp early, and raids come from two sides, not just up the road. Train a few crew before you build out.",
+      "done": {
+        "after": 120
       }
     },
     {
@@ -586,5 +699,8 @@
       "ref": "assets/cutscenes/cast/harrow.png"
     }
   },
-  "music": {"src": "assets/music/snowline.mp3", "start": 0}
+  "music": {
+    "src": "assets/music/snowline.mp3",
+    "start": 0
+  }
 }
