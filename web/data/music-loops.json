@@ -50,13 +50,13 @@
    "loopStart": 36.5482,
    "loopEnd": 133.821
   },
-  "assets/music/robot-works.mp3": {
-   "loopStart": 69.6366,
-   "loopEnd": 174.6409
-  },
   "assets/music/snowline.mp3": {
    "loopStart": 87.0748,
    "loopEnd": 161.5607
+  },
+  "assets/music/steel-harvest.mp3": {
+   "loopStart": 59.3502,
+   "loopEnd": 132.7606
   },
   "assets/music/storm-front.mp3": {
    "loopStart": 42.8176,

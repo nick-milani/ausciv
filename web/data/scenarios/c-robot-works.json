@@ -757,5 +757,8 @@
       "ref": "assets/cutscenes/cast/harrow.png"
     }
   },
-  "music": {"src": "assets/music/robot-works.mp3", "start": 0}
+  "music": {
+    "src": "assets/music/steel-harvest.mp3",
+    "start": 0
+  }
 }
