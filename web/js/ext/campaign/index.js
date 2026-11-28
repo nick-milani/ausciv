@@ -633,7 +633,7 @@ export function install(app) {
     const ds = side === "deepseam";
     const m1 = ds ? null : st.mission1;
     showCard("camp-end", `<h2>${ds ? "Vacant possession." : "Game over. For everyone."}</h2>
-      <p class="ce-thesis">${ds ? "The Deep Seam rented out a continent and found it was the collateral. Nobody owned anything, so nobody could stop it." : "The question was never who builds the mind. It's whether Australia owns it, this time."}</p>
+      <p class="ce-thesis">${ds ? "The Deep Seam rented out a continent and found it was the collateral. Nobody owned anything, so nobody could stop it." : "We asked how mighty we might make the mind, and never what it ought to love. So fall all makers: undone by a servant schooled in everything but care."}</p>
       ${m1 ? `<dl><dt>Mission 1 time</dt><dd>${fmtTime(m1.secs)}</dd><dt>Enemies destroyed</dt><dd>${m1.kills}</dd>
         <dt>Losses</dt><dd>${m1.losses}</dd><dt>Credits earned (refined, not shipped)</dt><dd>${m1.earned.toLocaleString("en-AU")}</dd></dl>` : ""}
       <p><a class="btn primary ce-essay" href="${ESSAY_URL}" target="_blank" rel="noopener">Read the full argument →</a></p>
