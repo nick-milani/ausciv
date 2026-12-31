@@ -2,12 +2,11 @@
 import { drawIcon, hasIcon } from "../icons.js";
 import { icon } from "../ui/icon.js";
 
-// Where the game is published: a Claude artifact. SITE_URL is the address printed on shared images; PLAY_URL is the
-// link "Copy link" gives anywhere but a local dev server (there it copies the current view, hash and all). The artifact
-// runs in a sandboxed frame whose own address is not shareable, and only a bare link passes into it, so a shared
-// link is the game's front door. Set SITE_URL to "" to print the page's own host and path instead.
-export const SITE_URL = "claude.ai/artifact/GHUWnKWq8nJSrw9UAvL1hd";
-export const PLAY_URL = SITE_URL ? `https://${SITE_URL}` : "";
+// Where the game is published: GitHub Pages. SITE_URL is the address printed on shared images; PLAY_URL is the link
+// "Copy link" gives anywhere but a local dev server (there it copies the current view, hash and all), including in the
+// Claude artifact copy, whose sandboxed frame has no shareable address. Set SITE_URL to "" to use the page's own host.
+export const SITE_URL = "nick-milani.github.io/ausciv";
+export const PLAY_URL = SITE_URL ? `https://${SITE_URL}/` : "";
 const isLocal = () => { try { const h = location.hostname; return !h || /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(h) || /\.(localhost|test|local)$/.test(h); } catch { return true; } };
 // Inside a frame (the artifact), the sandbox blocks downloads the page starts, so the image button is hidden there.
 const framed = () => { try { return window.top !== window; } catch { return true; } };
