@@ -1,11 +1,14 @@
 # AUSCIV
 
 A browser-based real-time strategy game set on a holographic map of Australia in 2045. You build the AI economy
-from dirt to data centres, then build a Mega AI that wipes out everyone, you included. It is a satirical, playable
-companion to a BPM Substack post on Australia making finished goods across the AI economy instead of exporting raw
-materials.
+from dirt to data centres, then build a Mega AI that wipes out everyone, you included. It is a satirical,
+playable companion to Nick Milani's Substack post
+[PM guide to infinite money glitch ecosystem](https://nickjmilani.substack.com/p/pm-guide-to-infinite-money-glitch-ecosystem),
+and to an upcoming post on Australia making finished goods across the AI economy instead of exporting raw materials.
 
 > Map engine forked from [usaciv](https://karpathy.ai/usaciv) by Andrej Karpathy, MIT licence.
+
+**[Play it in your browser](https://nick-milani.github.io/ausciv/)**
 
 ![The AUSCIV map: a holographic hex map of Australia built from real elevation data](docs/images/ausciv-map.png)
 
