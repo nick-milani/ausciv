@@ -59,7 +59,7 @@ const DEBOUNCE_MS = 350;
  * Lens, selection and extension-key changes push a history entry (so Back undoes them); camera moves replace it.
  *
  * opts: {read() → {lens, city, state, at}, apply(core, {initial}), busy() → true while the camera animates}
- * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set}) → unregister, value(key)}.
+ * Returns {schedule(), soon(), flush(), ready(), applyCurrent(initial), register(key, {get, set}) → unregister, value(key)}.
  *   get() → string | null   the key's current value (null = leave it out of the hash)
  *   set(value | null)       apply a value from the URL (on load, Back/Forward, a pasted link); null = absent.
  *   A key registered after the page loaded gets set(value) once, right away (in a microtask), if the current
@@ -70,6 +70,9 @@ export function createHashState(opts) {
   let timer = 0;
   let lastWritten = location.hash;
   let applying = false;
+  // Until every extension has loaded, a key in the link may belong to one that has not registered it yet (#battle=,
+  // #campaign=, #cutscene=). Writing the hash then would drop it, so writes wait for ready().
+  let ready = false, pending = false;
 
   const params = (hash) => new URLSearchParams(String(hash || "").replace(/^#/, ""));
   const readExtras = () => {
@@ -101,6 +104,7 @@ export function createHashState(opts) {
 
   function write(force = false) {
     timer = 0;
+    if (!ready) { pending = true; return; }
     if (applying) return;
     if (!force && opts.busy?.()) return schedule(); // wait for the camera to settle
     const core = opts.read();
@@ -190,6 +194,12 @@ export function createHashState(opts) {
     flush() {
       clearTimeout(timer);
       write(true);
+    },
+    /** Every extension has registered its keys: the hash may be written from now on. */
+    ready() {
+      if (ready) return;
+      ready = true;
+      if (pending) schedule();
     },
     /** The key's value in the current location hash (string or null). */
     value: (key) => params(location.hash).get(key),

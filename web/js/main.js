@@ -1430,7 +1430,7 @@ async function main() {
   loadData("regions").then((d) => { regions = Array.isArray(d?.regions) ? d.regions : null; });
   setTimeout(kickEager, 400);
   // Extensions load after the first frame is on its way; a missing extension folder is fine.
-  installExtensions(app);
+  installExtensions(app).finally(url.ready); // the hash is not rewritten before the extensions have read it
 }
 
 main().catch((err) => {
