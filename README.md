@@ -46,8 +46,7 @@ AI (`web/js/game/ai.js`) builds a base, harvests, and sends three escalating wav
 auto-target, chase and return fire; counters come from `units.json` (infantry beats lobbyists, war rigs beat infantry,
 turrets beat vehicles, drones beat turrets). Lobbyists capture buildings; the Compact sells buildings for full
 kickbacks; the Collective's Vibe meter fills in combat and triggers a Surge. Tracers, explosions, wrecks, burning
-buildings, screen shake and "Base under attack" callouts. `#battle=ai-vs-ai` lets the AI play both sides. See [docs/DEV_PLAN.md](docs/DEV_PLAN.md) for the milestones and
-[docs/SPEC.md](docs/SPEC.md) for the game. Both are local copies; the online docs are the source of truth.
+buildings, screen shake and "Base under attack" callouts. `#battle=ai-vs-ai` lets the AI play both sides.
 
 ## Run it
 
