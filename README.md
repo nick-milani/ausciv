@@ -7,6 +7,13 @@ materials.
 
 > Map engine forked from [usaciv](https://karpathy.ai/usaciv) by Andrej Karpathy, MIT licence.
 
+![The AUSCIV map: a holographic hex map of Australia built from real elevation data](docs/images/ausciv-map.png)
+
+**What is in here:** a deterministic real-time strategy simulation (fixed 20 ticks a second, seeded random numbers,
+a command queue, so a scripted input replays to the same result), an enemy AI, pathfinding, an economy and tech
+tree held in data files, and a Python pipeline that turns public elevation data into the map. Plain ES modules and
+Canvas 2D: no framework and no build step. 115 simulation tests and 70 pipeline tests run on every push.
+
 **Status: M5 (Mission 1 and the ending).** Open the page: it looks like plain usaciv with Australia, until it
 doesn't, and dives into the prologue's battle, already playing itself: click the commander's war rig (the green marker) to take command and finish off the Iron Compact. Then the
 vault opens (a 90s FMV cutscene), the title card, the campaign map of Australia, the Mission 1 briefing hologram, and
@@ -92,8 +99,11 @@ node tools/check-page.mjs
 The code is MIT-licensed (see [LICENSE](LICENSE)); usaciv's copyright notice is kept alongside ours. AUSCIV is
 satire: every character and faction is a fictional archetype. The look is inspired by classic real-time strategy
 games, but all the art is original: the maps, terrain, glyphs and icons are drawn in code, and the battle buildings
-and units are sprites generated for this game with [PixelLab](https://www.pixellab.ai/) (`web/assets/sprites/`). This project is not affiliated with or
-endorsed by any game publisher.
+and units are sprites generated for this game with [PixelLab](https://www.pixellab.ai/) (`web/assets/sprites/`). The
+cutscene stills and talking heads (`web/assets/cutscenes/`, `web/assets/heads/`), the unit voice lines
+(`web/assets/voices/`) and the music (`web/assets/music/`) were generated for this game with Google's Gemini image,
+text-to-speech and Lyria music models; the scripts that made them are `tools/stills.mjs`, `tools/voices.mjs` and
+`tools/music.mjs`. This project is not affiliated with or endorsed by any game publisher.
 
 Relief: ETOPO1, NOAA National Centers for Environmental Information. Coastlines, lakes and rivers: Natural Earth
 (public domain).
